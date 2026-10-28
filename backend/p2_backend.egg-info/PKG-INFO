@@ -17,6 +17,7 @@ Requires-Dist: Pillow==13.0.0
 Requires-Dist: tzdata==2026.5
 Requires-Dist: uvicorn>=0.54.0
 Requires-Dist: python-dotenv>=1.2.4
+Requires-Dist: pydantic-settings>=2.10
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
 Requires-Dist: pytest-asyncio>=1.0; extra == "dev"

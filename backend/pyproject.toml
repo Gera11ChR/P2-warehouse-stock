@@ -36,6 +36,7 @@ dependencies = [
     "tzdata==2026.5",
     "uvicorn>=0.54.0",
     "python-dotenv>=1.2.4",
+    "pydantic-settings>=2.10",
 ]
 
 [project.optional-dependencies]

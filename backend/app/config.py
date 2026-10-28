@@ -1,33 +1,121 @@
-import os
-from dotenv import load_dotenv
+from pathlib import Path
+from typing import Annotated, Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-load_dotenv()
-
 from cryptography.fernet import Fernet
+from pydantic import BeforeValidator, Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-DATABASE_URL = os.environ.get(
-    "P2_DATABASE_URL",
-    "postgresql+psycopg://p2admin@127.0.0.1:5432/p2",
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+_DEFAULT_ALLOWED_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
 )
 
-TRANSFER_APPROVAL_THRESHOLD = int(
-    os.environ.get("P2_TRANSFER_APPROVAL_THRESHOLD", "100")
-)
 
-MFA_ENCRYPTION_KEY: str = (
-    os.environ.get("P2_MFA_ENCRYPTION_KEY") or Fernet.generate_key().decode()
-)
+def _split_csv(value: Any) -> Any:
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    return value
 
-MFA_ELEVATION_TTL_SECONDS = int(
-    os.environ.get("P2_MFA_ELEVATION_TTL_SECONDS", "300")
-)
-TOTP_MAX_ATTEMPTS = int(os.environ.get("P2_TOTP_MAX_ATTEMPTS", "5"))
-TOTP_WINDOW_SECONDS = int(os.environ.get("P2_TOTP_WINDOW_SECONDS", "600"))
-TOTP_LOCKOUT_SECONDS = int(os.environ.get("P2_TOTP_LOCKOUT_SECONDS", "900"))
 
-# ── Zona de negocio de los reportes de actividades (F-13, plan D-2) ───────
-REPORTES_TZ: str = os.environ.get("P2_REPORTES_TZ") or "America/Mexico_City"
-# Validación al importar: una zona inválida impide que el servidor arranque
-# (plan D-2/F-13; el filtro SQL y la FECHA del XLSX dependen de esta zona).
-ZoneInfo(REPORTES_TZ)
+CommaSeparated = Annotated[list[str], NoDecode, BeforeValidator(_split_csv)]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    database_url: str = Field(
+        default="postgresql+psycopg://p2admin@127.0.0.1:5432/p2",
+        validation_alias="P2_DATABASE_URL",
+        min_length=1,
+    )
+    transfer_approval_threshold: int = Field(
+        default=100, validation_alias="P2_TRANSFER_APPROVAL_THRESHOLD"
+    )
+    mfa_encryption_key: str = Field(
+        default_factory=lambda: Fernet.generate_key().decode(),
+        validation_alias="P2_MFA_ENCRYPTION_KEY",
+    )
+    mfa_elevation_ttl_seconds: int = Field(
+        default=300, validation_alias="P2_MFA_ELEVATION_TTL_SECONDS"
+    )
+    totp_max_attempts: int = Field(
+        default=5, validation_alias="P2_TOTP_MAX_ATTEMPTS"
+    )
+    totp_window_seconds: int = Field(
+        default=600, validation_alias="P2_TOTP_WINDOW_SECONDS"
+    )
+    totp_lockout_seconds: int = Field(
+        default=900, validation_alias="P2_TOTP_LOCKOUT_SECONDS"
+    )
+    reportes_tz: str = Field(
+        default="America/Mexico_City", validation_alias="P2_REPORTES_TZ"
+    )
+    allowed_origins: CommaSeparated = Field(
+        default_factory=lambda: list(_DEFAULT_ALLOWED_ORIGINS)
+    )
+
+    @field_validator("mfa_encryption_key", mode="before")
+    @classmethod
+    def _mfa_key_no_vacia(cls, value: Any) -> Any:
+        return value or Fernet.generate_key().decode()
+
+    @field_validator("reportes_tz", mode="before")
+    @classmethod
+    def _tz_valida(cls, value: Any) -> str:
+        value = value or "America/Mexico_City"
+        ZoneInfo(value)
+        return value
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def _origins_seguros(cls, origins: list[str]) -> list[str]:
+        if not origins:
+            raise ValueError("ALLOWED_ORIGINS no puede estar vacío")
+
+        normalizados: list[str] = []
+        for origen in origins:
+            if "*" in origen:
+                raise ValueError(
+                    "ALLOWED_ORIGINS no admite comodines cuando "
+                    "allow_credentials=True"
+                )
+
+            partes = urlsplit(origen)
+            if (
+                partes.scheme not in {"http", "https"}
+                or not partes.hostname
+                or partes.path not in ("", "/")
+                or partes.query
+                or partes.fragment
+                or partes.username
+                or partes.password
+            ):
+                raise ValueError(f"Origen CORS inválido: {origen!r}")
+
+            normalizado = f"{partes.scheme}://{partes.netloc.lower()}"
+            if normalizado not in normalizados:
+                normalizados.append(normalizado)
+
+        return normalizados
+
+
+settings = Settings()
+
+DATABASE_URL = settings.database_url
+TRANSFER_APPROVAL_THRESHOLD = settings.transfer_approval_threshold
+MFA_ENCRYPTION_KEY = settings.mfa_encryption_key
+MFA_ELEVATION_TTL_SECONDS = settings.mfa_elevation_ttl_seconds
+TOTP_MAX_ATTEMPTS = settings.totp_max_attempts
+TOTP_WINDOW_SECONDS = settings.totp_window_seconds
+TOTP_LOCKOUT_SECONDS = settings.totp_lockout_seconds
+REPORTES_TZ = settings.reportes_tz
+ALLOWED_ORIGINS = settings.allowed_origins

@@ -23,6 +23,7 @@ from app.api.v1 import (
     reportes_actividades,
     seguimientos,
 )
+from app.config import settings
 from app.errors import (
     AuthorizationError,
     BusinessRuleError,
@@ -33,16 +34,24 @@ from app.telemetry import emit_log, new_trace_id, trace_id_var
 
 app = FastAPI(title="DMS - TELECOM Inventory API", version="1.0.0")
 
-# Origen del dev server Vite (sin ["*"] por default-deny, Constitution 3.1;
-# la autenticación viaja en X-Actor, no en cookies).
+# Orígenes explícitos desde ALLOWED_ORIGINS (default-deny, sin ["*"] cuando
+# allow_credentials=True; la autenticación viaja en X-Actor). Descarga de
+# actas XLSX: expone Content-Disposition para leerlo en origen cruzado.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-    # Descarga de actas XLSX: expone el nombre del adjunto para que el
-    # frontend pueda leer Content-Disposition también en origen cruzado.
-    expose_headers=["Content-Disposition"],
+    allow_origins=settings.allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=[
+        "Accept",
+        "Authorization",
+        "Content-Type",
+        "X-Actor",
+        "X-Trace-Id",
+        "X-Requested-With",
+    ],
+    expose_headers=["Content-Disposition", "X-Trace-Id"],
+    max_age=600,
 )
 
 app.include_router(catalog.router, prefix="/api/v1")

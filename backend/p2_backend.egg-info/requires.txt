@@ -9,6 +9,7 @@ Pillow==13.0.0
 tzdata==2026.5
 uvicorn>=0.54.0
 python-dotenv>=1.2.4
+pydantic-settings>=2.10
 
 [dev]
 pytest>=8
