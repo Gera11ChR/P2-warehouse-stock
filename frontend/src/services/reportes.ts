@@ -9,6 +9,8 @@ import type {
   FormatoXlsx,
   ReporteActividadesParams,
   ReporteParams,
+  ReporteUnidad,
+  ReporteUnidadTipo,
 } from '../types'
 
 // ============================================================================
@@ -216,6 +218,84 @@ export async function descargarReporteActividadesXlsx(
       nombreArchivo: nombreArchivoDescarga(
         typeof cabecera === 'string' ? cabecera : null,
         nombreArchivoFallbackActividades(),
+      ),
+    }
+  } catch (error) {
+    const respuesta =
+      esObjeto(error) && esObjeto(error.response) ? error.response : null
+    const httpStatus =
+      respuesta && typeof respuesta.status === 'number'
+        ? respuesta.status
+        : undefined
+    const info = respuesta ? await infoDeRespuestaError(respuesta.data) : {}
+    throw new ErrorDescargaReporte(httpStatus, info.detalle, info.code)
+  }
+}
+
+// ============================================================================
+// REPORTES DE INVENTARIO Y REFERENCIA POR UNIDAD — contrato congelado (T8)
+//   GET /api/v1/reportes/inventario
+//   GET /api/v1/reportes/referencia
+// Query: equipo_id (REQUERIDO), formato = json | xlsx.
+//   - formato=json (default) → ReporteUnidadOut {equipo_id, equipo_nombre,
+//     fecha, lineas}: mismas líneas y orden que el XLSX (RF-7). Sin líneas es
+//     200 con `lineas: []`.
+//   - formato=xlsx → adjunto sobre la plantilla corporativa; 404 sin líneas
+//     (RF-9), 422 sobre 1000 líneas (RF-10).
+// Errores: 403 Unidad ajena al actor, 404 Unidad inexistente/inactiva (o XLSX
+// sin líneas), 422 parámetros inválidos o X-Actor ausente/inválido (RF-8).
+//
+// El frontend NO agrega, ordena ni recalcula: renderiza y descarga lo que
+// entrega el backend (RF-12).
+// ============================================================================
+
+/** GET /reportes/{inventario|referencia}?formato=json — líneas de la Unidad
+ *  para la tabla de la UI. Devuelve el DTO completo (nombre y fecha incluidos). */
+export async function listarReporteUnidad(
+  tipo: ReporteUnidadTipo,
+  equipoId: number,
+): Promise<ReporteUnidad> {
+  const { data } = await api.get<ReporteUnidad>(`/reportes/${tipo}`, {
+    params: { equipo_id: equipoId, formato: 'json' },
+  })
+  return data
+}
+
+/** Nombre determinista (no proviene del servidor) si falta o es inválido el
+ *  Content-Disposition de la descarga (mismo patrón que el del backend). */
+export function nombreArchivoFallbackUnidad(
+  tipo: ReporteUnidadTipo,
+  equipoId: number,
+  hoy: Date = new Date(),
+): string {
+  return `acta-${tipo}-unidad-${equipoId}-${hoy.toISOString().slice(0, 10)}.xlsx`
+}
+
+/**
+ * GET /reportes/{inventario|referencia}?formato=xlsx — descarga del acta como
+ * Blob. El nombre sale de `Content-Disposition` (saneado) con fallback seguro.
+ * Un error HTTP se normaliza a `ErrorDescargaReporte` (httpStatus + detalle
+ * + code); el cuerpo JSON de error llega como Blob y se lee como texto.
+ */
+export async function descargarReporteUnidadXlsx(
+  tipo: ReporteUnidadTipo,
+  equipoId: number,
+): Promise<ArchivoDescargado> {
+  try {
+    const response = await api.get<Blob>(`/reportes/${tipo}`, {
+      params: { equipo_id: equipoId, formato: 'xlsx' },
+      responseType: 'blob',
+    })
+    const cabecera: unknown = response.headers?.['content-disposition']
+    const blob =
+      response.data instanceof Blob
+        ? response.data
+        : new Blob([response.data], { type: MEDIA_TYPE_XLSX })
+    return {
+      blob,
+      nombreArchivo: nombreArchivoDescarga(
+        typeof cabecera === 'string' ? cabecera : null,
+        nombreArchivoFallbackUnidad(tipo, equipoId),
       ),
     }
   } catch (error) {

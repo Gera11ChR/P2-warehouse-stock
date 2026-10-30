@@ -9,11 +9,12 @@ import type { EquipoOpcion } from '../components/ReporteSubseccion'
 import ReporteConsumoTable from '../components/ReporteConsumoTable'
 import ReporteEntregaTable from '../components/ReporteEntregaTable'
 import ReporteActividadesSeccion from '../components/ReporteActividadesSeccion'
+import ReporteInventarioSeccion from '../components/ReporteInventarioSeccion'
 import type { Acta, ReporteParams } from '../types'
 
 // ============================================================================
-// REPORTES — subsecciones ENTREGA, CONSUMO y ACTIVIDADES (REQ-P2-REP-005,
-// REQ-REP-001/012/013/014)
+// REPORTES — subsecciones ENTREGA, CONSUMO, ACTIVIDADES e INVENTARIO
+// (REQ-P2-REP-005, REQ-REP-001/012/013/014, RF-14)
 //
 // Contenedor de la vista: gestiona la pestaña activa y los filtros
 // compartidos (Unidad / Desde / Hasta) y delega cada subsección a su
@@ -23,6 +24,9 @@ import type { Acta, ReporteParams } from '../types'
 //    REQ-REP-014). El backend ya acepta acta_id; aquí solo se envía.
 //  - ReporteActividadesSeccion: useReporteActividades +
 //    useExportarReporteActividades + selector de operación (Actividad).
+//  - ReporteInventarioSeccion: inventario actual de la Unidad (useReporteUnidad)
+//    con las exportaciones INV y REF (useExportarReporteUnidad). Solo usa el
+//    filtro de Unidad compartido: sin Desde / Hasta / Acta (RF-14).
 // El frontend no agrega ni transforma datos del reporte.
 // ============================================================================
 
@@ -30,6 +34,7 @@ const SUBSECCIONES = [
   { value: 'entrega', label: 'Entrega' },
   { value: 'consumo', label: 'Consumo' },
   { value: 'actividades', label: 'Actividades' },
+  { value: 'inventario', label: 'INVENTARIO' },
 ] as const
 
 type Subseccion = (typeof SUBSECCIONES)[number]['value']
@@ -61,6 +66,7 @@ interface ReportesProps {
 function subseccionInicial(sub?: string): Subseccion {
   if (sub === 'consumo') return 'consumo'
   if (sub === 'actividades') return 'actividades'
+  if (sub === 'inventario') return 'inventario'
   return 'entrega'
 }
 
@@ -258,6 +264,14 @@ export default function Reportes({
           <ReporteActividadesSeccion
             {...filtrosProps}
             initialActividadId={initialActividadId}
+          />
+        )}
+
+        {subseccion === 'inventario' && (
+          <ReporteInventarioSeccion
+            equipos={filtrosProps.equipos}
+            equipoId={filtrosProps.equipoId}
+            onEquipoChange={filtrosProps.onEquipoChange}
           />
         )}
       </Tabs>

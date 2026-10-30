@@ -1,0 +1,7 @@
+schema: spec-driven
+# El contrato canónico de este repositorio es `openspec/openspec.yaml`
+# (arquitectura y API), no las specs maestras legacy 001/002/003.
+# Este paquete NO modifica esas specs maestras: su contrato queda declarado
+# en `openspec/openspec.yaml` (domain_rules.reportes_unidad y los paths
+# /api/v1/reportes/inventario y /api/v1/reportes/referencia).
+skip_specs: true

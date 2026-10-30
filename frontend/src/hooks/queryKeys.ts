@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type {
   ReporteActividadesParams,
   ReporteParams,
+  ReporteUnidadTipo,
   TipoMovimiento,
 } from '../types'
 import type { ReporteTipo } from '../utils/reporteExport'
@@ -59,6 +60,17 @@ export const queryKeys = {
     params === undefined
       ? (['reportes', 'actividades'] as const)
       : (['reportes', 'actividades', params] as const),
+  /** Reporte de Inventario / Referencia de una Unidad (GET
+   *  /reportes/inventario|referencia?formato=json; paquete
+   *  2026-10-28-reportes-inventario-referencia). Sin `equipoId` es el prefijo
+   *  del tipo. Cuelga de ['reportes', 'unidad', …]: no colisiona con
+   *  ['reportes','actas',…], ['reportes','actividades',…] ni con
+   *  ['referencia', equipoId] (la mutación de Referencia sigue invalidando
+   *  SOLO esta última, REQ-REF-017). */
+  reporteUnidad: (tipo: ReporteUnidadTipo, equipoId?: number | null) =>
+    equipoId === undefined
+      ? (['reportes', 'unidad', tipo] as const)
+      : (['reportes', 'unidad', tipo, equipoId] as const),
   /** Referencia de materiales de la Unidad (GET
    *  /equipos/{equipoId}/referencia; paquete 2026-10-referencia-materiales-unidades).
    *  Tras una mutación exitosa SOLO se invalida esta clave (REQ-REF-017):

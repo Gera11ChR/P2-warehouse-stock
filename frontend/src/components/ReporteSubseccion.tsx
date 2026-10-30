@@ -11,7 +11,11 @@ import type { ReporteExportStatus, ReporteTipo } from '../utils/reporteExport'
 // exportación XLSX y un slot (`children`) para la tabla. Todo el estado y los
 // handlers llegan por props; sin fetch, sin mutaciones.
 //
-// Props opcionales RETROCOMPATIBLES (REQ-REP-012/014):
+// Props opcionales RETROCOMPATIBLES (REQ-REP-012/014, RF-14):
+//  - `mostrarFechas` (por defecto `true`): con `false` se omiten los filtros
+//    Desde / Hasta (pestaña INVENTARIO: el stock es un saldo actual, no un
+//    evento). Los valores y handlers de fechas siguen siendo requeridos por
+//    tipado; con `false` simplemente no se renderizan.
 //  - `selectorOperacion`: selector de operación (Acta / Seguimiento /
 //    Actividad) renderizado tras «Hasta». Sin él, el comportamiento es el de
 //    siempre.
@@ -50,6 +54,8 @@ export interface ReporteSubseccionProps {
   onEquipoChange: (equipoId: number | null) => void
   onDesdeChange: (desde: string) => void
   onHastaChange: (hasta: string) => void
+  /** Muestra los filtros Desde / Hasta (por defecto `true`). */
+  mostrarFechas?: boolean
   /** Selector de operación (REQ-REP-005/012/014): filtro por documento. */
   selectorOperacion?: SelectorOperacion
   /** Acciones de exportación propias del contenedor: sustituyen a los
@@ -80,6 +86,7 @@ export default function ReporteSubseccion({
   onEquipoChange,
   onDesdeChange,
   onHastaChange,
+  mostrarFechas = true,
   selectorOperacion,
   acciones,
   onExportNormal,
@@ -121,30 +128,34 @@ export default function ReporteSubseccion({
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor={`${idPrefix}-desde`} className={LABEL}>
-              Desde
-            </label>
-            <input
-              id={`${idPrefix}-desde`}
-              type="date"
-              value={desde}
-              onChange={(e) => onDesdeChange(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor={`${idPrefix}-hasta`} className={LABEL}>
-              Hasta
-            </label>
-            <input
-              id={`${idPrefix}-hasta`}
-              type="date"
-              value={hasta}
-              onChange={(e) => onHastaChange(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          {mostrarFechas && (
+            <>
+              <div>
+                <label htmlFor={`${idPrefix}-desde`} className={LABEL}>
+                  Desde
+                </label>
+                <input
+                  id={`${idPrefix}-desde`}
+                  type="date"
+                  value={desde}
+                  onChange={(e) => onDesdeChange(e.target.value)}
+                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor={`${idPrefix}-hasta`} className={LABEL}>
+                  Hasta
+                </label>
+                <input
+                  id={`${idPrefix}-hasta`}
+                  type="date"
+                  value={hasta}
+                  onChange={(e) => onHastaChange(e.target.value)}
+                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </>
+          )}
           {selectorOperacion && (
             <div className="min-w-48 flex-1">
               <label htmlFor={`${idPrefix}-operacion`} className={LABEL}>

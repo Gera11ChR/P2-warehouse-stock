@@ -35,6 +35,12 @@ from app.schemas.movimiento import (
 from app.schemas.operadores import MoverMaterialRequest, SumarCantidadRequest
 from app.schemas.seguimiento import CerrarSeguimientoRequest, SeguimientoItemIn
 
+from app.schemas.reporte_unidad import (
+    FiltrosReporteUnidad,
+    LineaReporteUnidadOut,
+    ReporteUnidadOut,
+)
+
 SCHEMAS_ENTRADA: list[type[BaseModel]] = [
     CategoriaCreate,
     MaterialCreate,
@@ -275,6 +281,104 @@ class TestAjustes:
         with pytest.raises(ValidationError):
             CargaInicialRequest(
                 almacen_id=1, material_id=1, cantidad=Decimal("-1")
+            )
+
+
+class TestReporteUnidadEsquemas:
+    """DTOs del paquete 2026-10-28-reportes-inventario-referencia (RF-5/7/8)."""
+
+    def test_filtros_exigen_equipo_id(self) -> None:
+        with pytest.raises(ValidationError):
+            FiltrosReporteUnidad.model_validate({})
+
+    @pytest.mark.parametrize("equipo_id", [0, -1, 2147483648])
+    def test_filtros_rechazan_equipo_id_invalido(self, equipo_id: int) -> None:
+        with pytest.raises(ValidationError):
+            FiltrosReporteUnidad.model_validate({"equipo_id": equipo_id})
+
+    def test_filtros_aceptan_formato_xlsx(self) -> None:
+        filtros = FiltrosReporteUnidad.model_validate(
+            {"equipo_id": 1, "formato": "xlsx"}
+        )
+        assert filtros.formato == "xlsx"
+
+    def test_filtros_rechazan_formato_invalido(self) -> None:
+        with pytest.raises(ValidationError):
+            FiltrosReporteUnidad.model_validate(
+                {"equipo_id": 1, "formato": "csv"}
+            )
+
+    def test_filtros_rechazan_campo_desconocido(self) -> None:
+        """RF-8: `acta_id` no forma parte del contrato (extra_forbid)."""
+        with pytest.raises(ValidationError):
+            FiltrosReporteUnidad.model_validate(
+                {"equipo_id": 1, "acta_id": 3}
+            )
+
+    def test_linea_rechaza_columna_categoria(self) -> None:
+        """RF-5: PROHIBIDA la columna Categoría u otra variante."""
+        with pytest.raises(ValidationError):
+            LineaReporteUnidadOut.model_validate(
+                {
+                    "material_id": 1,
+                    "cantidad": "2.5",
+                    "u_m": "PZ",
+                    "descripcion": "X",
+                    "categoria": "FIBRA",
+                }
+            )
+
+    def test_linea_rechaza_cantidad_negativa_y_sobre_precisa(self) -> None:
+        with pytest.raises(ValidationError):
+            LineaReporteUnidadOut.model_validate(
+                {
+                    "material_id": 1,
+                    "cantidad": "-1",
+                    "u_m": None,
+                    "descripcion": "X",
+                }
+            )
+        with pytest.raises(ValidationError):
+            LineaReporteUnidadOut.model_validate(
+                {
+                    "material_id": 1,
+                    "cantidad": "1.0001",
+                    "u_m": None,
+                    "descripcion": "X",
+                }
+            )
+
+    def test_salida_serializa_cantidad_como_numero(self) -> None:
+        """RF-12: Decimal se serializa como número JSON (patrón del contrato)."""
+        out = ReporteUnidadOut.model_validate(
+            {
+                "equipo_id": 7,
+                "equipo_nombre": "Cuadrilla Norte",
+                "fecha": "2026-10-28",
+                "lineas": [
+                    {
+                        "material_id": 1,
+                        "cantidad": "2.5",
+                        "u_m": "PZ",
+                        "descripcion": "X",
+                    }
+                ],
+            }
+        )
+        payload = out.model_dump_json()
+        assert '"cantidad":2.5' in payload
+        assert '"fecha":"2026-10-28"' in payload
+
+    def test_salida_rechaza_campo_desconocido(self) -> None:
+        with pytest.raises(ValidationError):
+            ReporteUnidadOut.model_validate(
+                {
+                    "equipo_id": 1,
+                    "equipo_nombre": "X",
+                    "fecha": "2026-10-28",
+                    "lineas": [],
+                    "total": 0,
+                }
             )
 
 

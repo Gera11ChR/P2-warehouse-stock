@@ -379,6 +379,36 @@ export interface ReporteActividadesParams {
 /** Formatos XLSX descargables (plantillas corporativas Normal / Extenso). */
 export type FormatoXlsx = 'normal' | 'extenso'
 
+// ----------------------------------------------------------------------------
+// REPORTES DE INVENTARIO Y REFERENCIA POR UNIDAD — contrato congelado en T8
+// (openapi.snapshot.json del paquete 2026-10-28-reportes-inventario-referencia)
+//   GET /api/v1/reportes/inventario?equipo_id=N&formato=json|xlsx
+//   GET /api/v1/reportes/referencia?equipo_id=N&formato=json|xlsx
+// ----------------------------------------------------------------------------
+
+/** Acta por Unidad: INVENTARIO (stock actual) o REFERENCIA (cantidad semanal). */
+export type ReporteUnidadTipo = 'inventario' | 'referencia'
+
+/** Línea del reporte (espejo de `LineaReporteUnidadOut`). Solo CANTIDAD, U.M. y
+ *  DESCRIPCIÓN se muestran: no existe columna de categoría (RF-5).
+ *  `cantidad` es decimal (hasta 3 decimales). */
+export interface LineaReporteUnidad {
+  material_id: number
+  cantidad: number
+  u_m: string | null
+  descripcion: string
+}
+
+/** Respuesta JSON de GET /reportes/inventario|referencia (`ReporteUnidadOut`).
+ *  `fecha` es AAAA-MM-DD (zona de negocio); las líneas llegan ya ordenadas por
+ *  el backend (descripcion, material_id) y el frontend NO las reordena. */
+export interface ReporteUnidad {
+  equipo_id: number
+  equipo_nombre: string
+  fecha: string
+  lineas: LineaReporteUnidad[]
+}
+
 // ============================================================================
 // INVENTARIO FO — inventario único por material (contrato real /api/v1/fibra;
 // RF-1, RF-3, RF-6). Sin módulos ni subapartados.

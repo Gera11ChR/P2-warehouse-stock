@@ -190,23 +190,35 @@ def _desplazar_filas(ws: Worksheet, desde_fila: int, n: int) -> None:
 
 
 def _insertar_filas_de_datos(
-    ws: Worksheet, geo: _Geometria, desde_fila: int, n: int
+    ws: Worksheet,
+    geo: _Geometria,
+    desde_fila: int,
+    n: int,
+    *,
+    col_desde: int = _COL_CANT,
+    col_hasta: int = _COL_UM,
+    col_merge_ini: int = _COL_DESC,
+    col_merge_fin: int = _COL_DESC_FIN,
 ) -> None:
     """Inserta `n` filas de datos en `desde_fila` copiando estilo, altura y
-    combinación B:D de la fila de estilo de la plantilla."""
+    combinación de la fila de estilo de la plantilla. El rango de columnas
+    cuyo estilo se copia (`col_desde..col_hasta`) y la combinación por fila
+    (`col_merge_ini:col_merge_fin`) son parametrizables para reutilizar la
+    función con otras plantillas; los valores por defecto reproducen las
+    actas Normal/Extenso (estilo A..E, combinación B:D)."""
     altura_estilo = ws.row_dimensions[geo.fila_estilo].height
     _desplazar_filas(ws, desde_fila, n)
     for fila in range(desde_fila, desde_fila + n):
-        for col in range(_COL_CANT, _COL_UM + 1):
+        for col in range(col_desde, col_hasta + 1):
             origen = ws.cell(row=geo.fila_estilo, column=col)
             destino = ws.cell(row=fila, column=col)
             if origen.has_style:
                 cast(Any, destino)._style = copy(cast(Any, origen)._style)
         ws.merge_cells(
             start_row=fila,
-            start_column=_COL_DESC,
+            start_column=col_merge_ini,
             end_row=fila,
-            end_column=_COL_DESC_FIN,
+            end_column=col_merge_fin,
         )
         ws.row_dimensions[fila].height = altura_estilo
 
@@ -223,6 +235,44 @@ def _uniformar_estilo_fila(ws: Worksheet, geo: _Geometria, fila: int) -> None:
         destino = ws.cell(row=fila, column=col)
         if origen.has_style:
             cast(Any, destino)._style = copy(cast(Any, origen)._style)
+
+
+# ── API pública reutilizable (T1, paquete
+#    2026-10-28-reportes-inventario-referencia) ──────────────────────────────
+# Otros servicios de plantillas (p. ej. Inventario / Referencia) NO deben
+# importar símbolos privados: estas funciones públicas delegadas exponen el
+# desplazamiento y la inserción de filas sin cambiar su comportamiento.
+
+Geometria = _Geometria
+
+
+def desplazar_filas(ws: Worksheet, desde_fila: int, n: int) -> None:
+    """Versión pública de `_desplazar_filas` para otras plantillas."""
+    _desplazar_filas(ws, desde_fila, n)
+
+
+def insertar_filas_de_datos(
+    ws: Worksheet,
+    geo: Geometria,
+    desde_fila: int,
+    n: int,
+    *,
+    col_desde: int = _COL_CANT,
+    col_hasta: int = _COL_UM,
+    col_merge_ini: int = _COL_DESC,
+    col_merge_fin: int = _COL_DESC_FIN,
+) -> None:
+    """Versión pública de `_insertar_filas_de_datos` para otras plantillas."""
+    _insertar_filas_de_datos(
+        ws,
+        geo,
+        desde_fila,
+        n,
+        col_desde=col_desde,
+        col_hasta=col_hasta,
+        col_merge_ini=col_merge_ini,
+        col_merge_fin=col_merge_fin,
+    )
 
 
 # ── API pública ───────────────────────────────────────────────────────────

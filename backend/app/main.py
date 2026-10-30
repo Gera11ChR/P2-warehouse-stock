@@ -21,6 +21,7 @@ from app.api.v1 import (
     referencia,
     reportes,
     reportes_actividades,
+    reportes_unidad,
     seguimientos,
 )
 from app.config import settings
@@ -67,6 +68,7 @@ app.include_router(actividades.router, prefix="/api/v1")
 app.include_router(referencia.router, prefix="/api/v1")
 app.include_router(reportes.router, prefix="/api/v1")
 app.include_router(reportes_actividades.router, prefix="/api/v1")
+app.include_router(reportes_unidad.router, prefix="/api/v1")
 
 
 @app.middleware("http")
