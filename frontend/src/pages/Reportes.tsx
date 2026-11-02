@@ -13,7 +13,7 @@ import ReporteInventarioSeccion from '../components/ReporteInventarioSeccion'
 import type { Acta, ReporteParams } from '../types'
 
 // ============================================================================
-// REPORTES — subsecciones ENTREGA, CONSUMO, ACTIVIDADES e INVENTARIO
+// REPORTES — subsecciones ENTREGA, CONSUMO, ACTIVIDADES e Inventario
 // (REQ-P2-REP-005, REQ-REP-001/012/013/014, RF-14)
 //
 // Contenedor de la vista: gestiona la pestaña activa y los filtros
@@ -24,9 +24,10 @@ import type { Acta, ReporteParams } from '../types'
 //    REQ-REP-014). El backend ya acepta acta_id; aquí solo se envía.
 //  - ReporteActividadesSeccion: useReporteActividades +
 //    useExportarReporteActividades + selector de operación (Actividad).
-//  - ReporteInventarioSeccion: inventario actual de la Unidad (useReporteUnidad)
-//    con las exportaciones INV y REF (useExportarReporteUnidad). Solo usa el
-//    filtro de Unidad compartido: sin Desde / Hasta / Acta (RF-14).
+//  - ReporteInventarioSeccion: documento elegido (Inventario | Referencia) de
+//    la Unidad (useReporteUnidad) con un único botón dinámico de exportación
+//    INV|REF (useExportarReporteUnidad). Solo usa el filtro de Unidad
+//    compartido: sin Desde / Hasta / Acta (RF-7..RF-12).
 // El frontend no agrega ni transforma datos del reporte.
 // ============================================================================
 
@@ -34,7 +35,7 @@ const SUBSECCIONES = [
   { value: 'entrega', label: 'Entrega' },
   { value: 'consumo', label: 'Consumo' },
   { value: 'actividades', label: 'Actividades' },
-  { value: 'inventario', label: 'INVENTARIO' },
+  { value: 'inventario', label: 'Inventario' },
 ] as const
 
 type Subseccion = (typeof SUBSECCIONES)[number]['value']

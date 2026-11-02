@@ -53,9 +53,9 @@ _MESES = (
 )  # fmt: skip
 
 _COL_CANT = 1  # A
-_COL_DESC = 2  # B (combinada B:D)
-_COL_DESC_FIN = 4  # D
-_COL_UM = 5  # E
+_COL_UM = 2  # B (combinada B:D)
+_COL_UM_FIN = 4  # D
+_COL_DESC = 5  # E
 
 
 @dataclass(frozen=True)
@@ -71,9 +71,23 @@ class _Geometria:
 
 _GEOMETRIA: dict[str, _Geometria] = {
     # Normal: datos 10-25, fila 26 separadora, bloque de firmas en 27.
-    "normal": _Geometria(primera_fila=10, ultima_fila=25, fila_estilo=10),
+    # Fecha en A6 y título en A2 (celdas verificadas del XLSX corporativo).
+    "normal": _Geometria(
+        primera_fila=10,
+        ultima_fila=25,
+        fila_estilo=10,
+        celda_titulo="A2",
+        celda_fecha="A6",
+    ),
     # Extenso: datos 9-28, sección COLABORADORES desde la fila 30.
-    "extenso": _Geometria(primera_fila=9, ultima_fila=28, fila_estilo=10),
+    # Fecha en A5 y título en B2 (celdas verificadas del XLSX corporativo).
+    "extenso": _Geometria(
+        primera_fila=9,
+        ultima_fila=28,
+        fila_estilo=10,
+        celda_titulo="B2",
+        celda_fecha="A5",
+    ),
 }
 
 
@@ -196,16 +210,16 @@ def _insertar_filas_de_datos(
     n: int,
     *,
     col_desde: int = _COL_CANT,
-    col_hasta: int = _COL_UM,
-    col_merge_ini: int = _COL_DESC,
-    col_merge_fin: int = _COL_DESC_FIN,
+    col_hasta: int = _COL_DESC,
+    col_merge_ini: int = _COL_UM,
+    col_merge_fin: int = _COL_UM_FIN,
 ) -> None:
     """Inserta `n` filas de datos en `desde_fila` copiando estilo, altura y
     combinación de la fila de estilo de la plantilla. El rango de columnas
     cuyo estilo se copia (`col_desde..col_hasta`) y la combinación por fila
     (`col_merge_ini:col_merge_fin`) son parametrizables para reutilizar la
     función con otras plantillas; los valores por defecto reproducen las
-    actas Normal/Extenso (estilo A..E, combinación B:D)."""
+    actas Normal/Extenso (estilo A..E, combinación B:D de U.M.)."""
     altura_estilo = ws.row_dimensions[geo.fila_estilo].height
     _desplazar_filas(ws, desde_fila, n)
     for fila in range(desde_fila, desde_fila + n):
@@ -230,7 +244,7 @@ def _uniformar_estilo_fila(ws: Worksheet, geo: _Geometria, fila: int) -> None:
     cuerpo del acta luzca igual; no se altera ninguna celda no usada."""
     if fila == geo.fila_estilo:
         return
-    for col in range(_COL_CANT, _COL_UM + 1):
+    for col in range(_COL_CANT, _COL_DESC + 1):
         origen = ws.cell(row=geo.fila_estilo, column=col)
         destino = ws.cell(row=fila, column=col)
         if origen.has_style:
@@ -258,9 +272,9 @@ def insertar_filas_de_datos(
     n: int,
     *,
     col_desde: int = _COL_CANT,
-    col_hasta: int = _COL_UM,
-    col_merge_ini: int = _COL_DESC,
-    col_merge_fin: int = _COL_DESC_FIN,
+    col_hasta: int = _COL_DESC,
+    col_merge_ini: int = _COL_UM,
+    col_merge_fin: int = _COL_UM_FIN,
 ) -> None:
     """Versión pública de `_insertar_filas_de_datos` para otras plantillas."""
     _insertar_filas_de_datos(
@@ -311,9 +325,10 @@ def generar_acta(
     for i, linea in enumerate(lineas):
         fila = geo.primera_fila + i
         _uniformar_estilo_fila(ws, geo, fila)
+        # RF-1: A=CANT. (numérica), B=U.M. (celda combinada B:D), E=DESCRIPCIÓN.
         ws.cell(row=fila, column=_COL_CANT, value=sanitizar_celda(linea.cantidad))
-        ws.cell(row=fila, column=_COL_DESC, value=sanitizar_celda(linea.descripcion))
         ws.cell(row=fila, column=_COL_UM, value=sanitizar_celda(linea.u_m))
+        ws.cell(row=fila, column=_COL_DESC, value=sanitizar_celda(linea.descripcion))
 
     buffer = io.BytesIO()
     wb.save(buffer)

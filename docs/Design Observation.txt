@@ -1,0 +1,323 @@
++ Descripcion del archivo de diseno "DMS.HTML" en conjunto con descripciones del software real en base a sus requerimeintos a modificar e implementar.
+*Alerta de Stock:
+Roja: <= 100% del Stock Mínimo 
+Amarilla: > 100% y <= 125% del Stock Mínimo 
+Verde: > 125% del Stock Mínimo
+
+*Notificaciones:
+-La Campana de Notificaciones notifica primero con un numero de las notificaciones presentes, al seleccionarse aparecen por notificacion desde que inventario (General, FO y/o Unidades por su respectiva unidad) muestra la alerta roja de los materiales que ya se encuentran en ese nivel de alerta, tambien muestra la descripcion resumida del material que se encuentra en alerta.
+-Notifica a que unidad se le transfirió materiales simplemente (No se mencionan los materiales, solo el hecho de la existencia del movimiento), una vez leidos se pueden eliminar con un boton borrar(Icono de bote basura), en el caso de que el material ya no se encuentre escaso y pase a alerta amarilla o verde automaticamente se borra, en cualquier caso que no suceda una accion que permita eliminarse por una accion activada se borra automaticamente en 24h.
+
+*Secciones que no se modifican:
+**Inventario FO
+**Inventario por Unidad
+**Transferencias
+**Auditoria
+
+*Secciones a modificar:
+**Inventario general:
+-Implementar las opciones {Select Box Menu} Tenant: Organizacion (Parte superior izquierda) y Usuario: Rol accesos (Parte superior derecha).
+-Implementar Campana de Notificaciones ubicada en la parte superior derecha a la izquierda de la funcion select box menu de Usuario.
+-Donde aparece generar reporte, ese no se toma en cuenta, en cambio el calendario que aparece si con ese diseño
+-
+ 
+**Inventario por Unidad:
+-Cambiar nomenclatura de la subseccion ***CONSUMO por "Consumo"
+-Cambiar nomenclatura de la subseccion ***INVENTARIO por "Inventario"
+
+***CONSUMO (Subseccion): 
+-Hay que quitar el aspecto de crear el seguimiento del consumo de materiales para dejar de forma directa y consecutiva la seleccion de materiales con sus cantidades seleccionadas consumidas, es decir, el formato funcional del apartado para agregar lineas para seleccionar el material y cantidad disponible dentro de la unidad esta muy bien, por lo tanto, en vez de que el apartado del boton de confirmacion sea para crear un seguimiento del consumo, debe pasar directamente a cerrar el consumo de los materiales y cantidades  seleccionados, la generacion del reporte sigue como esta establecido generandose despues de cerrar el consumo.
+
+
+***ACTIVIDADES (Subseccion): 
+-Cambiar la nomenclatura del campo donde dice "NOMBRE CLIENTE(S)" por SOLICITANTE(S), y añadir en el campo del mismo en el area de relleno de datos descriptivo del mismo donde aparece el placeholder "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre"
+-En la parte de la tabla automatizada "MATERIALES CONSUMIDOS", en la parte superior derecha del area de la tabla debe aparecer un boton {Select Box Menu} para seleccionar el FOLIO de consumo de la Unidad, este boton se va llamar "FOLIO" para hacer referencia a los FOLIOS de consumo correspondientes de la propia unidad, al elegir el FOLIO aparecen los materiales de consumo que pertenecen a ese folio.
+-Para el campo de "VALOR UNITARIO" de la exportacion del documento .xlsx debe aparecer el valor numerico como resultado de "VALOR UNITARIO * CANTIDAD = Valor Total (Numero)"
+-Cambiar nomenclatura de la subseccion ***CONSUMO por "Consumo" y la nomenclatura de la subseccion ***ACTIVIDADES por "Actividades" 
+
+**Reportes:
+-Cambiar nomenclatura de la subseccion ***INVENTARIO por "Inventario"
+-Cambiar el lugar de los campos de las variables desde el ajuste del backend, los documentos .xlsx ya se cambiaron manualmente, es decir, en vez de "CANT. | DESCRIPCION | U.M." se ordenan los datos de la manera que aparecen en esta columna "CANT. | U.M. | DESCRIPCION ", aplica solo para los reportes con nombre "1 ACTA DE REPORTE NORMAL" y "2 ACTA DE REPORTE EXTENSO".
+
+ACTA DE ENTREGA DE MATERIALES
+
+*Secciones a implementar:
+Para el area de administracion existen las siguiente seccion con sus subsecciones;
+**Inicio Sesion Usuario 
+1. Encabezado del Sistema
+Identificación de la plataforma
+Logo DMS-TELECOM
+Nombre del sistema: DMS-TELECOM WMS PRO
+Descripción:
+Control de Acceso y Gestión de Sesión - WMS PRO
+Acciones
+Botón Cerrar ventana (X)
+2. Cambio Rápido de Perfil Demo
+
+Permite simular distintos tipos de usuario antes de ingresar.
+
+Perfil: Administrador
+
+Información mostrada:
+
+Nombre
+Usuario
+Nivel de acceso
+Alcance organizacional
+
+Ejemplo:
+
+Juan Pérez
+admin
+Global
+Acceso Total
+Perfil: Supervisor Zonal
+
+Información mostrada:
+
+Nombre
+Rol
+Cobertura geográfica
+
+Ejemplo:
+
+Roberto Martínez
+supervisor
+Norte y Centro
+Perfil: Técnico Cuadrilla
+
+Información mostrada:
+
+Nombre
+Rol operativo
+Dispositivo o cuadrilla asociada
+
+Ejemplo:
+
+José García
+tecnico - Móvil
+HONOR 2026
+3. Resumen de Permisos
+Permisos Asignados
+
+Muestra los privilegios del perfil seleccionado.
+
+Ejemplo:
+
+Plain Text
+Acceso total a todos los módulos y cuadrillas
+Estado de Seguridad
+
+Indicador:
+
+Plain Text
+MFA HABILITADO
+
+(Multi-Factor Authentication)
+
+4. Credenciales de Acceso
+Usuario / Correo Corporativo
+
+Campo para:
+
+Correo electrónico corporativo
+Usuario empresarial
+
+Ejemplo:
+
+Plain Text
+juan.perez@dms-telecom.com
+Contraseña
+
+Funciones:
+
+Captura de contraseña
+Icono de bloqueo
+Mostrar/Ocultar contraseña (👁)
+5. Selección de Organización
+Organización / Tenant
+
+Permite elegir:
+
+Empresa
+Sucursal
+Tenant
+Matriz o filial
+
+Ejemplo:
+
+Plain Text
+Empresa Demo S.A.
+(demo-empresa)
+Matriz
+
+Control:
+
+Plain Text
+Dropdown / Select
+6. Persistencia de Sesión
+Mantener sesión iniciada
+
+Checkbox para:
+
+Recordar sesión
+Evitar autenticarse repetidamente
+7. Acciones Principales
+Cancelar
+
+Función:
+
+Plain Text
+Cerrar o cancelar el proceso de inicio de sesión
+Ingresar al sistema
+
+Función:
+
+Plain Text
+Validar credenciales
+Iniciar sesión
+Cargar permisos
+Redirigir al dashboard
+Funciones implícitas que sugiere el diseño
+
+Además de lo visible, la interfaz parece soportar:
+
+Gestión de Roles
+Administrador
+Supervisor
+Técnico
+Control de Acceso Basado en Roles (RBAC)
+Permisos por perfil
+Alcance por zona
+Acceso por módulo
+Multiempresa (Multi-Tenant)
+Selección de organización
+Separación de datos por empresa
+Autenticación Segura
+MFA
+Contraseña protegida
+Sesiones persistentes
+Simulación de Usuarios
+Cambio rápido de perfil
+Pruebas de permisos
+Capacitación o demos del sistema
+
+En términos funcionales, este login contiene 7 módulos principales:
+
+Encabezado institucional.
+Selección rápida de perfil.
+Visualización de permisos.
+Autenticación (usuario).
+Autenticación (contraseña).
+Selección de organización/tenant.
+Gestión de sesión e ingreso al sistema.
+
+Sección de **Configuración:
+├──**Métricas
+|
+|
+|
+├── **Configuración (Icono de engranaje) ▼
+│   ├── ***Usuarios
+│   │   ├── Crear usuario
+│   │   ├── Editar usuario
+│   │   ├── Activar/Desactivar usuario
+│   │   └── Asignar roles y equipos
+│   │
+│   └── ***Permisos
+│   │    ├── Administrar roles
+│   │    ├── Configurar permisos por módulo
+│   │    ├── Permisos de visualización
+│   │    ├── Permisos de creación
+│   │    ├── Permisos de edición
+│   │    └── Permisos de eliminación
+│   │ 
+│   │
+│   │
+│   │
+│   └── ***Gestión de catálogo [— Categorías y Unidades de Medida] (Cambiar este apartado ubicado en la **Sección General a la sección de **Configuración)
+│   
+│
+└── ***Cerrar sesión
+Sección de **Métricas:
+   
+├──**Métricas
+│   ├── Estado de stock: 🟢 Inventario Óptimo (Porcentaje tomado de los inventarios seccion general y FO del tipo de material que se encuentra en Verde referente al stock minimo) 🟡 Inventario Bajo (Porcentaje tomado de los inventarios seccion general y FO del tipo de material que se encuentra en Amarillo referente al stock minimo) 🔴 Inventario Crítico (Porcentaje tomado de los inventarios seccion general y FO del tipo de material que se encuentra en Rojo referente al stock minimo). Esta metrica se implementa en grafico de 📊 Indicadores de distribución por estado.
+│   ├── Dias de Cobertura: Se aplica para cada material del inventario de los inventarios seccion general y FO. Se calcula Dias de Cobertura = Existencia Actual​ / Consumo Promedio Diario    (Existencia Actual = stock disponible & Consumo Promedio Diario = salidas históricas / días analizados.) 
+
+Ejemplo 1: Cable DROP
+
+Supongamos:
+
+Plain Text
+Existencia actual = 12,000 m
+Consumo últimos 30 días = 3,600 m
+
+Consumo diario:
+
+Plain Text
+3,600 / 30 = 120 m/día
+ 
+
+Días de cobertura:
+
+Plain Text
+12,000 / 120 = 100 días
+
+Resultado:
+
+El stock actual de DROP alcanzaría para aproximadamente 100 días.
+
+Ejemplo 2: Módems
+Plain Text
+Existencia = 90 piezas
+Consumo últimos 30 días = 180 piezas
+
+Consumo diario:
+
+Plain Text
+180 / 30 = 6 piezas/día
+
+Cobertura:
+
+Plain Text
+90 / 6 = 15 días
+
+Resultado:
+
+Quedan aproximadamente 15 días de inventario.
+
+-Los resultados de cada material a trazar seran anexados de la siguiente forma grafica:
+Materiales inventario General y FO (Existencia actual/Consumo últimos 30 días):
+ONU Huawei        ████                    5 d
+Conector SC/APC   █████████               12 d
+NAP 1x8           ███████████████         20 d
+DROP              ██████████████████████  30+ d
+Materiales del inventario de Unidad correspondientemente separado por cada Unidad y metricas personalizadas para cada Unidad(Existencia actual/Consumo últimos 7 días):
+ONU Huawei        ████                    5 d
+Conector SC/APC   █████████               12 d
+NAP 1x8           ███████████████         20 d
+DROP              ██████████████████████  30+ d
+│   │
+│   ├──Valor del Inventario por Categoría: En un 🍩 Gráfico de Dona (Doughnut Chart o Donut Chart) de va a representar en vez de contar materiales, mostrar cuánto dinero representa cada grupo, ejemplo:
+
+Fibra Óptica           $350,000 (45%)
+Equipos de Cliente     $220,000 (28%)
+Conectividad           $120,000 (15%)
+Herrajes                $60,000 (8%)
+Herramientas            $30,000 (4%)
+
+Permite detectar inmediatamente dónde está el capital invertido.
+│   
+│
+│   
+│ 
+├── **Configuración (Icono de engranaje) ▼
+│   
+│
+│   
+│   
+└── ***Cerrar sesión
+
+
+

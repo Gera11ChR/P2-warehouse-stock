@@ -1,0 +1,23 @@
+schema: spec-driven
+created: 2026-10-30
+skip_specs: false
+stage: "delta — Paridad de Reportes Inventario / Referencia y actas"
+depends_on: 2026-10-28-reportes-inventario-referencia  # REQ-REPINV-001..015 (no se modifican)
+sdd_status:
+  fase_3_especificacion: redactada
+  fase_4_clarificacion: completada
+  fase_5_planificacion: redactada
+  fase_6_tareas: redactada
+  fase_7_implementacion: completada   # T1-T6 backend (contrato congelado) + T7-T12 frontend
+  fase_8_validacion_auditoria: completada  # T13: auditor sin deriva funcional, tester delta+matriz, qa-agent PASS 12/12
+  fase_9_evolucion_archivado: completada   # promovido a specs maestras y archivado con salvedad documentada
+migration: none                         # sin DDL ni migraciones; solo lectura
+contract:
+  openapi: "sin cambios: el OpenAPI vivo es idéntico (cmp) al snapshot vigente 2026-10-28-reportes-inventario-referencia"
+  plantillas: "geometría y mapeo documentados en openspec/openspec.yaml (domain_rules.official_reports.plantillas)"
+global_gate_salvedad:
+  comando: "openspec validate --specs --strict"
+  resultado: "1 passed / 2 failed; 28 warnings preexistentes de requisitos largos en 001_core_logistics (7) y 003_inventory_dashboard (21)"
+  atribucion: "deuda ajena al paquete; 0 warnings en REQ-REPACTA-* / REQ-REPINV-016..022"
+  decision: "el usuario autorizó archivar con salvedad documentada; @arq-reviewer dejó constancia de NO CONFORME por §7.2.3"
+  deuda_pendiente: "paquete aparte de saneamiento de especificaciones maestras"

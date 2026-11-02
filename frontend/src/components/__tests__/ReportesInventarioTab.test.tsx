@@ -14,14 +14,16 @@ import {
 import type { ReporteUnidad } from '../../types'
 
 // ============================================================================
-// PÁGINA REPORTES — PESTAÑA «INVENTARIO» (T11, RF-14/RF-15)
+// PÁGINA REPORTES — PESTAÑA «Inventario» (T11, RF-9/RF-10; RF-14/RF-15)
 //
 // Integración a nivel de página completa (patrón de ReportesActividadesTab):
 // capa HTTP mockeada, página y hooks REALES.
-//  - La pestaña «INVENTARIO» está DESPUÉS de «Actividades» (captura de
-//    referencia: Entrega, Consumo, Actividades, INVENTARIO).
-//  - Su vista: selector de Unidad, tabla CANTIDAD / U.M. / DESCRIPCIÓN y los
-//    botones `Exportar XLSX (INV)` / `Exportar XLSX (REF)`; sin Desde/Hasta/Acta.
+//  - La pestaña «Inventario» está DESPUÉS de «Actividades» (captura de
+//    referencia: Entrega, Consumo, Actividades, Inventario).
+//  - Su vista: selector de Unidad, selector «Documento» (Inventario por
+//    defecto | Referencia), tabla CANTIDAD / U.M. / DESCRIPCIÓN y UN ÚNICO botón
+//    dinámico `Exportar XLSX (INV)` o `Exportar XLSX (REF)` que sigue al
+//    Documento elegido (RF-9, RF-10); sin Desde/Hasta/Acta.
 //  - El selector de Unidad es COMPARTIDO con las demás pestañas y cambiarlo
 //    reinicia el estado de exportación.
 // ============================================================================
@@ -50,6 +52,8 @@ const EQUIPOS = [
   { equipo_id: 6, nombre: 'PARTNER 2015' },
 ]
 
+// Las líneas de Referencia usan una descripción distinta de las de Inventario
+// para poder distinguir en pantalla qué documento está visible.
 const reporte = (id: number, tipo: 'inventario' | 'referencia'): ReporteUnidad => ({
   equipo_id: id,
   equipo_nombre: EQUIPOS.find((e) => e.equipo_id === id)?.nombre ?? '',
@@ -60,7 +64,7 @@ const reporte = (id: number, tipo: 'inventario' | 'referencia'): ReporteUnidad =
           { material_id: 1, cantidad: 1.5, u_m: 'PZ', descripcion: `FLEJE ${id}` },
           { material_id: 2, cantidad: 33, u_m: 'PZ', descripcion: 'HEBILLAS 5/8' },
         ]
-      : [{ material_id: 1, cantidad: 10, u_m: 'PZ', descripcion: `FLEJE ${id}` }],
+      : [{ material_id: 1, cantidad: 10, u_m: 'PZ', descripcion: `FLEJE REF ${id}` }],
 })
 
 function renderReportes(props: React.ComponentProps<typeof Reportes> = {}) {
@@ -97,13 +101,13 @@ beforeEach(() => {
   )
 })
 
-describe('Reportes — pestaña INVENTARIO (RF-14)', () => {
+describe('Reportes — pestaña Inventario (RF-14)', () => {
   it('es la cuarta pestaña, tras Actividades', async () => {
     renderReportes()
     await screen.findByRole('tablist', { name: 'Subsecciones de reportes' })
     expect(
       screen.getAllByRole('tab').map((t) => t.textContent),
-    ).toEqual(['Entrega', 'Consumo', 'Actividades', 'INVENTARIO'])
+    ).toEqual(['Entrega', 'Consumo', 'Actividades', 'Inventario'])
     expect(tab('Entrega')).toHaveAttribute('aria-selected', 'true')
   })
 
@@ -114,12 +118,12 @@ describe('Reportes — pestaña INVENTARIO (RF-14)', () => {
     expect(mockedListarUnidad).not.toHaveBeenCalled()
   })
 
-  it('al abrirla: Unidad sin Desde/Hasta/Acta, los dos botones y la tabla de 3 columnas', async () => {
+  it('al abrirla: Unidad y Documento (Inventario) sin Desde/Hasta/Acta, botón único INV y la tabla de 3 columnas', async () => {
     const user = userEvent.setup()
     renderReportes({ initialEquipoId: 5 })
-    await user.click(tab('INVENTARIO'))
+    await user.click(tab('Inventario'))
 
-    expect(tab('INVENTARIO')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Inventario')).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
 
     const panel = screen.getByRole('tabpanel')
@@ -128,12 +132,15 @@ describe('Reportes — pestaña INVENTARIO (RF-14)', () => {
     expect(within(panel).queryByLabelText('Hasta')).not.toBeInTheDocument()
     expect(within(panel).queryByLabelText('Acta')).not.toBeInTheDocument()
 
+    // RF-9: selector Documento con Inventario por defecto y botón ÚNICO INV.
+    expect(within(panel).getByLabelText('Documento')).toHaveValue('inventario')
     expect(
       within(panel).getByRole('button', { name: 'Exportar XLSX (INV)' }),
     ).toBeInTheDocument()
     expect(
-      within(panel).getByRole('button', { name: 'Exportar XLSX (REF)' }),
-    ).toBeInTheDocument()
+      within(panel).queryByRole('button', { name: 'Exportar XLSX (REF)' }),
+    ).not.toBeInTheDocument()
+    expect(within(panel).getAllByRole('button', { name: /Exportar XLSX/ })).toHaveLength(1)
     // Ya no aparecen los botones de las actas de Entrega/Consumo.
     expect(
       within(panel).queryByRole('button', { name: /Normal|Extenso/ }),
@@ -147,19 +154,25 @@ describe('Reportes — pestaña INVENTARIO (RF-14)', () => {
   it('initialSub="inventario" abre la pestaña con la Unidad preseleccionada', async () => {
     renderReportes({ initialSub: 'inventario', initialEquipoId: 6 })
     expect(await screen.findByText('FLEJE 6')).toBeInTheDocument()
-    expect(tab('INVENTARIO')).toHaveAttribute('aria-selected', 'true')
+    expect(tab('Inventario')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Unidad')).toHaveValue('6')
     expect(mockedListarUnidad).toHaveBeenCalledWith('inventario', 6)
   })
 
-  it('sin Unidad: pide seleccionarla y bloquea ambos botones', async () => {
+  it('sin Unidad: pide seleccionarla y bloquea el botón único con su motivo', async () => {
     renderReportes({ initialSub: 'inventario' })
     expect(
       await screen.findByText('Selecciona una Unidad para ver su inventario.'),
     ).toBeInTheDocument()
     expect(mockedListarUnidad).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Exportar XLSX (INV)' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Exportar XLSX (REF)' })).toBeDisabled()
+    const inv = screen.getByRole('button', { name: 'Exportar XLSX (INV)' })
+    expect(inv).toBeDisabled()
+    expect(inv).toHaveAccessibleDescription(
+      'Selecciona una Unidad para poder exportar.',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (REF)' }),
+    ).not.toBeInTheDocument()
   })
 
   it('se puede llegar con el teclado (End) y la pestaña conserva a11y', async () => {
@@ -168,24 +181,24 @@ describe('Reportes — pestaña INVENTARIO (RF-14)', () => {
     entrega.focus()
     fireEvent.keyDown(entrega, { key: 'End' })
     await waitFor(() =>
-      expect(tab('INVENTARIO')).toHaveAttribute('aria-selected', 'true'),
+      expect(tab('Inventario')).toHaveAttribute('aria-selected', 'true'),
     )
-    expect(tab('INVENTARIO')).toHaveFocus()
+    expect(tab('Inventario')).toHaveFocus()
     expect(screen.getByRole('tabpanel')).toHaveAttribute(
       'aria-labelledby',
-      tab('INVENTARIO').id,
+      tab('Inventario').id,
     )
   })
 })
 
 describe('Reportes — selector de Unidad compartido (RF-14)', () => {
-  it('la Unidad elegida en Entrega se conserva al abrir INVENTARIO y viceversa', async () => {
+  it('la Unidad elegida en Entrega se conserva al abrir Inventario y viceversa', async () => {
     const user = userEvent.setup()
     renderReportes()
     await screen.findByRole('option', { name: 'PARTNER 2015' })
     await user.selectOptions(screen.getByLabelText('Unidad'), '6')
 
-    await user.click(tab('INVENTARIO'))
+    await user.click(tab('Inventario'))
     expect(await screen.findByText('FLEJE 6')).toBeInTheDocument()
     expect(screen.getByLabelText('Unidad')).toHaveValue('6')
 
@@ -194,7 +207,7 @@ describe('Reportes — selector de Unidad compartido (RF-14)', () => {
     expect(screen.getByLabelText('Unidad')).toHaveValue('5')
   })
 
-  it('Desde/Hasta de las otras pestañas no se pierden al pasar por INVENTARIO', async () => {
+  it('Desde/Hasta de las otras pestañas no se pierden al pasar por Inventario', async () => {
     const user = userEvent.setup()
     renderReportes()
     await screen.findByRole('option', { name: 'CONSTRUCCIÓN' })
@@ -205,7 +218,7 @@ describe('Reportes — selector de Unidad compartido (RF-14)', () => {
       target: { value: '2026-10-28' },
     })
 
-    await user.click(tab('INVENTARIO'))
+    await user.click(tab('Inventario'))
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument()
 
     await user.click(tab('Entrega'))
@@ -213,7 +226,7 @@ describe('Reportes — selector de Unidad compartido (RF-14)', () => {
     expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-28')
   })
 
-  it('cambiar de Unidad en INVENTARIO recarga el inventario de la nueva Unidad', async () => {
+  it('cambiar de Unidad en Inventario recarga el inventario de la nueva Unidad', async () => {
     const user = userEvent.setup()
     renderReportes({ initialSub: 'inventario', initialEquipoId: 5 })
     expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
@@ -226,28 +239,94 @@ describe('Reportes — selector de Unidad compartido (RF-14)', () => {
   })
 })
 
-describe('Reportes — exportación INV/REF desde la página (RF-15)', () => {
-  it('INV y REF descargan el acta de la Unidad seleccionada', async () => {
+describe('Reportes — exportación INV/REF desde la página (RF-9, RF-10, RF-15)', () => {
+  it('el botón único descarga INV y, tras elegir Documento = Referencia, REF de la Unidad seleccionada', async () => {
     const user = userEvent.setup()
     renderReportes({ initialSub: 'inventario', initialEquipoId: 5 })
     await screen.findByText('FLEJE 5')
     const inv = screen.getByRole('button', { name: 'Exportar XLSX (INV)' })
-    const ref = screen.getByRole('button', { name: 'Exportar XLSX (REF)' })
-    await waitFor(() => {
-      expect(inv).toBeEnabled()
-      expect(ref).toBeEnabled()
-    })
+    await waitFor(() => expect(inv).toBeEnabled())
 
     await user.click(inv)
     await waitFor(() =>
       expect(mockedDescargar).toHaveBeenCalledWith('inventario', 5),
     )
+    expect(mockedDescargar).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(inv).toBeEnabled())
+
+    await user.selectOptions(screen.getByLabelText('Documento'), 'referencia')
+    const ref = await screen.findByRole('button', {
+      name: 'Exportar XLSX (REF)',
+    })
+    await waitFor(() => expect(ref).toBeEnabled())
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (INV)' }),
+    ).not.toBeInTheDocument()
 
     await user.click(ref)
     await waitFor(() =>
       expect(mockedDescargar).toHaveBeenCalledWith('referencia', 5),
     )
+    expect(mockedDescargar).toHaveBeenCalledTimes(2)
+  })
+
+  it('RF-9/RF-10: elegir Documento = Referencia muestra sus filas y el botón pasa a REF', async () => {
+    const user = userEvent.setup()
+    renderReportes({ initialSub: 'inventario', initialEquipoId: 5 })
+    expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
+    expect(screen.getByText('HEBILLAS 5/8')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Documento'), 'referencia')
+
+    expect(screen.getByLabelText('Documento')).toHaveValue('referencia')
+    expect(await screen.findByText('FLEJE REF 5')).toBeInTheDocument()
+    // Las filas de Inventario ya no se muestran: la verdad es el JSON de la Referencia.
+    expect(screen.queryByText('FLEJE 5')).not.toBeInTheDocument()
+    expect(screen.queryByText('HEBILLAS 5/8')).not.toBeInTheDocument()
+    expect(mockedListarUnidad).toHaveBeenCalledWith('referencia', 5)
+
+    const ref = screen.getByRole('button', { name: 'Exportar XLSX (REF)' })
+    await waitFor(() => expect(ref).toBeEnabled())
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (INV)' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getAllByRole('columnheader').map((th) => th.textContent),
+    ).toEqual(['Cantidad', 'U.M.', 'Descripción'])
+    expect(mockedDescargar).not.toHaveBeenCalled()
+
+    // Volver a Inventario devuelve sus filas y el botón INV.
+    await user.selectOptions(screen.getByLabelText('Documento'), 'inventario')
+    expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Exportar XLSX (INV)' }),
+    ).toBeInTheDocument()
+  })
+
+  it('RF-10/RF-11: Referencia vacía muestra su aviso, mantiene REF deshabilitado y no descarga', async () => {
+    const user = userEvent.setup()
+    mockedListarUnidad.mockImplementation(async (tipo, id) => ({
+      ...reporte(id, tipo),
+      lineas: tipo === 'referencia' ? [] : reporte(id, tipo).lineas,
+    }))
+    renderReportes({ initialSub: 'inventario', initialEquipoId: 5 })
+    expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Documento'), 'referencia')
+
+    const aviso =
+      'La Referencia de la Unidad está vacía; no hay nada que exportar'
+    // El mismo texto aparece como aviso de la vista y como motivo del botón.
+    expect(await screen.findAllByText(aviso)).toHaveLength(2)
+    expect(screen.queryByText('FLEJE 5')).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader')).not.toBeInTheDocument()
+
+    const ref = screen.getByRole('button', { name: 'Exportar XLSX (REF)' })
+    expect(ref).toBeDisabled()
+    expect(ref).toHaveAccessibleDescription(aviso)
+
+    await user.click(ref)
+    expect(mockedDescargar).not.toHaveBeenCalled()
   })
 
   it('cambiar de Unidad reinicia el estado de exportación (no muestra el error de otra Unidad)', async () => {
@@ -281,7 +360,7 @@ describe('Reportes — exportación INV/REF desde la página (RF-15)', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
     await user.click(tab('Entrega'))
-    await user.click(tab('INVENTARIO'))
+    await user.click(tab('Inventario'))
 
     expect(await screen.findByText('FLEJE 5')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()

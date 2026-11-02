@@ -164,15 +164,24 @@ async def test_devol_no_genera_acta_de_entrega(client: AsyncClient) -> None:
 
 @pytest.mark.critical
 @pytest.mark.parametrize(
-    "formato,titulo,primera_fila",
+    "formato,titulo,primera_fila,celda_titulo,celda_fecha",
     [
-        ("normal", "ACTA DE ENTREGA DE EQUIPOS Y MATERIALES", 10),
-        ("extenso", "ACTA DE ENTREGA DE MATERIALES", 9),
+        # RF-3: título en A2 (Normal) / B2 (Extenso).
+        # RF-2: fecha en A6 (Normal) / A5 (Extenso).
+        ("normal", "ACTA DE ENTREGA DE EQUIPOS Y MATERIALES", 10, "A2", "A6"),
+        ("extenso", "ACTA DE ENTREGA DE MATERIALES", 9, "B2", "A5"),
     ],
 )
 async def test_REQ_P2_REP_002_entrega_xlsx_sobre_plantilla_corporativa(
-    client: AsyncClient, formato: str, titulo: str, primera_fila: int
+    client: AsyncClient,
+    formato: str,
+    titulo: str,
+    primera_fila: int,
+    celda_titulo: str,
+    celda_fecha: str,
 ) -> None:
+    """RF-1/RF-2/RF-3: A=CANT., B=U.M. (combinada B:D), E=DESCRIPCIÓN;
+    fecha y título en la celda propia de cada plantilla."""
     await _entrega(client)
 
     resp = await client.get(f"/api/v1/reportes/entrega?formato={formato}")
@@ -183,11 +192,17 @@ async def test_REQ_P2_REP_002_entrega_xlsx_sobre_plantilla_corporativa(
         disposicion,
     )
     ws = _xlsx(resp)
-    assert ws["A2"].value == titulo
-    assert ws["A5"].value.startswith("FECHA: ")
-    assert ws.cell(row=primera_fila, column=1).value == 50
-    assert ws.cell(row=primera_fila, column=2).value == "CABLE FIBRA OPTICA ADSS 12 HILOS"
-    assert ws.cell(row=primera_fila, column=5).value == "METRO (M)"
+    assert ws[celda_titulo].value == titulo
+    if formato == "extenso":
+        # La plantilla Extenso combina el título B2:E2.
+        assert "B2:E2" in {str(r) for r in ws.merged_cells.ranges}
+    assert ws[celda_fecha].value.startswith("FECHA: ")
+    assert ws.cell(row=primera_fila, column=1).value == 50  # A = CANT.
+    assert ws.cell(row=primera_fila, column=2).value == "METRO (M)"  # B = U.M.
+    assert ws.cell(row=primera_fila, column=5).value == "CABLE FIBRA OPTICA ADSS 12 HILOS"
+    # RF-1: la U.M. ocupa la celda combinada B:D de la fila de datos.
+    merge_um = f"B{primera_fila}:D{primera_fila}"
+    assert merge_um in {str(r) for r in ws.merged_cells.ranges}
     assert len(cast(Any, ws)._images) == 1  # logo corporativo conservado
 
 
@@ -205,8 +220,10 @@ async def test_entrega_xlsx_por_acta_individual(client: AsyncClient) -> None:
             f"/api/v1/reportes/entrega?formato=normal&acta_id={segunda['acta_id']}"
         )
     )
-    assert ws["B10"].value == "Material Dos"
-    assert ws["A10"].value == 7
+    assert ws["E10"].value == "Material Dos"  # E = DESCRIPCIÓN
+    assert ws["A10"].value == 7  # A = CANT.
+    assert ws["B10"].value == "METRO (M)"  # B = U.M.
+    assert ws["E11"].value is None  # solo esa acta
     assert ws["B11"].value is None  # solo esa acta
 
 
@@ -248,11 +265,26 @@ async def test_seguimiento_abierto_no_genera_acta_de_consumo(
 
 @pytest.mark.critical
 @pytest.mark.parametrize(
-    "formato,primera_fila", [("normal", 10), ("extenso", 9)]
+    "formato,primera_fila,celda_titulo,celda_fecha,celda_obsoleta",
+    [
+        # RF-3: título en A2 (Normal) / B2 (Extenso).
+        # RF-2: fecha en A6 (Normal) / A5 (Extenso). La celda obsoleta es la
+        # que usaba el mapeo anterior (A5 en Normal, A2 en Extenso).
+        ("normal", 10, "A2", "A6", "A5"),
+        ("extenso", 9, "B2", "A5", "A2"),
+    ],
 )
 async def test_REQ_P2_REP_004_consumo_xlsx_titulo_y_cantidad_consumida(
-    client: AsyncClient, formato: str, primera_fila: int
+    client: AsyncClient,
+    formato: str,
+    primera_fila: int,
+    celda_titulo: str,
+    celda_fecha: str,
+    celda_obsoleta: str,
 ) -> None:
+    """RF-1/RF-2/RF-3: el acta de CONSUMO reemplaza el título en la celda
+    propia del formato, escribe la fecha en su celda y usa A=CANT.,
+    B=U.M. (B:D), E=DESCRIPCIÓN."""
     material, equipo, _ = await _entrega(client)
     await _consumo(client, material, equipo, tomada=20, consumido=15)
 
@@ -262,9 +294,12 @@ async def test_REQ_P2_REP_004_consumo_xlsx_titulo_y_cantidad_consumida(
         resp.headers["content-disposition"],
     )
     ws = _xlsx(resp)
-    assert ws["A2"].value == "ACTA DE CONSUMO"
-    assert ws.cell(row=primera_fila, column=1).value == 15  # CANT. = consumida
-    assert ws.cell(row=primera_fila, column=2).value == "CABLE FIBRA OPTICA ADSS 12 HILOS"
+    assert ws[celda_titulo].value == "ACTA DE CONSUMO"
+    assert ws[celda_fecha].value.startswith("FECHA: ")
+    assert ws[celda_obsoleta].value is None  # nada en la celda del otro formato
+    assert ws.cell(row=primera_fila, column=1).value == 15  # A = CANT. consumida
+    assert ws.cell(row=primera_fila, column=2).value == "METRO (M)"  # B = U.M.
+    assert ws.cell(row=primera_fila, column=5).value == "CABLE FIBRA OPTICA ADSS 12 HILOS"
     assert len(cast(Any, ws)._images) == 1
 
 
@@ -274,7 +309,8 @@ async def test_consumo_xlsx_omite_lineas_sin_consumo(client: AsyncClient) -> Non
     await _consumo(client, material, equipo, tomada=20, consumido=0)
     assert (await client.get("/api/v1/reportes/consumo")).json()["actas"]
     ws = _xlsx(await client.get("/api/v1/reportes/consumo?formato=normal"))
-    assert ws["B10"].value is None
+    assert ws["B10"].value is None  # B = U.M.
+    assert ws["E10"].value is None  # E = DESCRIPCIÓN
 
 
 # ── Contrato: CSV descartado, ruta legacy eliminada, errores ───────────────
@@ -328,7 +364,7 @@ async def test_aislamiento_actor_regular_solo_ve_sus_equipos(
     assert resp.status_code == 403
     # El XLSX tampoco filtra datos ajenos.
     ws = _xlsx(await client.get("/api/v1/reportes/entrega?formato=normal"))
-    assert ws["B10"].value != "Ajeno"
+    assert ws["E10"].value != "Ajeno"  # E = DESCRIPCIÓN
 
     # El administrador ve todos los equipos.
     todos = (await client_admin.get("/api/v1/reportes/entrega")).json()["actas"]
@@ -357,7 +393,7 @@ async def test_acta_id_de_equipo_ajeno_no_es_exportable(
     assert (await client.get(base + "&formato=normal")).status_code == 404
     # El administrador sí puede exportarla.
     ws = _xlsx(await client_admin.get(base + "&formato=normal"))
-    assert ws["B10"].value == "Ajeno"
+    assert ws["E10"].value == "Ajeno"  # E = DESCRIPCIÓN
 
 
 async def test_actor_sin_equipos_ve_reporte_vacio(
@@ -414,7 +450,7 @@ async def test_documento_consolidado_concatena_lineas_sin_agregar(
     await _entrega(client, equipo_nombre="Equipo B", descripcion="Mat B", cantidad=4)
     ws = _xlsx(await client.get("/api/v1/reportes/entrega?formato=normal"))
     filas = {
-        (ws.cell(row=r, column=2).value, ws.cell(row=r, column=1).value)
+        (ws.cell(row=r, column=5).value, ws.cell(row=r, column=1).value)  # E, A
         for r in (10, 11)
     }
     assert filas == {("Mat A", 3), ("Mat B", 4)}
@@ -511,5 +547,5 @@ async def test_descripcion_maliciosa_no_se_escribe_como_formula(
 ) -> None:
     await _entrega(client, descripcion="=cmd|' /C calc'!A0")
     ws = _xlsx(await client.get("/api/v1/reportes/entrega?formato=normal"))
-    assert ws["B10"].data_type == "s"
-    assert ws["B10"].value.startswith("'=")
+    assert ws["E10"].data_type == "s"  # E = DESCRIPCIÓN
+    assert ws["E10"].value.startswith("'=")

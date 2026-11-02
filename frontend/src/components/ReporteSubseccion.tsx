@@ -23,6 +23,9 @@ import type { ReporteExportStatus, ReporteTipo } from '../utils/reporteExport'
 //    SUSTITUYEN a los botones Normal/Extenso (p. ej. Actividades solo tiene
 //    un formato). `ReporteExportFeedback` se renderiza solo si `tipo` está
 //    definido y `acciones` no vino (el contenedor aporta su propio feedback).
+//  - `textoUnidadVacia` (por defecto «Todos»; RF-7 [REQ-REPINV-017]): texto de
+//    la opción vacía del selector Unidad (p. ej. «Selecciona una Unidad» en
+//    Inventario). Solo cambia el texto de `<option value="">`.
 // ============================================================================
 
 export interface EquipoOpcion {
@@ -61,6 +64,8 @@ export interface ReporteSubseccionProps {
   /** Acciones de exportación propias del contenedor: sustituyen a los
    *  botones Normal/Extenso (que Actividades no usa: solo hay un formato). */
   acciones?: ReactNode
+  /** Texto de la opción vacía del selector Unidad (por defecto «Todos»). */
+  textoUnidadVacia?: string
   onExportNormal?: () => void
   onExportExtenso?: () => void
   exportDisabled?: boolean
@@ -89,6 +94,7 @@ export default function ReporteSubseccion({
   mostrarFechas = true,
   selectorOperacion,
   acciones,
+  textoUnidadVacia = 'Todos',
   onExportNormal,
   onExportExtenso,
   exportDisabled,
@@ -120,7 +126,7 @@ export default function ReporteSubseccion({
               }
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             >
-              <option value="">Todos</option>
+              <option value="">{textoUnidadVacia}</option>
               {equipos.map((e) => (
                 <option key={e.equipo_id} value={e.equipo_id}>
                   {e.nombre}

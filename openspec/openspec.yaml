@@ -98,6 +98,25 @@ domain_rules:
     milestones:
       entrega: "Acta de Entrega: trigger tg_acta_entrega en la MISMA transacción SQL que confirma el movimiento TEAMS (estado transaccional real CONFIRMADO; COMPLETED no existe en el esquema)."
       consumo: "Acta de Consumo: registrada por fn_cerrar_seguimiento al cerrar el seguimiento (CANT. = cantidad consumida calculada en SQL)."
+    plantillas:
+      columnas: "CANT.=A, U.M.=B:D (combinada), DESCRIPCION=E"
+      normal:
+        archivo: "1 ACTA DE REPORTE NORMAL.xlsx"
+        titulo: "A2"
+        fecha: "A6"
+        fila_encabezado: 9
+        filas_datos: "10-25"
+        fila_estilo: 10
+        capacidad: 16
+      extenso:
+        archivo: "2 ACTA DE REPORTE EXTENSO.xlsx"
+        titulo: "B2 (combinada B2:E2)"
+        fecha: "A5"
+        fila_encabezado: 8
+        filas_datos: "9-28"
+        fila_estilo: 10
+        capacidad: 20
+      desborde: "Al exceder la capacidad se insertan filas copiando estilo, altura y combinación B:D de la fila de estilo; los bloques inferiores (celdas, merges, alturas e imágenes ancladas) se desplazan intactos."
   actividades_registro:
     required: true
     description: "2026-10 (Etapa 1/3, paquete 2026-10-actividades-unidad): la subsección ACTIVIDADES de Inventario por Unidad registra un documento inmutable por seguimiento CERRADA. fn_crear_actividad (única vía de escritura, VOLATILE) bloquea el seguimiento con FOR UPDATE, valida pertenencia a la Unidad / estado CERRADA / unicidad (UNIQUE seguimiento_id), asigna el folio global correlativo sin huecos (pg_advisory_xact_lock + MAX+1; UNIQUE folio_num como red de seguridad), fija la fecha con now() (timestamptz), congela en jsonb el snapshot de materiales consumidos con valor_unitario vigente y emite el evento ACTIVIDAD_CONFIRMADA (detalles: actividad_id, folio, seguimiento_id, equipo_id; convención de ACTA_CONSUMO_GENERADA). fn_actividad_pendiente (STABLE, solo lectura) devuelve el seguimiento CERRADA más reciente (closed_at DESC, id DESC) sin actividad. actividades_reportes es append-only (trigger tg_ledger_actividades_inmutable → fn_bloquear_mutacion_ledger) y sin efectos sobre inventario_equipos, seguimientos, seguimiento_items ni actas_reportes. El cliente NO puede enviar folio, fecha, materiales, valor_unitario ni usuario (ActividadCreate extra=forbid → 422). La UI ofrece solo el seguimiento pendiente más reciente; el backend acepta cualquier seguimiento CERRADA de la Unidad sin actividad (C-1). Sin vía de edición o corrección tras confirmar (riesgo aceptado por inmutabilidad). Identificadores técnicos equipo/equipo_id se conservan (REQ-UNI-005); 'Unidad' solo en UI. Errores de función → 404 SEGUIMIENTO_NO_ENCONTRADO, 409 SEGUIMIENTO_NO_CERRADO / ACTIVIDAD_DUPLICADA, 422 ACTIVIDAD_INVALIDA. Fuera de alcance de la Etapa 1: emisión de REPORTE DE ACTIVIDADES.xlsx y selectores en Reportes (Etapa 2), 'Referencia' de materiales (Etapa 3)."

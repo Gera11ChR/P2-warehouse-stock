@@ -1,0 +1,722 @@
+
+Documento de Arquitectura UX/UI y Especificación Técnica de Evolución: DMS-TELECOM WMS PRO
+1. Síntesis Visual y Tokens de Diseño (Design System)
+A partir de la guía de estilo oficial (Opción C: Gris acero y azul profundo), se extraen y consolidan los tokens visuales para homologar el software en producción:
+code
+Code
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        PALETA DE COLORES Y TOKENS SEMÁNTICOS                           │
+├─────────────────────────┬─────────────┬────────────────────────────────────────────────┤
+│ Token                   │ Hex / HSL   │ Uso UI / Rol Semántico                         │
+├─────────────────────────┼─────────────┼────────────────────────────────────────────────┤
+│ brand-blue-deep         │ #083D91     │ Sidebar activo, botones primarios, enlaces     │
+│ brand-blue-hover        │ #062E6F     │ Hover de botones primarios e interacción CTA   │
+│ brand-steel-gray        │ #4B5563     │ Tipografía secundaria, bordes de inputs, iconos│
+│ brand-bg-canvas         │ #F3F6FA     │ Fondo general de la aplicación (layout canvas) │
+│ brand-surface           │ #FFFFFF     │ Tarjetas (cards), drawers, modales y tablas    │
+│ brand-border            │ #E2E8F0     │ Divisores y contornos de contenedores          │
+├─────────────────────────┴─────────────┴────────────────────────────────────────────────┤
+│                           ESTADOS DE SEMAFORIZACIÓN Y ALERTA                           │
+├─────────────────────────┬─────────────┬────────────────────────────────────────────────┤
+│ status-success (Verde)  │ #10B981     │ > 125% Stock Mínimo (Inventario Óptimo)        │
+│ status-warning (Ámbar)  │ #F59E0B     │ > 100% y <= 125% Stock Mínimo (Inventario Bajo)│
+│ status-danger (Rojo)    │ #EF4444     │ <= 100% Stock Mínimo (Inventario Crítico)      │
+└─────────────────────────┴─────────────┴────────────────────────────────────────────────┘
+Tipografía y Geometría de Componentes
+Tipografía Base: Inter, sans-serif (300, 400, 500, 600, 700). Monospace para identificadores y códigos SKU: ui-monospace, SFMono-Regular, Menlo.
+Radios de Borde: Contenedores y modales: rounded-2xl (16px); Inputs, badges y botones de acción: rounded-xl (12px) o rounded-lg (8px).
+Sombras: Tarjetas y elevaciones: shadow-sm (0 1px 2px 0 rgb(0 0 0 / 0.05)) con transiciones suaves a shadow-md. Modales y Drawers: shadow-2xl con fondo backdrop blur (backdrop-blur-sm bg-slate-900/50).
+2. Matriz de Brechas (Gap Analysis Matrix)
+Mapeo exhaustivo comparando el estado en ejecución de la plataforma (App.docx / localhost:5173), las especificaciones operativas (Design Observation.txt) y la maqueta de referencia (DMS.html):
+Módulo / Vista	Estado Actual (App.docx / Localhost:5173)	Brecha vs. Requerimientos (Design Observation.txt)	Acción Técnica de Refactorización
+Alertas de Stock	Umbral binario ("Sin alerta" o "Alerta Stock" en rojo).	Regla tricromática estricta:
+• Rojo: 
+≤
+100
+%
+≤100%
+ Stock Mínimo.
+• Amarillo: 
+>
+100
+%
+>100%
+ y 
+≤
+125
+%
+≤125%
+ Stock Mínimo.
+• Verde: 
+>
+125
+%
+>125%
+ Stock Mínimo.	Refactorizar lógica en hooks/helpers de UI y estilos de badges para toda tabla (badge-danger, badge-warning, badge-success).
+Top Navigation Bar	Input de búsqueda simple y botones de sesión rígidos.	Faltan selectores dinámicos: Select Box Tenant/Organización (sup. izq.) y Select Box Usuario/Rol (sup. der.). Campana de notificaciones interactiva.	Implementar controles selectores de contexto multi-tenant, dropdown de usuario simulado y panel drawer/popover de notificaciones.
+Notificaciones	Inexistente en producción o estática.	Debe listar alertas Rojas discriminando origen (General, FO, Unidades), notificaciones de transferencias realizadas, botón de borrado manual individual, y auto-limpieza (al regularizar stock o tras 24 h).	Crear store global de notificaciones con timers de expiración (24h) y watchers reactivos al inventario.
+Inventario General	Botón redundante "Generar reporte" en header.	El botón "Generar reporte" debe suprimirse; se conserva el picker de fecha/calendario con el diseño visual del prototipo.	Eliminar botón de reporte en el header de Sección General; conservar el badge del calendario interactivo.
+Inventario por Unidad: Nomenclatura	Subpestañas en mayúsculas sostenidas: CONSUMO, ACTIVIDADES, etc.	Homologar capitalización: renombrar subsecciones a "Consumo", "Inventario", "Actividades".	Modificar los títulos de los tabs en el componente contenedor.
+Inventario por Unidad: Consumo	Flujo bloqueante de dos pasos: primero "Crear seguimiento", luego agregar líneas y después liquidar.	Eliminar el concepto intermedio de "crear seguimiento". La captura de líneas debe ser consecutiva y directa, con un botón final que directamente cierra el consumo y descuenta el stock móvil.	Refactorizar el formulario a una grilla editable inline rápida con persistencia directa a cierre de acta.
+Inventario por Unidad: Actividades	Campo "NOMBRE CLIENTE(S)". Tabla "Materiales Consumidos" sin selección de folio. Valor unitario plano.	1. Renombrar a "SOLICITANTE(S)" con placeholder: "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre".
+2. Agregar select box "FOLIO" sobre la tabla.
+3. Calcular en exportación XLSX: 
+Valor Total
+=
+Valor Unitario
+×
+Cantidad
+Valor Total=Valor Unitario×Cantidad
+.	Modificar labels, vincular filtro reactivo por Folio a la tabla de materiales y actualizar parser de exportación Excel.
+Reportes	Subpestaña "INVENTARIO" en mayúsculas; orden de columnas en exportables: CANT | DESCRIPCIÓN | U.M.	Renombrar pestaña a "Inventario". Reordenar columnas en Actas 1 (Normal) y 2 (Extenso) a: CANT. | U.M. | DESCRIPCIÓN.	Invertir índices en el schema del generador de hojas Excel / CSV y renombrar tab.
+Configuración y Catálogos	Los filtros/administración de categorías y unidades de medida están dispersos en Sección General.	Trasladar Gestión de Catálogo (Categorías y U.M.) de la Sección General a la Sección de Configuración.	Mover CRUD de categorías y U.M. a la ruta /configuracion/catalogo.
+Módulo de Métricas	No implementado como vista consolidada; dashboard general limitado a 5 KPIs.	Crear vista dedicada /metricas con:
+1. Estado de stock (Dona % Óptimo/Bajo/Crítico).
+2. Días de Cobertura con barras horizontales (
+Stock
+/
+Consumo Promedio
+Stock/Consumo Promedio
+).
+3. Valor del Inventario por Categoría (Dona monetaria).	Desarrollar nueva vista analítica con componentes de visualización de datos basados en SVG/Canvas.
+Inicio de Sesión y RBAC	Login simple sin selector de roles ni tenant.	Modal/pantalla institucional de autenticación con simulación rápida de perfiles (Admin, Supervisor, Técnico), indicador MFA, switch de tenant y persistencia de sesión.	Implementar componente modal y vista de autenticación completa según especificación de 7 módulos.
+3. Arquitectura de Información y Mapa de Navegación
+Estructura jerárquica limpia con rutas y permisos asignados:
+code
+Code
+DMS-TELECOM WMS PRO
+├── (Top-Bar Global)
+│   ├── [Select Box] Tenant / Organización (Matriz / Filial)
+│   ├── [Global Search Input] (Ctrl + K)
+│   ├── [Notificaciones] (Campana con contador badge + Popover)
+│   └── [Select Box / Profile] Usuario Activo & Rol Asignado
+│
+├── 📊 Métricas [/metricas] (NUEVA SECCIÓN)
+│   ├── Gráfico de Estado de Stock (Distribución Tricromática: Óptimo, Bajo, Crítico)
+│   ├── Días de Cobertura (Desglose General/FO a 30 días y Cuadrillas a 7 días)
+│   └── Valor del Inventario por Categoría (Gráfico Donut Capital Invertido MXN)
+│
+├── 📦 Inventario General [/inventario-general]
+│   ├── KPIs Consolidados (Total Materiales, Valor Total, Stock Total, Alertas)
+│   ├── Filtro de Fechas (Picker Calendario integrado)
+│   ├── Tabla Maestra de Existencias (Badge semafórico tricromático)
+│   └── Drawer Lateral de Detalle / Modificación Rápida
+│
+├── 🌐 Inventario FO [/inventario-fo]
+│   └── Control de Carretes y Fibra Óptica (DROP, 6H, 12H, 24H, 48H)
+│
+├── 🚐 Inventario por Unidad [/inventario-unidad]
+│   ├── Selector de Cuadrilla / Móvil (Ej. HONOR 2026, PARTNER 2017)
+│   ├── Subpestaña: Inventario (Existencias locales en unidad)
+│   ├── Subpestaña: Configuración (Stock mínimo local por móvil)
+│   ├── Subpestaña: Consumo (Carga directa de líneas y liquidación directa)
+│   └── Subpestaña: Actividades (Formulario Solicitantes + Selector Folio de Consumo)
+│
+├── 🔄 Transferencias [/transferencias]
+│   ├── Selector de Modo: [TRANSF] (Entrega) / [DEVOL] (Devolución)
+│   ├── Matriz Origen → Destino
+│   └── Carrito de Movimientos con Proyección Visual de Saldo
+│
+├── 📑 Reportes [/reportes]
+│   ├── Entrega (Actas ordenadas: CANT. | U.M. | DESCRIPCIÓN)
+│   ├── Consumo (Actas por folio de cuadrilla y solicitante)
+│   └── Actividades (Bitácora vehicular y técnica)
+│
+├── 🛡️ Auditoría [/auditoria]
+│   └── Bitácora inmutable de eventos del sistema (Transacciones, ediciones, alertas)
+│
+└── ⚙️ Configuración [/configuracion] (Desplegable)
+    ├── 👥 Usuarios (Creación, edición, activación y asignación de cuadrillas)
+    ├── 🔐 Permisos y Roles (Matriz RBAC granular por módulo: Ver, Crear, Editar, Eliminar)
+    ├── 🏷️ Gestión de Catálogo (Categorías y Unidades de Medida trasladadas)
+    └── 🚪 Cerrar Sesión
+4. Lógica de Negocio y Reglas Operativas
+A. Algoritmo de Semaforización Tricromática de Stock
+Para cualquier ítem 
+i
+i
+ en Inventario General, FO o Cuadrilla, siendo 
+S
+a
+c
+t
+S 
+act
+​
+ 
+ el stock actual y 
+S
+m
+i
+n
+S 
+min
+​
+ 
+ el stock mínimo configurado:
+\text{Nivel de Alerta} =
+\begin{cases}
+\mathbf{ROJO}\ (\text{Crítico}), & \text{si } S_{act} \le S_{min} \
+\mathbf{AMARILLO}\ (\text{Bajo}), & \text{si } S_{min} < S_{act} \le (S_{min} \times 1.25) \
+\mathbf{VERDE}\ (\text{Óptimo}), & \text{si } S_{act} > (S_{min} \times 1.25)
+\end{cases}
+B. Ciclo de Vida del Motor de Notificaciones
+Trigger de Entrada:
+Alerta Roja generada en cualquier almacén.
+Transferencia confirmada hacia una cuadrilla móvil.
+Estructura del Mensaje:
+Stock Crítico: [Inventario Origen] Material: [Descripción corta] - Nivel crítico (X disp. / Min: Y).
+Transferencia: Traspaso realizado con éxito hacia la unidad: [Nombre Unidad].
+Condiciones de Auto-Limpieza (Purga):
+El usuario pulsa el icono de papelera (Eliminación manual).
+La existencia del material aumenta superando el umbral rojo (
+S
+a
+c
+t
+>
+S
+m
+i
+n
+S 
+act
+​
+ >S 
+min
+​
+ 
+), disparando un evento de resolución automática.
+Transcurren 24 horas continuas desde la emisión sin interacción (TTL Expiration).
+C. Flujo Operativo de Consumo Directo (Inventario por Unidad)
+Se suprime el borrador intermedio de "seguimiento":
+El técnico selecciona la cuadrilla.
+Ingresa a la subpestaña Consumo.
+Añade dinámicamente líneas seleccionando materiales disponibles y especificando las unidades consumidas en la jornada.
+Presiona "Cerrar Consumo":
+Descuenta en tiempo real del saldo de la unidad.
+Genera el FOLIO de Consumo (ej. #C-2026-041).
+Asocia los materiales consumidos a dicho FOLIO para que estén disponibles inmediatamente en la pestaña Actividades.
+D. Fórmulas Analíticas para la Sección de Métricas
+Días de Cobertura (
+D
+c
+o
+b
+D 
+cob
+​
+ 
+):
+D
+c
+o
+b
+=
+Existencia Actual
+Consumo Promedio Diario
+D 
+cob
+​
+ = 
+Consumo Promedio Diario
+Existencia Actual
+​
+ 
+Inventario General y FO: 
+Consumo Promedio Diario
+=
+∑
+Salidas en los 
+u
+ˊ
+ltimos 30 d
+ı
+ˊ
+as
+30
+Consumo Promedio Diario= 
+30
+∑Salidas en los  
+u
+ˊ
+ ltimos 30 d 
+ı
+ˊ
+ as
+​
+ 
+Inventario por Unidad: 
+Consumo Promedio Diario
+=
+∑
+Salidas en los 
+u
+ˊ
+ltimos 7 d
+ı
+ˊ
+as
+7
+Consumo Promedio Diario= 
+7
+∑Salidas en los  
+u
+ˊ
+ ltimos 7 d 
+ı
+ˊ
+ as
+​
+ 
+Valor del Inventario por Categoría:
+Valor Categ
+=
+∑
+j
+∈
+Categ
+(
+S
+a
+c
+t
+,
+j
+×
+Valor Unitario
+j
+)
+Valor Categ= 
+j∈Categ
+∑
+​
+ (S 
+act,j
+​
+ ×Valor Unitario 
+j
+​
+ )
+
+Se grafica en un Donut Chart con porcentajes de concentración de capital.
+5. Especificación Detallada de Componentes de Interfaz
+5.1. Top Navigation Bar (Cabecera Global)
+Izquierda (Selector Multi-tenant): Select Box estilizado con el logo de edificio/empresa:
+Valor visible: Nombre de la organización activa (Empresa Demo S.A.).
+Desplegable: Permite alternar entre tenants (Matriz, Filiales norte/sur) recargando el estado contextual.
+Centro (Global Command Search): Barra de búsqueda con hotkey shortcut Ctrl + K. Muestra resultados instantáneos categorizados por material, código SKU y unidad.
+Derecha (Controles de Sesión y Alertas):
+Campana de Notificaciones: Badge rojo absoluto con el conteo de avisos activos. Al hacer click abre un popover flotante con scroll, botones de borrado individual y selector de "Marcar todo como leído".
+Selector de Usuario y Rol: Dropdown que muestra iniciales en avatar circular, nombre del usuario logueado (Juan Pérez) y badge de rol activo (Administrador). Permite simulación rápida de perfiles de prueba en caliente.
+5.2. Módulo de Métricas (Dashboard Analítico)
+Fila Superior (KPIs Globales): Indicadores sintéticos de cobertura promedio y capital total inmovilizado.
+Columna Izquierda (Estado de Stock):
+Donut Chart dividido en tres segmentos: Verde (#10B981), Amarillo (#F59E0B) y Rojo (#EF4444).
+Leyenda inferior con porcentaje y conteo de SKUs por estado.
+Columna Central (Días de Cobertura):
+Gráfico de barras horizontales con indicador de texto:
+code
+Code
+ONU Huawei        ████                    5 d   (Crítico)
+Conector SC/APC   █████████               12 d  (Bajo)
+NAP 1x8           ███████████████         20 d  (Aceptable)
+DROP              ██████████████████████  30+ d (Óptimo)
+Switch selector entre: "Almacén Central / FO (30 días)" y "Por Unidad Móvil (7 días)".
+Columna Derecha (Valor por Categoría):
+Donut Chart monetario con tooltip en MXN y desglose por grupo (Fibra Óptica, Equipos de Cliente, Conectividad, Herrajes, Herramientas).
+5.3. Subsección Actividades (Inventario por Unidad)
+Barra de Selección de Folio: Ubicada sobre la tabla de materiales consumidos. Un Select Box rotulado "FOLIO" lista los consumos cerrados de la unidad (ej. Folio #88 - 22/10/2026). Al cambiar el valor, la tabla inferior refresca automáticamente los materiales correspondientes a ese evento de cierre.
+Formulario Técnico:
+Campo SOLICITANTE(S): Input con placeholder "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre".
+Campos complementarios: Vehículo, Dirección(es), Actividades Realizadas (textarea) y Comentarios.
+Exportación Excel: En la plantilla generada, la columna de valor monetario total ejecuta la multiplicación directa de 
+Cantidad
+×
+Valor Unitario
+Cantidad×Valor Unitario
+.
+5.4. Modal de Autenticación y Control de Acceso (Login Multi-Tenant)
+Componente modal estructurado en 7 módulos según requerimiento:
+Encabezado Institucional: Identificador DMS-TELECOM, isotipo de antena y chip WMS PRO.
+Simulador de Perfiles Demo: Tres tarjetas seleccionables en grilla:
+Administrador: Juan Pérez (admin, Acceso Total Global).
+Supervisor Zonal: Roberto Martínez (supervisor, Zonas Norte y Centro).
+Técnico Cuadrilla: José García (tecnico, Asignado a móvil HONOR 2026).
+Resumen de Permisos Asignados: Banner visual dinámico con switch de estado de seguridad MFA HABILITADO.
+Captura de Credenciales: Inputs con icono de candado, correo empresarial y toggle de visibilidad de password (ojo).
+Selector de Organización: Menú desplegable para alternar tenant de entrada.
+Persistencia: Checkbox nativo "Mantener sesión iniciada".
+Acciones Principales: Botones "Cancelar" e "Ingresar al sistema" (con loader y validación de permisos).
+6. Guía de Implementación Técnica en Código
+6.1. Definición de Tipos y Reglas de Negocio en TypeScript (types/inventory.ts)
+code
+TypeScript
+export type StockStatusLevel = 'OPTIMO' | 'BAJO' | 'CRITICO';
+
+export interface Material {
+  id: number;
+  codigo: string;
+  descripcion: string;
+  categoria: string;
+  um: 'PZ' | 'LT' | 'M' | '5 KM';
+  stock: number;
+  stockMin: number;
+  valorUnitario: number;
+  almacen: string;
+}
+
+export interface AppNotification {
+  id: string;
+  tipo: 'STOCK_CRITICO' | 'TRANSFERENCIA';
+  origen: string;
+  mensaje: string;
+  timestamp: number; // Unix epoch
+  leido: boolean;
+}
+
+// Función pura de semaforización tricromática
+export function getStockStatus(stock: number, stockMin: number): {
+  level: StockStatusLevel;
+  badgeClass: string;
+  label: string;
+} {
+  if (stock <= stockMin) {
+    return {
+      level: 'CRITICO',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
+      label: 'Crítico'
+    };
+  }
+  if (stock <= stockMin * 1.25) {
+    return {
+      level: 'BAJO',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      label: 'Bajo'
+    };
+  }
+  return {
+    level: 'OPTIMO',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    label: 'Óptimo'
+  };
+}
+6.2. Componente de Navegación Superior con Notificaciones y Switchers (TopHeader.tsx)
+code
+Tsx
+import React, { useState, useEffect } from 'react';
+import { AppNotification } from '../types/inventory';
+
+export const TopHeader: React.FC = () => {
+  const [notifications, setNotifications] = useState<AppNotification[]>([
+    {
+      id: 'n1',
+      tipo: 'STOCK_CRITICO',
+      origen: 'Inventario General',
+      mensaje: 'Grasa multipropósito alcanzó nivel crítico (35 PZ / Mín: 50 PZ)',
+      timestamp: Date.now() - 3600000,
+      leido: false,
+    },
+    {
+      id: 'n2',
+      tipo: 'TRANSFERENCIA',
+      origen: 'Transferencias',
+      mensaje: 'Traspaso de material realizado hacia la unidad: HONOR 2026',
+      timestamp: Date.now() - 7200000,
+      leido: false,
+    }
+  ]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
+  // Auto-limpieza tras 24 horas (TTL: 86,400,000 ms)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setNotifications(prev => prev.filter(n => now - n.timestamp < 86400000));
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const removeNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  return (
+    <header className="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 z-20 shrink-0">
+      {/* Selector Superior Izquierdo: Organización / Tenant */}
+      <div className="flex items-center gap-3">
+        <div className="relative">
+          <select 
+            aria-label="Seleccionar Organización"
+            className="text-xs font-semibold py-1.5 pl-3 pr-8 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#083D91]"
+            defaultValue="demo-empresa"
+          >
+            <option value="demo-empresa">🏢 Empresa Demo S.A. (demo-empresa)</option>
+            <option value="norte">🏢 Telecom Norte S.A.P.I.</option>
+            <option value="sur">🏢 Telecom Sur Operaciones</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Buscador Global (Ctrl + K) */}
+      <div className="flex-1 max-w-xl mx-8 relative">
+        <div className="relative">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" strokeWidth="2"/></svg>
+          </div>
+          <input 
+            type="text" 
+            placeholder="Buscar materiales, SKU o descripción... (Ctrl + K)" 
+            className="w-full pl-10 pr-16 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#083D91]/20 focus:border-[#083D91] transition"
+          />
+          <kbd className="absolute right-3 top-2 text-[10px] text-slate-400 font-semibold border border-slate-200 px-1.5 py-0.5 rounded bg-white">Ctrl K</kbd>
+        </div>
+      </div>
+
+      {/* Derecha: Campana de Notificaciones & Usuario/Rol */}
+      <div className="flex items-center gap-4">
+        {/* Campana */}
+        <div className="relative">
+          <button 
+            onClick={() => setShowNotifications(!showNotifications)}
+            className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 relative transition"
+            title="Notificaciones"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" strokeWidth="2"/></svg>
+            {notifications.length > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-[#EF4444] text-white rounded-full text-[10px] font-bold flex items-center justify-center">
+                {notifications.length}
+              </span>
+            )}
+          </button>
+
+          {/* Popover de Notificaciones */}
+          {showNotifications && (
+            <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-2xl shadow-2xl p-3 z-50">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                <span className="text-xs font-bold text-slate-800 uppercase">Centro de Alertas</span>
+                <span className="text-[10px] text-slate-400">{notifications.length} activas</span>
+              </div>
+              <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto my-2">
+                {notifications.length === 0 ? (
+                  <div className="text-center py-4 text-xs text-slate-400">Sin notificaciones pendientes</div>
+                ) : (
+                  notifications.map(n => (
+                    <div key={n.id} className="py-2.5 flex items-start justify-between gap-2">
+                      <div className="text-[11px]">
+                        <span className={`inline-block font-bold mb-0.5 ${n.tipo === 'STOCK_CRITICO' ? 'text-rose-600' : 'text-blue-600'}`}>
+                          [{n.origen}]
+                        </span>
+                        <p className="text-slate-700 leading-tight">{n.mensaje}</p>
+                      </div>
+                      <button 
+                        onClick={() => removeNotification(n.id)}
+                        className="text-slate-400 hover:text-rose-600 transition p-1"
+                        title="Borrar notificación"
+                      >
+                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" strokeWidth="2"/></svg>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Selector de Usuario y Rol (Sup. Derecha) */}
+        <div className="flex items-center gap-2">
+          <select 
+            aria-label="Perfil de Usuario y Rol"
+            className="text-xs font-semibold py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:ring-1 focus:ring-[#083D91]"
+            defaultValue="admin"
+          >
+            <option value="admin">👤 Juan Pérez — Administrador</option>
+            <option value="supervisor">👤 Roberto Martínez — Supervisor</option>
+            <option value="tecnico">👤 José García — Técnico Móvil</option>
+          </select>
+        </div>
+      </div>
+    </header>
+  );
+};
+6.3. Componente de la Subsección de Actividades con Selector de Folio (ActividadesSubTab.tsx)
+code
+Tsx
+import React, { useState } from 'react';
+
+interface ConsumoFolioItem {
+  folioId: string;
+  fecha: string;
+  items: Array<{
+    cantidad: number;
+    descripcion: string;
+    um: string;
+    valorUnitario: number;
+  }>;
+}
+
+export const ActividadesSubTab: React.FC = () => {
+  const [selectedFolio, setSelectedFolio] = useState<string>('FOLIO-041');
+
+  // Datos mock con cálculo de valor total consolidado
+  const consumosHistorial: Record<string, ConsumoFolioItem> = {
+    'FOLIO-041': {
+      folioId: 'FOLIO-041',
+      fecha: '26/04/2025',
+      items: [
+        { cantidad: 4, descripcion: 'HERRAJES TIPO D CHICO CON CHAVETA', um: 'PZ', valorUnitario: 12.50 },
+        { cantidad: 20, descripcion: 'CINTA AISLANTE AMARILLA', um: 'PZ', valorUnitario: 58.00 },
+      ]
+    },
+    'FOLIO-040': {
+      folioId: 'FOLIO-040',
+      fecha: '19/10/2026',
+      items: [
+        { cantidad: 2, descripcion: 'CAJAS NAP SANDWICH 1x16', um: 'PZ', valorUnitario: 450.00 }
+      ]
+    }
+  };
+
+  const activeData = consumosHistorial[selectedFolio];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        {/* Lado Izquierdo: Tabla Automatizada con Selector de Folio */}
+        <div className="border-r border-slate-100 pr-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Materiales Consumidos</h4>
+            {/* Selector de Folio de la Unidad */}
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="select-folio" className="text-[11px] font-semibold text-slate-500">FOLIO:</label>
+              <select 
+                id="select-folio"
+                value={selectedFolio}
+                onChange={(e) => setSelectedFolio(e.target.value)}
+                className="text-xs font-semibold py-1 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:ring-1 focus:ring-[#083D91]"
+              >
+                <option value="FOLIO-041">Folio #41 (26/04/2025)</option>
+                <option value="FOLIO-040">Folio #40 (19/10/2026)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-slate-400 text-left border-b border-slate-200 pb-2">
+                  <th className="pb-2">CANT.</th>
+                  <th className="pb-2">MATERIAL</th>
+                  <th className="pb-2">U.M.</th>
+                  <th className="pb-2 text-right">VALOR UNIT.</th>
+                  <th className="pb-2 text-right">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-700">
+                {activeData.items.map((row, idx) => (
+                  <tr key={idx} className="hover:bg-white/60">
+                    <td className="font-bold py-1.5">{row.cantidad}</td>
+                    <td className="py-1.5">{row.descripcion}</td>
+                    <td className="py-1.5">{row.um}</td>
+                    <td className="py-1.5 text-right font-mono">${row.valorUnitario.toFixed(2)}</td>
+                    <td className="py-1.5 text-right font-mono font-bold text-slate-900">
+                      ${(row.cantidad * row.valorUnitario).toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-slate-400 italic">
+            Datos cargados directamente desde el cierre del folio seleccionado.
+          </p>
+        </div>
+
+        {/* Lado Derecho: Formulario Técnico */}
+        <div className="space-y-4 text-xs">
+          <div>
+            <label htmlFor="input-solicitantes" className="block font-semibold text-slate-700 mb-1">SOLICITANTE(S)</label>
+            <input 
+              id="input-solicitantes"
+              type="text" 
+              placeholder="Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre" 
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:ring-[#083D91]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="input-fecha" className="block font-semibold text-slate-700 mb-1">FECHA</label>
+              <input id="input-fecha" type="text" readOnly value="Automatizado" className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-slate-400" />
+            </div>
+            <div>
+              <label htmlFor="input-vehiculo" className="block font-semibold text-slate-700 mb-1">VEHÍCULO</label>
+              <input id="input-vehiculo" type="text" placeholder="Ej. Camioneta 12" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-1 focus:ring-[#083D91]" />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="input-direcciones" className="block font-semibold text-slate-700 mb-1">DIRECCIÓN(ES)</label>
+            <input id="input-direcciones" type="text" placeholder="Ej. Huapacal 2da, Los Palmares, ..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-1 focus:ring-[#083D91]" />
+          </div>
+          <div>
+            <label htmlFor="textarea-actividades" className="block font-semibold text-slate-700 mb-1">ACTIVIDADES REALIZADAS</label>
+            <textarea id="textarea-actividades" rows={2} placeholder="Descripción de los trabajos técnicos ejecutados..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-1 focus:ring-[#083D91]"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+6.4. Generación de Reportes con Estructura Correcta de Columnas (reportService.ts)
+code
+TypeScript
+/**
+ * Servicio de exportación que garantiza el orden de columnas exigido:
+ * [ CANT. | U.M. | DESCRIPCIÓN ] en Actas 1 (Normal) y 2 (Extenso).
+ */
+export function generateActaEntregaCSV(items: Array<{
+  cantidad: number;
+  um: string;
+  descripcion: string;
+  categoria: string;
+  codigo: string;
+  usuario: string;
+}>): string {
+  const headers = ['CANT.', 'U.M.', 'DESCRIPCIÓN', 'CÓDIGO', 'CATEGORÍA', 'USUARIO'];
+  const rows = items.map(item => [
+    item.cantidad,
+    `"${item.um}"`,
+    `"${item.descripcion}"`,
+    `"${item.codigo}"`,
+    `"${item.categoria}"`,
+    `"${item.usuario}"`
+  ]);
+
+  return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+}
+7. Plan de Ejecución y Hoja de Ruta de Migración
+code
+Code
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                        CRONOGRAMA DE IMPLEMENTACIÓN TÉCNICA                            │
+├─────────┬──────────────────────────────────┬───────────────────────────────────────────┤
+│ Fase    │ Alcance Operativo                │ Entregables Clave                         │
+├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
+│ Fase 1  │ Refactorización Visual y Core    │ • Actualización a Tokens de Color Opción C│
+│         │                                  │ • Helper getStockStatus() tricromático    │
+│         │                                  │ • Eliminación de botón "Generar reporte"  │
+├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
+│ Fase 2  │ Notificaciones y TopBar          │ • Selectores Tenant y Usuario en Header   │
+│         │                                  │ • Campana de notificaciones con TTL 24h   │
+│         │                                  │ • Modal de inicio de sesión de 7 módulos  │
+├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
+│ Fase 3  │ Reestructuración de Módulos      │ • Consumo directo sin seguimiento previo  │
+│         │                                  │ • Selector de FOLIO en Actividades        │
+│         │                                  │ • Traslado de Gestión de Catálogo a Conf. │
+│         │                                  │ • Columnas CSV: CANT. | U.M. | DESCRIPCIÓN│
+├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
+│ Fase 4  │ Módulo Analítico de Métricas     │ • Vista /metricas con Dona Tricromática   │
+│         │                                  │ • Indicador de Días de Cobertura (30d/7d) │
+│         │                                  │ • Donut Chart de Capital Invertido MXN    │
+└─────────┴──────────────────────────────────┴───────────────────────────────────────────┘
+Esta arquitectura resuelve de manera integral las discrepancias funcionales, estandariza los flujos de consumo en campo y homologa visualmente la interfaz bajo los lineamientos corporativos de DMS-TELECOM.

@@ -13,8 +13,12 @@ import { guardarBlob } from '../../utils/descargaArchivo'
 import type { ReporteUnidad, ReporteUnidadTipo } from '../../types'
 
 // ============================================================================
-// SUBSECCIÓN REPORTES › INVENTARIO — integración (T10, RF-14/RF-15)
-// Hooks REALES y capa HTTP mockeada (patrón de ReporteActividadesSeccion).
+// SUBSECCIÓN REPORTES › INVENTARIO — integración (T9, RF-8..RF-11)
+//
+// Hooks REALES y capa HTTP mockeada (mismo patrón que el resto de Reportes).
+// Se verifica el comportamiento con UN documento elegido: una sola consulta
+// JSON para ese documento, un solo botón dinámico, motivos accesibles cuando
+// no se puede exportar y feedback de la descarga.
 // ============================================================================
 
 vi.mock('../../services/reportes', async (importOriginal) => ({
@@ -52,6 +56,19 @@ const LINEAS_INV = [
 const LINEAS_REF = [
   { material_id: 1, cantidad: 10, u_m: 'PZ', descripcion: 'FLEJE' },
 ]
+
+const MOTIVO_SIN_UNIDAD = 'Selecciona una Unidad para poder exportar.'
+const MOTIVO_INV_VACIO =
+  'La Unidad no tiene materiales con stock; no hay nada que exportar.'
+const MOTIVO_REF_VACIA =
+  'La Referencia de la Unidad está vacía; no hay nada que exportar'
+const MOTIVO_CARGANDO_INV = 'Cargando el inventario de la Unidad…'
+const MOTIVO_CARGANDO_REF = 'Cargando la Referencia de la Unidad…'
+const MOTIVO_ERROR_INV =
+  'No se pudo cargar el inventario de la Unidad, por lo que no es posible exportar.'
+const MOTIVO_ERROR_REF =
+  'No se pudo cargar la Referencia de la Unidad, por lo que no es posible exportar.'
+const MOTIVO_DESCARGA_ANTERIOR = 'Terminando la descarga anterior…'
 
 /** Respuestas por (tipo, Unidad); por defecto ambas con líneas. */
 let datos: Record<string, ReporteUnidad['lineas']> = {}
@@ -91,8 +108,13 @@ function renderSeccion(inicial: number | null = 5) {
   )
 }
 
-const botonInv = () => screen.getByRole('button', { name: 'Exportar XLSX (INV)' })
-const botonRef = () => screen.getByRole('button', { name: 'Exportar XLSX (REF)' })
+const botonInv = () =>
+  screen.getByRole('button', { name: 'Exportar XLSX (INV)' })
+const botonRef = () =>
+  screen.getByRole('button', { name: 'Exportar XLSX (REF)' })
+const selectorDocumento = () => screen.getByLabelText('Documento')
+/** Texto del motivo: lo renderiza ReporteSubseccion con id estable (RF-10). */
+const motivoVisible = (texto: string) => screen.getByText(texto)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -104,11 +126,30 @@ beforeEach(() => {
   })
 })
 
-describe('ReporteInventarioSeccion — estructura (RF-14)', () => {
-  it('muestra Unidad y tabla CANTIDAD / U.M. / DESCRIPCIÓN, sin Desde/Hasta/Acta', async () => {
+describe('ReporteInventarioSeccion — documento elegido (RF-8)', () => {
+  it('por defecto Documento = Inventario: una sola consulta INV, tabla con las filas del servidor y botón INV', async () => {
     renderSeccion(5)
     expect(await screen.findByText('FLEJE')).toBeInTheDocument()
 
+    // RF-7: selector Documento con Inventario por defecto.
+    expect(selectorDocumento()).toHaveValue('inventario')
+    expect(
+      within(selectorDocumento())
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Inventario', 'Referencia'])
+
+    // Una sola consulta JSON: la del documento elegido.
+    expect(mockedListar).toHaveBeenCalledWith('inventario', 5)
+    expect(mockedListar).not.toHaveBeenCalledWith('referencia', 5)
+
+    // Botón único: existe INV, REF no.
+    expect(botonInv()).toBeEnabled()
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (REF)' }),
+    ).not.toBeInTheDocument()
+
+    // Unidad y tabla CANTIDAD / U.M. / DESCRIPCIÓN, sin Desde/Hasta/Acta.
     expect(screen.getByLabelText('Unidad')).toHaveValue('5')
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Hasta')).not.toBeInTheDocument()
@@ -117,8 +158,8 @@ describe('ReporteInventarioSeccion — estructura (RF-14)', () => {
     expect(
       screen.getAllByRole('columnheader').map((th) => th.textContent),
     ).toEqual(['Cantidad', 'U.M.', 'Descripción'])
-    expect(screen.queryByText(/categor/i)).not.toBeInTheDocument()
 
+    // Renderiza EXACTAMENTE las líneas del servidor: sin agregar ni recalcular.
     const filas = screen.getAllByRole('row').slice(1)
     expect(
       filas.map((f) => within(f).getAllByRole('cell').map((c) => c.textContent)),
@@ -128,131 +169,216 @@ describe('ReporteInventarioSeccion — estructura (RF-14)', () => {
     ])
   })
 
-  it('consulta inventario (tabla) y referencia (motivo del botón) de la Unidad', async () => {
-    renderSeccion(5)
-    await screen.findByText('FLEJE')
-    expect(mockedListar).toHaveBeenCalledWith('inventario', 5)
-    expect(mockedListar).toHaveBeenCalledWith('referencia', 5)
-  })
-
-  it('REF no tiene vista previa: las líneas de Referencia no se muestran en la tabla', async () => {
+  it('cambiar a Referencia consulta REF, muestra solo sus filas y el botón pasa a REF', async () => {
+    const user = userEvent.setup()
     datos = {
-      'inventario:5': LINEAS_INV,
+      'inventario:5': [
+        { material_id: 99, cantidad: 7, u_m: 'PZ', descripcion: 'SOLO INVENTARIO' },
+      ],
       'referencia:5': [
-        { material_id: 99, cantidad: 7, u_m: 'PZ', descripcion: 'SOLO EN REFERENCIA' },
+        { material_id: 1, cantidad: 10, u_m: 'PZ', descripcion: 'FLEJE REF' },
       ],
     }
     renderSeccion(5)
-    await screen.findByText('FLEJE')
-    expect(screen.queryByText('SOLO EN REFERENCIA')).not.toBeInTheDocument()
-  })
+    expect(await screen.findByText('SOLO INVENTARIO')).toBeInTheDocument()
 
-  it('Unidad sin stock: mensaje de tabla vacía', async () => {
-    datos = { 'inventario:5': [] }
-    renderSeccion(5)
+    await user.selectOptions(selectorDocumento(), 'referencia')
+
+    expect(selectorDocumento()).toHaveValue('referencia')
+    expect(await screen.findByText('FLEJE REF')).toBeInTheDocument()
+    expect(screen.queryByText('SOLO INVENTARIO')).not.toBeInTheDocument()
+    expect(mockedListar).toHaveBeenCalledWith('referencia', 5)
+
+    // El botón único sigue al documento elegido.
+    expect(botonRef()).toBeInTheDocument()
     expect(
-      await screen.findByText('Sin materiales en el inventario de la Unidad'),
-    ).toBeInTheDocument()
-  })
-})
-
-describe('ReporteInventarioSeccion — sin Unidad (RF-15)', () => {
-  it('no consulta nada, pide seleccionar Unidad y deshabilita ambos botones con motivo accesible', () => {
-    renderSeccion(null)
-    expect(mockedListar).not.toHaveBeenCalled()
-    expect(
-      screen.getByText('Selecciona una Unidad para ver su inventario.'),
-    ).toBeInTheDocument()
-
-    expect(botonInv()).toBeDisabled()
-    expect(botonRef()).toBeDisabled()
-    const motivo = 'Selecciona una Unidad para poder exportar.'
-    expect(botonInv()).toHaveAccessibleDescription(motivo)
-    expect(botonRef()).toHaveAccessibleDescription(motivo)
-  })
-
-  it('elegir una Unidad carga la tabla y habilita los botones', async () => {
-    const user = userEvent.setup()
-    renderSeccion(null)
-    await user.selectOptions(screen.getByLabelText('Unidad'), '6')
-    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
-    expect(mockedListar).toHaveBeenCalledWith('inventario', 6)
-    await waitFor(() => {
-      expect(botonInv()).toBeEnabled()
-      expect(botonRef()).toBeEnabled()
-    })
-    expect(botonInv()).not.toHaveAttribute('aria-describedby')
-  })
-})
-
-describe('ReporteInventarioSeccion — motivos de deshabilitado (RF-15)', () => {
-  it('cargando: ambos deshabilitados con motivo visible', async () => {
-    mockedListar.mockReturnValue(new Promise(() => undefined))
-    renderSeccion(5)
-    expect(await screen.findByText('Cargando reporte...')).toBeInTheDocument()
-    expect(botonInv()).toBeDisabled()
-    expect(botonRef()).toBeDisabled()
-    expect(botonInv()).toHaveAccessibleDescription(/Cargando el inventario/)
-    expect(botonRef()).toHaveAccessibleDescription(/Cargando la Referencia/)
-  })
-
-  it('inventario sin stock: solo INV se deshabilita y su motivo lo explica', async () => {
-    datos = { 'inventario:5': [], 'referencia:5': LINEAS_REF }
-    renderSeccion(5)
-    await screen.findByText('Sin materiales en el inventario de la Unidad')
-    await waitFor(() => expect(botonRef()).toBeEnabled())
-
-    expect(botonInv()).toBeDisabled()
-    expect(botonInv()).toHaveAccessibleDescription(
-      'INV: La Unidad no tiene materiales con stock; no hay nada que exportar.',
-    )
-    expect(botonRef()).not.toHaveAttribute('aria-describedby')
-  })
-
-  it('Referencia vacía: solo REF se deshabilita y su motivo lo explica', async () => {
-    datos = { 'inventario:5': LINEAS_INV, 'referencia:5': [] }
-    renderSeccion(5)
-    await screen.findByText('FLEJE')
-    await waitFor(() => expect(botonRef()).toBeDisabled())
-
-    expect(botonInv()).toBeEnabled()
-    expect(botonInv()).not.toHaveAttribute('aria-describedby')
-    expect(botonRef()).toHaveAccessibleDescription(
-      'REF: La Referencia de la Unidad está vacía; no hay nada que exportar.',
-    )
-  })
-
-  it('error de lectura del inventario: aviso en pantalla (fail-closed) y botones bloqueados', async () => {
-    mockedListar.mockRejectedValue({
-      isAxiosError: true,
-      response: {
-        status: 403,
-        data: { error: { message: 'El actor no tiene acceso a esta unidad' } },
-      },
-    })
-    renderSeccion(5)
-    expect(
-      await screen.findByText('No se pudo cargar el inventario de la Unidad.'),
-    ).toBeInTheDocument()
-    expect(botonInv()).toBeDisabled()
-    expect(botonRef()).toBeDisabled()
-    expect(botonInv()).toHaveAccessibleDescription(/No se pudo cargar el inventario/)
-    // Nunca se reinterpreta como inventario vacío.
-    expect(
-      screen.queryByText('Sin materiales en el inventario de la Unidad'),
+      screen.queryByRole('button', { name: 'Exportar XLSX (INV)' }),
     ).not.toBeInTheDocument()
   })
 })
 
-describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
-  it('INV: descarga el acta de inventario de la Unidad y anuncia el archivo', async () => {
+describe('ReporteInventarioSeccion — sin Unidad (RF-10)', () => {
+  it('no consulta nada, pide seleccionar Unidad y el botón único queda deshabilitado con motivo accesible', async () => {
+    const user = userEvent.setup()
+    renderSeccion(null)
+
+    expect(mockedListar).not.toHaveBeenCalled()
+    expect(
+      screen.getByText('Selecciona una Unidad para ver su inventario.'),
+    ).toBeInTheDocument()
+    // RF-7: el selector Documento existe y arranca en Inventario.
+    expect(selectorDocumento()).toHaveValue('inventario')
+
+    expect(botonInv()).toBeDisabled()
+    expect(botonInv()).toHaveAttribute(
+      'aria-describedby',
+      'reportes-inventario-export-motivo',
+    )
+    expect(botonInv()).toHaveAccessibleDescription(MOTIVO_SIN_UNIDAD)
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (REF)' }),
+    ).not.toBeInTheDocument()
+
+    // El clic no dispara ninguna descarga.
+    await user.click(botonInv())
+    expect(mockedDescargar).not.toHaveBeenCalled()
+  })
+
+  it('elegir una Unidad consulta el documento elegido y habilita el botón', async () => {
+    const user = userEvent.setup()
+    renderSeccion(null)
+    await user.selectOptions(screen.getByLabelText('Unidad'), '6')
+
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    expect(mockedListar).toHaveBeenCalledWith('inventario', 6)
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+    expect(botonInv()).not.toHaveAttribute('aria-describedby')
+  })
+})
+
+describe('ReporteInventarioSeccion — carga (RF-10)', () => {
+  it('mientras carga el documento elegido: botón deshabilitado con el motivo visible y asociado', async () => {
+    mockedListar.mockImplementation(() => new Promise(() => undefined))
+    renderSeccion(5)
+
+    expect(await screen.findByText('Cargando reporte...')).toBeInTheDocument()
+    expect(botonInv()).toBeDisabled()
+    expect(motivoVisible(MOTIVO_CARGANDO_INV)).toHaveAttribute(
+      'id',
+      'reportes-inventario-export-motivo',
+    )
+    expect(botonInv()).toHaveAccessibleDescription(MOTIVO_CARGANDO_INV)
+
+    // Cambiar de documento mantiene el estado de carga del documento elegido.
+    await userEvent.setup().selectOptions(selectorDocumento(), 'referencia')
+    await waitFor(() =>
+      expect(botonRef()).toHaveAccessibleDescription(MOTIVO_CARGANDO_REF),
+    )
+    expect(botonRef()).toBeDisabled()
+    expect(motivoVisible(MOTIVO_CARGANDO_REF)).toHaveAttribute(
+      'id',
+      'reportes-inventario-export-motivo',
+    )
+  })
+})
+
+describe('ReporteInventarioSeccion — documentos vacíos (RF-10, RF-11)', () => {
+  it('Inventario sin stock: botón deshabilitado con su motivo y mensaje genérico de tabla vacía', async () => {
+    datos = { 'inventario:5': [], 'referencia:5': LINEAS_REF }
+    const user = userEvent.setup()
+    renderSeccion(5)
+
+    expect(
+      await screen.findByText('Sin materiales en el inventario de la Unidad'),
+    ).toBeInTheDocument()
+    expect(botonInv()).toBeDisabled()
+    expect(motivoVisible(MOTIVO_INV_VACIO)).toHaveAttribute(
+      'id',
+      'reportes-inventario-export-motivo',
+    )
+    expect(botonInv()).toHaveAccessibleDescription(MOTIVO_INV_VACIO)
+
+    await user.click(botonInv())
+    expect(mockedDescargar).not.toHaveBeenCalled()
+  })
+
+  it('Referencia vacía (RF-11): aviso propio, botón REF deshabilitado sin descarga y sin mensaje genérico de Inventario', async () => {
+    datos = { 'inventario:5': LINEAS_INV, 'referencia:5': [] }
+    const user = userEvent.setup()
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
+
+    // El aviso exacto está visible (también en el motivo del botón).
+    await waitFor(() =>
+      expect(screen.getAllByText(MOTIVO_REF_VACIA).length).toBeGreaterThan(0),
+    )
+    // Ni la tabla ni el mensaje genérico de Inventario se usan para Referencia.
+    expect(
+      screen.queryByText('Sin materiales en el inventario de la Unidad'),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('columnheader', { name: 'Cantidad' }),
+    ).not.toBeInTheDocument()
+
+    expect(botonRef()).toBeDisabled()
+    expect(botonRef()).toHaveAttribute(
+      'aria-describedby',
+      'reportes-inventario-export-motivo',
+    )
+    expect(botonRef()).toHaveAccessibleDescription(
+      expect.stringContaining(MOTIVO_REF_VACIA),
+    )
+
+    await user.click(botonRef())
+    expect(mockedDescargar).not.toHaveBeenCalled()
+  })
+})
+
+describe('ReporteInventarioSeccion — error de lectura del documento (RF-10)', () => {
+  const errorServe = (mensaje: string) => ({
+    isAxiosError: true,
+    response: { status: 403, data: { error: { message: mensaje } } },
+  })
+
+  it('Inventario con error (403): aviso fail-closed, botón bloqueado con motivo y sin estado vacío', async () => {
+    mockedListar.mockRejectedValue(
+      errorServe('El actor no tiene acceso a esta unidad'),
+    )
+    renderSeccion(5)
+
+    expect(
+      await screen.findByText('No se pudo cargar el inventario de la Unidad.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('El actor no tiene acceso a esta unidad'),
+    ).toBeInTheDocument()
+    expect(botonInv()).toBeDisabled()
+    expect(botonInv()).toHaveAccessibleDescription(MOTIVO_ERROR_INV)
+    // Un error NUNCA se reinterpreta como inventario vacío.
+    expect(
+      screen.queryByText('Sin materiales en el inventario de la Unidad'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('Referencia con error: mensaje y motivo propios de Referencia, sin estado vacío ni botón habilitado', async () => {
+    const user = userEvent.setup()
+    mockedListar.mockImplementation(async (tipo: ReporteUnidadTipo, id: number) => {
+      if (tipo === 'referencia') {
+        throw errorServe('No tienes acceso a la Referencia de esta Unidad')
+      }
+      return reporte(id, LINEAS_INV)
+    })
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
+
+    expect(
+      await screen.findByText('No se pudo cargar la Referencia de la Unidad.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('No tienes acceso a la Referencia de esta Unidad'),
+    ).toBeInTheDocument()
+    expect(botonRef()).toBeDisabled()
+    expect(botonRef()).toHaveAccessibleDescription(MOTIVO_ERROR_REF)
+    expect(
+      screen.queryByText('Sin materiales en el inventario de la Unidad'),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(MOTIVO_REF_VACIA)).not.toBeInTheDocument()
+  })
+})
+
+describe('ReporteInventarioSeccion — exportación (RF-9)', () => {
+  it('INV: el botón único descarga el XLSX de inventario y anuncia el archivo', async () => {
     const user = userEvent.setup()
     mockedDescargar.mockResolvedValue({
       blob: new Blob(['x']),
       nombreArchivo: 'acta-inventario-unidad-5-2026-10-28.xlsx',
     })
     renderSeccion(5)
-    await screen.findByText('FLEJE')
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
     await waitFor(() => expect(botonInv()).toBeEnabled())
 
     await user.click(botonInv())
@@ -260,6 +386,7 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
     await waitFor(() =>
       expect(mockedDescargar).toHaveBeenCalledWith('inventario', 5),
     )
+    expect(mockedDescargar).toHaveBeenCalledTimes(1)
     expect(guardarBlob).toHaveBeenCalledWith(
       expect.any(Blob),
       'acta-inventario-unidad-5-2026-10-28.xlsx',
@@ -269,10 +396,16 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
     )
   })
 
-  it('REF: descarga el acta de referencia de la Unidad', async () => {
+  it('REF: tras cambiar a Referencia, el botón único descarga su XLSX y no el de Inventario', async () => {
     const user = userEvent.setup()
+    mockedDescargar.mockResolvedValue({
+      blob: new Blob(['x']),
+      nombreArchivo: 'acta-referencia-unidad-5-2026-10-28.xlsx',
+    })
     renderSeccion(5)
-    await screen.findByText('FLEJE')
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
     await waitFor(() => expect(botonRef()).toBeEnabled())
 
     await user.click(botonRef())
@@ -280,10 +413,13 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
     await waitFor(() =>
       expect(mockedDescargar).toHaveBeenCalledWith('referencia', 5),
     )
-    expect(mockedDescargar).toHaveBeenCalledTimes(1)
+    expect(mockedDescargar).not.toHaveBeenCalledWith('inventario', 5)
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Archivo generado: acta-referencia-unidad-5-2026-10-28.xlsx',
+    )
   })
 
-  it('durante la descarga ambos botones se bloquean y solo el activo lleva aria-busy', async () => {
+  it('durante la exportación el botón único se deshabilita con aria-busy y se rehabilita al resolver', async () => {
     const user = userEvent.setup()
     let resolver!: (v: { blob: Blob; nombreArchivo: string }) => void
     mockedDescargar.mockReturnValue(
@@ -292,23 +428,20 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
       }),
     )
     renderSeccion(5)
-    await screen.findByText('FLEJE')
-    await waitFor(() => expect(botonRef()).toBeEnabled())
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    await waitFor(() => expect(botonInv()).toBeEnabled())
 
-    await user.click(botonRef())
+    await user.click(botonInv())
 
-    await waitFor(() => expect(botonRef()).toHaveAttribute('aria-busy', 'true'))
-    expect(botonRef()).toBeDisabled()
+    await waitFor(() => expect(botonInv()).toHaveAttribute('aria-busy', 'true'))
     expect(botonInv()).toBeDisabled()
-    expect(botonInv()).toHaveAttribute('aria-busy', 'false')
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Generando Acta de Referencia',
+      'Generando Acta de Inventario…',
     )
 
-    resolver({ blob: new Blob(['x']), nombreArchivo: 'ref.xlsx' })
+    resolver({ blob: new Blob(['x']), nombreArchivo: 'inv.xlsx' })
     await waitFor(() => expect(botonInv()).toBeEnabled())
-    expect(botonRef()).toBeEnabled()
-    expect(botonRef()).toHaveAttribute('aria-busy', 'false')
+    expect(botonInv()).toHaveAttribute('aria-busy', 'false')
   })
 
   it.each([
@@ -316,14 +449,14 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
     [422, 'El reporte excede el límite de líneas permitido', /límite de 1000 líneas/],
     [403, 'El actor no tiene acceso a esta unidad', /No tienes permiso/],
   ])(
-    'error %i: alerta con el mensaje operativo y el detalle del servidor',
+    'error %i: alerta con el mensaje operativo y el detalle del servidor, sin guardar el archivo',
     async (httpStatus, detalle, patron) => {
       const user = userEvent.setup()
       mockedDescargar.mockRejectedValue(
         new ErrorDescargaReporte(httpStatus, detalle),
       )
       renderSeccion(5)
-      await screen.findByText('FLEJE')
+      expect(await screen.findByText('FLEJE')).toBeInTheDocument()
       await waitFor(() => expect(botonInv()).toBeEnabled())
 
       await user.click(botonInv())
@@ -332,34 +465,20 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
       expect(alerta).toHaveTextContent(patron)
       expect(alerta).toHaveTextContent(`Detalle del servidor: ${detalle}`)
       expect(guardarBlob).not.toHaveBeenCalled()
-      // Tras el error se puede reintentar.
+      // Tras el error se puede reintentar con el mismo documento.
       expect(botonInv()).toBeEnabled()
     },
   )
+})
 
-  it('lanzar una exportación reemplaza el resultado de la otra (un solo aviso)', async () => {
-    const user = userEvent.setup()
-    mockedDescargar.mockRejectedValueOnce(new ErrorDescargaReporte(404))
-    renderSeccion(5)
-    await screen.findByText('FLEJE')
-    await waitFor(() => expect(botonInv()).toBeEnabled())
-
-    await user.click(botonInv())
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-
-    await user.click(botonRef())
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Archivo generado'),
-    )
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('cambiar de Unidad reinicia el resultado de la exportación anterior', async () => {
+describe('ReporteInventarioSeccion — reinicio del feedback (RF-12)', () => {
+  it('cambiar de Unidad borra el aviso de la exportación anterior y consulta el documento elegido de la nueva Unidad', async () => {
     const user = userEvent.setup()
     mockedDescargar.mockRejectedValue(new ErrorDescargaReporte(404))
     renderSeccion(5)
-    await screen.findByText('FLEJE')
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
     await waitFor(() => expect(botonInv()).toBeEnabled())
+
     await user.click(botonInv())
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
@@ -371,11 +490,157 @@ describe('ReporteInventarioSeccion — exportación (RF-15)', () => {
     expect(mockedListar).toHaveBeenCalledWith('inventario', 6)
   })
 
-  it('sin Unidad el clic no dispara ninguna descarga', async () => {
+  it('cambiar de Documento borra el aviso anterior y actualiza consulta y etiqueta', async () => {
     const user = userEvent.setup()
-    renderSeccion(null)
+    mockedDescargar.mockRejectedValue(new ErrorDescargaReporte(404))
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+
     await user.click(botonInv())
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+    )
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    expect(mockedListar).toHaveBeenCalledWith('referencia', 5)
+    expect(botonRef()).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Exportar XLSX (INV)' }),
+    ).not.toBeInTheDocument()
+  })
+})
+
+describe('ReporteInventarioSeccion — RF-12: selección durante una descarga', () => {
+  /** Descarga en vuelo controlable desde la prueba. */
+  function descargaDiferida() {
+    let resolver!: (v: { blob: Blob; nombreArchivo: string }) => void
+    let rechazar!: (error: unknown) => void
+    const promesa = new Promise<{ blob: Blob; nombreArchivo: string }>(
+      (resolve, reject) => {
+        resolver = resolve
+        rechazar = reject
+      },
+    )
+    mockedDescargar.mockReturnValue(promesa)
+    return { resolver, rechazar }
+  }
+
+  it('cambiar de Documento (INV→REF) con la descarga INV en vuelo: oculta el estado viejo y no muestra su éxito bajo REF', async () => {
+    const user = userEvent.setup()
+    datos = {
+      'inventario:5': LINEAS_INV,
+      'referencia:5': [
+        { material_id: 3, cantidad: 4, u_m: 'PZ', descripcion: 'FLEJE REF' },
+      ],
+    }
+    const { resolver } = descargaDiferida()
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+
+    await user.click(botonInv())
+    await waitFor(() => expect(botonInv()).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.getByText('Generando Acta de Inventario…')).toBeInTheDocument()
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
+    expect(await screen.findByText('FLEJE REF')).toBeInTheDocument()
+
+    // El feedback de la descarga INV desaparece de inmediato bajo REF.
+    expect(
+      screen.queryByText('Generando Acta de Inventario…'),
+    ).not.toBeInTheDocument()
+    expect(botonRef()).toHaveAttribute('aria-busy', 'false')
+    // Sigue bloqueado, pero con un motivo transitorio visible y asociado.
+    expect(botonRef()).toBeDisabled()
+    expect(motivoVisible(MOTIVO_DESCARGA_ANTERIOR)).toHaveAttribute(
+      'id',
+      'reportes-inventario-export-motivo',
+    )
+    expect(botonRef()).toHaveAccessibleDescription(MOTIVO_DESCARGA_ANTERIOR)
+
+    // Al resolver la descarga vieja NO aparece su éxito bajo la selección REF.
+    resolver({ blob: new Blob(['x']), nombreArchivo: 'acta-inventario.xlsx' })
+    await waitFor(() => expect(botonRef()).toBeEnabled())
+    expect(screen.queryByText(/Archivo generado/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(MOTIVO_DESCARGA_ANTERIOR),
+    ).not.toBeInTheDocument()
+
+    // La nueva selección ya puede exportar y su feedback sí es visible.
     await user.click(botonRef())
-    expect(mockedDescargar).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(mockedDescargar).toHaveBeenCalledWith('referencia', 5),
+    )
+    expect(await screen.findByText(/Archivo generado:/)).toBeInTheDocument()
+  })
+
+  it('cambiar de Unidad (5→6) con la descarga en vuelo: no expone el feedback de la Unidad anterior', async () => {
+    const user = userEvent.setup()
+    datos = {
+      'inventario:5': LINEAS_INV,
+      'inventario:6': [
+        { material_id: 42, cantidad: 3, u_m: 'KG', descripcion: 'SOLO UNIDAD 6' },
+      ],
+    }
+    const { resolver } = descargaDiferida()
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+
+    await user.click(botonInv())
+    await waitFor(() => expect(botonInv()).toHaveAttribute('aria-busy', 'true'))
+    expect(screen.getByText('Generando Acta de Inventario…')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Unidad'), '6')
+    expect(await screen.findByText('SOLO UNIDAD 6')).toBeInTheDocument()
+    expect(screen.getByLabelText('Unidad')).toHaveValue('6')
+    expect(mockedListar).toHaveBeenCalledWith('inventario', 6)
+
+    expect(
+      screen.queryByText('Generando Acta de Inventario…'),
+    ).not.toBeInTheDocument()
+    expect(botonInv()).toHaveAttribute('aria-busy', 'false')
+    expect(botonInv()).toHaveAccessibleDescription(MOTIVO_DESCARGA_ANTERIOR)
+
+    resolver({ blob: new Blob(['x']), nombreArchivo: 'acta-unidad-5.xlsx' })
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+    expect(screen.queryByText(/Archivo generado/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('si la descarga de otra selección falla, su alerta no aparece bajo la nueva selección', async () => {
+    const user = userEvent.setup()
+    datos = {
+      'inventario:5': LINEAS_INV,
+      'referencia:5': [
+        { material_id: 3, cantidad: 4, u_m: 'PZ', descripcion: 'FLEJE REF' },
+      ],
+    }
+    const { rechazar } = descargaDiferida()
+    renderSeccion(5)
+    expect(await screen.findByText('FLEJE')).toBeInTheDocument()
+    await waitFor(() => expect(botonInv()).toBeEnabled())
+
+    await user.click(botonInv())
+    await waitFor(() => expect(botonInv()).toHaveAttribute('aria-busy', 'true'))
+
+    await user.selectOptions(selectorDocumento(), 'referencia')
+    expect(await screen.findByText('FLEJE REF')).toBeInTheDocument()
+
+    rechazar(
+      new ErrorDescargaReporte(403, 'El actor no tiene acceso a esta unidad'),
+    )
+
+    await waitFor(() => expect(botonRef()).toBeEnabled())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/El actor no tiene acceso a esta unidad/),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Detalle del servidor/)).not.toBeInTheDocument()
+    expect(botonRef()).toHaveAttribute('aria-busy', 'false')
   })
 })
