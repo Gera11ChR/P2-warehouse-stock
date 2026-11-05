@@ -63,7 +63,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 | ID | Season | Primary dependency | Outcome / completion boundary | Initial status |
 | --- | --- | --- | --- | --- |
-| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | NOT_STARTED |
+| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | IMPLEMENTING |
 | `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | NOT_STARTED |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
@@ -168,7 +168,7 @@ For every season:
 
 ## 3. Season S01 — Identity, Tenant, Authentication & RBAC
 
-> **Precedence note (2026-11-04, status/evidence annotation; the scope text below is unchanged — §9.4).** The approved S01 change (`openspec/changes/2026-11-s01-identidad-tenant-rbac/`; `spec.md` v3.1 approved at Checkpoint A) takes precedence over this roadmap wherever they differ (§0.2). In particular: one company = one tenant (Tenant #1 = DMS-Telecom on `p2`); each operational account belongs to exactly one organization; a separate Administrador de Plataforma exists; roles are Administrador de Plataforma, Administrador de Organización, Supervisor Zonal (assigned Units; no Zone entity) and Técnico Cuadrilla; there is **no organization selector at login and no tenant switching** for operational accounts (the header shows a read-only organization indicator), so the S01.1/S01.3/S01.4/S01.5 wording about eligible tenants, selectors, switching and multi-tenant membership does not apply; tenant lifecycle is PROVISIONING / PENDING_ADMIN_ACTIVATION / ACTIVE / FAILED / SUSPENDED; the S01.3 clarifications are resolved by decisions C1–C23 and Q1–Q12 (`spec.md` §9). Checkpoints A/B are approved; T1 approved/closed (D-033); execution stopped, no next task authorized.
+> **Precedence note (2026-11-04, status/evidence annotation; the scope text below is unchanged — §9.4).** The approved S01 change (`openspec/changes/2026-11-s01-identidad-tenant-rbac/`; `spec.md` v3.1 approved at Checkpoint A) takes precedence over this roadmap wherever they differ (§0.2). In particular: one company = one tenant (Tenant #1 = DMS-Telecom on `p2`); each operational account belongs to exactly one organization; a separate Administrador de Plataforma exists; roles are Administrador de Plataforma, Administrador de Organización, Supervisor Zonal (assigned Units; no Zone entity) and Técnico Cuadrilla; there is **no organization selector at login and no tenant switching** for operational accounts (the header shows a read-only organization indicator), so the S01.1/S01.3/S01.4/S01.5 wording about eligible tenants, selectors, switching and multi-tenant membership does not apply; tenant lifecycle is PROVISIONING / PENDING_ADMIN_ACTIVATION / ACTIVE / FAILED / SUSPENDED; the S01.3 clarifications are resolved by decisions C1–C23 and Q1–Q12 (`spec.md` §9). Checkpoints A/B are approved; T1–T10 approved/closed (D-033/D-035/D-038/D-040/D-042/D-046/D-048/D-050/D-052/D-054); execution stopped, no next task authorized; session handed off.
 
 **Priority:** 1 / 6 · **Initial status:** NOT_STARTED  
 **Goal:** Establish trusted, server-enforced identity and organizational/resource authorization **on the mandatory hybrid database-per-tenant architecture**: one central identity/control database plus one independent operational PostgreSQL database per organization.  
@@ -715,7 +715,7 @@ Suggested exact owner acceptance statement: **`APPROVE S0X FINAL — accepted fo
 
 | Season | Status | Approved spec? | Approved plan/tasks? | Final owner acceptance? | Evidence/change reference |
 | --- | --- | --- | --- | --- | --- |
-| S01 — Tenant/Auth/RBAC | `IMPLEMENTING` | ☑ (2026-11-04) | ☑ (2026-11-04) | ☐ | `openspec/changes/2026-11-s01-identidad-tenant-rbac/`; A/B approved; owner authorized only T1, individual task acceptance required (D-031/D-032 in `docs/seasontasks.md`) |
+| S01 — Tenant/Auth/RBAC | `IMPLEMENTING` | ☑ (2026-11-04) | ☑ (2026-11-04) | ☐ | `openspec/changes/2026-11-s01-identidad-tenant-rbac/`; A/B approved; T1–T10 approved/closed; individual task acceptance required (see `docs/seasontasks.md`) |
 | S02 — Stock/Notifications | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | ☐ | — |

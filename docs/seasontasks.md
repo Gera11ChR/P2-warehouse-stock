@@ -15,8 +15,8 @@
 | Roadmap reference | `docs/Seasons.md` v1.0 (uncommitted in git); S01 register row synchronized 2026-11-04 |
 | Repository | `/home/gerar/P2` (WSL Ubuntu) |
 | Branch | `feature/s01-identidad-tenant-rbac` |
-| Last known commit | `c9b74ae` — "feat(reportes): paridad y refactorización de reportes de inventario y referencia" |
-| Working tree at last update | Uncommitted: ` D docs/Design Observation.txt`, ` M docs/Structure.txt`, ` M docs/constitution.md` (ratification header), ` M .agents.md`, ` M .opencode/agents/qa-agent.md`, ` M .opencode/agents/tester.md` (`REQ-*` terminology diff, 50 changed lines), `?? docs/Design Observation 2.txt`, `?? docs/Seasons.md`, `?? docs/seasontasks.md`, `?? openspec/changes/2026-11-s01-identidad-tenant-rbac/`, plus T2: ` M backend/pyproject.toml`, ` M backend/uv.lock`, `?? backend/tests/test_argon2_dependency.py`; plus T3: ` M backend/app/config.py`, ` M backend/.env.example`, ` M backend/tests/conftest.py`, ` M backend/sql_tests/conftest.py`, `?? backend/tests/test_config_security.py`; plus T4: `?? backend/alembic_control/` (env.py, script.py.mako, versions/0001_control_schema.py), `?? backend/alembic_control.ini`, `?? backend/tests/test_migracion_control.py`; plus T5: `?? backend/app/control/` (engine, audit, queries), ` M backend/app/telemetry.py`, `?? backend/tests/helpers/cluster_temporal.py`, `?? backend/tests/test_control_audit.py`; plus T7: ` M backend/alembic/env.py`, `?? backend/alembic/versions/0031_equipos_account_id.py`, `?? backend/app/revision.py`, `?? backend/tests/test_migracion_0031.py`, ` M backend/tests/test_migracion_0028.py` (head-bump assertion), head-bump constant in `test_migracion_control.py`; plus T6: `?? backend/tests/helpers/entorno_aislado.py`, `?? backend/tests/test_entorno_aislado.py`, T6 fixtures added to `backend/tests/conftest.py` |
+| Last known commit | `6325825` — "feat(rbac): add tenant identity configuration and setup" (contains the ratification documents, S01 artifacts and T1–T7 work) |
+| Working tree at last update | HEAD `6325825`; uncommitted T8/T9/T10 work: `?? backend/app/provisioning/`, `?? backend/tests/test_grants_runtime.py`, `?? backend/app/auth/` and `?? backend/tests/` T9/T10 suites; evidence documents modified. Earlier T2–T7 files are part of `6325825`. |
 | Last verifiable update | 2026-11-05 |
 | Constitution | v2.0, **ratified by owner 2026-11-03** (D-001); uncommitted, so no commit hash yet |
 | Governance file | `.agents.md` (root; not renamed; 27 lines changed, terminology only: `RF-x`→`REQ-<DOMAIN>-<NUMBER>`) |
@@ -25,11 +25,11 @@
 
 ## B. Season register
 
-Statuses use `docs/Seasons.md` §10.1. S01 is `IMPLEMENTING` (T1 approved D-033; T2 approved D-035; T3 approved D-038; T4 approved D-040; T5 approved D-042; T7 approved D-046; T6 approved D-048; T8–T33 not started/authorized); S02–S06 remain `NOT_STARTED`.
+Statuses use `docs/Seasons.md` §10.1. S01 is `IMPLEMENTING` (T1 approved D-033; T2 approved D-035; T3 approved D-038; T4 approved D-040; T5 approved D-042; T7 approved D-046; T6 approved D-048; T8 approved/closed D-050; T9 approved/closed D-052; T10 approved/closed D-054; T11–T33 not authorized); S02–S06 remain `NOT_STARTED`.
 
 | Season | Status | OpenSpec change | Last validated task | Final approval |
 |---|---|---|---|---|
-| S01 — Identity, Tenant, Authentication & RBAC | `IMPLEMENTING` | `openspec/changes/2026-11-s01-identidad-tenant-rbac/` (Checkpoint A/B approved; T1 D-033, T2 D-035, T3 D-038, T4 D-040, T5 D-042, T7 D-046 and T6 D-048 approved/closed; execution stopped; T1–T7 `[x]`, T8–T33 `[ ]`, no next task authorized) | T1 baseline (§E.3); T2 dependency (§E.4); T3 config (§E.5); T4 control chain (§E.7); T5 control layer/audit (§E.8); T7 tenant revision 0031 (§E.9); T6 isolated environment (§E.10) | Pending |
+| S01 — Identity, Tenant, Authentication & RBAC | `IMPLEMENTING` | `openspec/changes/2026-11-s01-identidad-tenant-rbac/` (Checkpoint A/B approved; T1 D-033, T2 D-035, T3 D-038, T4 D-040, T5 D-042, T7 D-046 and T6 D-048 approved/closed; T8 D-050, T9 D-052 and T10 D-054 approved/closed; T1–T10 `[x]`, T11–T33 `[ ]`, no next task authorized) | T1 baseline (§E.3); T2 dependency (§E.4); T3 config (§E.5); T4 control chain (§E.7); T5 control layer/audit (§E.8); T7 tenant revision 0031 (§E.9); T6 isolated environment (§E.10); T8 runtime grants (§E.11); T9 authentication primitives (§E.12); T10 TOTP primitives (§E.13) | Pending |
 | S02 — Three-State Stock Health & Notifications | `NOT_STARTED` | Not determined | — | Pending |
 | S03 — Direct Unit Consumption, Folios & Activities | `NOT_STARTED` | Not determined | — | Pending |
 | S04 — Official XLSX Report Adjustments | `NOT_STARTED` | Not determined | — | Pending |
@@ -40,23 +40,23 @@ Statuses use `docs/Seasons.md` §10.1. S01 is `IMPLEMENTING` (T1 approved D-033;
 
 ```yaml
 active_season: S01
-active_sdd_phase: "3-6 approved (Checkpoints A/B closed); 7 Implementación — T1-T7 approved; execution STOPPED; next task not authorized"
+active_sdd_phase: "3-6 approved (Checkpoints A/B closed); 7 Implementación — T1-T10 approved/closed; execution STOPPED; next task not authorized; session handed off"
 active_openspec_change: "2026-11-s01-identidad-tenant-rbac"
 artifacts:
   proposal_md: "approved scope at Checkpoint A"
   spec_md: "v3.1 approved at Checkpoint A: 83 ids, 59 active, 24 reserved-inactive, 113 active scenarios, matrix Annex A-v4"
   ears_md: "derived from spec.md v3.1, one-to-one (83/83)"
   plan_md: "APPROVED at Checkpoint B (2026-11-04, D-032)"
-  tasks_md: "33 tasks; T1-T7 [x] APPROVED (D-033/D-035/D-038/D-040/D-042/D-046/D-048), T8-T33 [ ] PENDING; breakdown approved at Checkpoint B"
-active_task_id: null            # T7 approved before T6; T6 approved last; no next task authorized
+  tasks_md: "33 tasks; T1-T10 [x] APPROVED (D-033/D-035/D-038/D-040/D-042/D-046/D-048/D-050/D-052/D-054), T11-T33 [ ] PENDING; breakdown approved at Checkpoint B"
+active_task_id: null           # T10 approved/closed; no next task authorized
 season_status: IMPLEMENTING
-current_checkpoint: "A/B CLOSED/APPROVED; T1-T7 APPROVED/CLOSED; execution STOPPED; next task not authorized; C/D not started"
+current_checkpoint: "A/B CLOSED/APPROVED; T1-T10 APPROVED/CLOSED; execution STOPPED; next task not authorized; session handed off; C/D not started"
 permission_matrix_status: "APPROVED by the owner 2026-11-04 (Annex A-v4, P09)"
-last_verified_task_id: S01/T6    # T6 verified and approved; T6 was executed after T7 approval (dependency order preserved)
+last_verified_task_id: S01/T10   # T10 verified and approved; last approved task
 # Task execution protocol (tasks.md "Execution protocol"): ONE TASK -> IMPLEMENT -> VERIFY -> REPORT -> STOP -> OWNER APPROVAL -> NEXT TASK
 # States: PENDING | AUTHORIZED | IN_PROGRESS | AWAITING_OWNER_APPROVAL | APPROVED | CHANGES_REQUESTED | BLOCKED. A task is closed only when APPROVED; [x] in tasks.md = verified AND owner-approved.
 task_execution:
-  default_state: PENDING        # T8-T33 remain PENDING
+  default_state: PENDING        # T11-T33 remain PENDING
   states_other_than_pending:
     T1: APPROVED               # owner message "Apruebo T1" (D-033); closed, B-008 still open
     T2: APPROVED               # owner formal approval 2026-11-05 (D-035); closed
@@ -65,17 +65,20 @@ task_execution:
     T5: APPROVED               # owner formal approval 2026-11-05 (D-042); closed
     T7: APPROVED               # owner formal approval 2026-11-05 (D-046); closed (approved before T6, as required)
     T6: APPROVED               # owner formal approval 2026-11-05 (D-048); executed after T7 approval; closed
-  authorized_task: null         # no next task authorized; each future task needs its own owner instruction
-  authorization_reference: '2026-11-05: owner approved T6 and closed the session (D-048); no later task authorized'
-  last_approved_task: S01/T6
-  last_approval_reference: '2026-11-05: "I formally approve T6 … SESSION HANDOFF — CLOSE CURRENT SESSION" (D-048)'
-  next_task_authorized: false    # approval of a task never authorizes the next one
-last_verified_commit: c9b74ae200dfcd2964ab8f10fa11d878eef0a9b4  # base commit unchanged; T2-T7 changes remain uncommitted
+    T8: APPROVED               # owner formal approval 2026-11-05 (D-050); closed
+    T9: APPROVED               # owner formal approval 2026-11-05 (D-052); closed
+    T10: APPROVED              # owner formal approval 2026-11-05 (D-054); closed
+  authorized_task: null         # no next task authorized; session handed off
+  authorization_reference: '2026-11-05: owner approved T10 and closed the session (D-054); no later task authorized'
+  last_approved_task: S01/T10
+  last_approval_reference: '2026-11-05: "I formally approve T10 … SESSION HANDOFF — STOP AFTER APPROVAL" (D-054)'
+  next_task_authorized: false    # no next task authorized; T11+ require a new owner instruction
+last_verified_commit: 6325825090e114551afd2376934daab765ec9f8e  # HEAD contains T1-T7; T8 files remain uncommitted
 spec_approval_reference: "owner message 2026-11-04 (Checkpoint A closed; D-029)"
 plan_approval_reference: '2026-11-04: "Apruebo Checkpoint B. Autorizo iniciar T1" (D-032)'
 final_owner_approval_reference: null
 constitution_ratification_reference: "Owner decision B-001/C1, 2026-11-03 (D-001)"
-implementation_authorized: false   # T1-T7 approved; no next task authorized; session closed
+implementation_authorized: false   # T1-T10 approved; no next task authorized; session handed off
 ```
 
 ## D. Milestone tracking
@@ -87,7 +90,7 @@ implementation_authorized: false   # T1-T7 approved; no next task authorized; se
 - [x] OpenSpec proposal and EARS drafted. *(v3.1: 83 identifiers, 59 active, 113 active scenarios; none verified by any test.)*
 - [x] Specification approved by owner. *(Checkpoint A closed 2026-11-04, D-029; includes the permission matrix Annex A-v4.)*
 - [x] Technical plan approved by owner. *(Checkpoint B, 2026-11-04, D-032.)*
-- [x] Season tasks approved. *(Breakdown approved at Checkpoint B; individual task acceptance is separate: T1 `[x]` D-033, T2 `[x]` D-035, T3 `[x]` D-038, T4 `[x]` D-040, T5 `[x]` D-042, T7 `[x]` D-046, T6 `[x]` D-048, T8–T33 `[ ]`.)*
+- [x] Season tasks approved. *(Breakdown approved at Checkpoint B; individual task acceptance is separate: T1 `[x]` D-033, T2 `[x]` D-035, T3 `[x]` D-038, T4 `[x]` D-040, T5 `[x]` D-042, T7 `[x]` D-046, T6 `[x]` D-048; T8 approved D-050; T9 approved D-052; T10 approved D-054; T11–T33 `[ ]`.)*
 - [ ] Backend and database implementation verified.
 - [ ] Cross-database isolation tests passed.
 - [ ] API contract frozen.
@@ -148,13 +151,16 @@ implementation_authorized: false   # T1-T7 approved; no next task authorized; se
 
 | Item | Value |
 |---|---|
-| Last truly validated task | T1 baseline approved (D-033); T2 dependency (§E.4) approved (D-035); T3 config (§E.5) approved (D-038); T4 control chain (§E.7) approved (D-040); T5 control layer/audit (§E.8) approved (D-042); T7 tenant revision 0031 (§E.9) approved (D-046); T6 isolated environment (§E.10) approved (D-048). T1–T7 `[x]`; T8–T33 `[ ]`. Mypy still has 8 existing errors (B-008 remains open). |
-| Next task | None authorized. T1–T7 are approved/closed and the session is handed off; the owner must name the next task in a new session. |
-| Dependencies | T1 has none. T2–T7 depend on T1 `APPROVED` (satisfied); T6 depended on T4 ✓ + T7 ✓ and ran only after T7 was approved (order preserved). Eligible-but-unauthorized tasks now: T8 (depends on T7 ✓), T9 (T2/T3/T5 ✓), T10 (T3/T5 ✓), T14 (T5/T6/T7 ✓), T15 (T4 ✓). T11 needs T8; T16 needs T9/T10/T14/T15; the rest remain gated. Later owner gates remain: existing assertion changes (T20), actor list (T24), real `p2` cutover (T26), OpenSpec CLI installation (T32). B-010 remains for real-cluster role/provisioning steps (T8/T23/T24/T26) via an operator-controlled privileged path. |
-| Approval state | Constitution ratified (D-001). Checkpoint A approved (D-029); Checkpoint B approved (D-032); T1 (D-033), T2 (D-035), T3 (D-038), T4 (D-040), T5 (D-042), T7 (D-046), T6 (D-048) approved. No next task authorized; session closed. C/D not started. |
+| Last truly validated task | T1 baseline approved (D-033); T2 dependency (§E.4) approved (D-035); T3 config (§E.5) approved (D-038); T4 control chain (§E.7) approved (D-040); T5 control layer/audit (§E.8) approved (D-042); T7 tenant revision 0031 (§E.9) approved (D-046); T6 isolated environment (§E.10) approved (D-048); T8 runtime grants (§E.11) approved (D-050); T9 authentication primitives (§E.12) approved (D-052); T10 TOTP primitives (§E.13) approved (D-054). T1–T10 `[x]`; T11–T33 `[ ]`. Mypy still has 8 existing errors (B-008 remains open). |
+| Next task | None authorized. T1–T10 are approved/closed and the session is handed off; the owner must name the next task in a new session. |
+| Dependencies | T1 has none. T2–T7 depend on T1 `APPROVED` (satisfied); T6 depended on T4 ✓ + T7 ✓ and ran only after T7 was approved (order preserved). T8 depended on T7 ✓ and was authorized/executed alone; it is now approved. T9 depended on T2/T3/T5, all approved, was authorized alone and is approved. T10 depended on T3/T5, was authorized alone and is approved. T11 (T6/T8/T5 ✓), T14 (T5/T6/T7 ✓) and T15 (T4 ✓) are dependency-eligible but unauthorized. T12 needs T9/T10/T11; T16 needs T9/T10/T14/T15; the rest remain gated. Later owner gates remain: existing assertion changes (T20), actor list (T24), real `p2` cutover (T26), OpenSpec CLI installation (T32). B-010 remains for real-cluster role/provisioning steps (T8 real application/T23/T24/T26) via an operator-controlled privileged path. |
+| Approval state | Constitution ratified (D-001). Checkpoint A approved (D-029); Checkpoint B approved (D-032); T1 (D-033), T2 (D-035), T3 (D-038), T4 (D-040), T5 (D-042), T7 (D-046), T6 (D-048) approved. T8 authorized alone and approved/closed (D-050); T9 authorized alone, executed/verified and approved/closed (D-052); T10 authorized alone, executed/verified and approved/closed (D-054); no later task authorized; session handed off. C/D not started. |
 | Files modified in this step (2026-11-04, Checkpoint A closure and planning) | `openspec/.../spec.md` (v3.1 status wording only), `ears.md` (regenerated), `proposal.md`, `plan.md` (rewritten for Checkpoint B), `tasks.md` (new), `docs/Seasons.md` (S01 row and one checklist item), `docs/seasontasks.md`. Not touched: `docs/constitution.md`, `.agents.md`, subagents, `backend/`, `frontend/`, tests, PostgreSQL, dependencies; no commits, nothing installed. |
 | Files modified in earlier steps | `.agents.md`, `.opencode/agents/qa-agent.md`, `.opencode/agents/tester.md` (terminology only: 50 changed lines in total, 27 + 4 + 19 — the 14-line diff of D-006, the 34 `test_<RF_ID>_` lines of D-016 and the 2-line example `test_RF_001_…`→`test_REQ_CAT_001_…` corrected in the governance harmonization of 2026-11-04); `docs/Seasons.md` (S01 register row, two evidence checkboxes, five-artifact rule); `docs/seasontasks.md`; in the change dir: `proposal.md` (revised), `spec.md` (revised), `ears.md` (new), `plan.md` (new draft, later rewritten for Checkpoint B). Not touched: `backend/`, `frontend/`, `docs/constitution.md` (this step), PostgreSQL, migrations, dependencies. No commits, branches or installs. |
-| Relevant contract / migration | None changed. Existing: Alembic head `0030_referencia_materiales_unidad`; `X-Actor` contract (to be retired per C19). |
+| Files modified in T8 (2026-11-05) | New `backend/app/provisioning/__init__.py`, `backend/app/provisioning/grants.py` and `backend/tests/test_grants_runtime.py`; evidence in `tasks.md` T8 and this register. No existing application, migration, dependency, real-database or frontend file was modified. No commit or branch created. |
+| Files modified in T9 (2026-11-05) | New `backend/app/auth/` (`__init__.py`, `authentication.py`, `csrf.py`, `errors.py`, `passwords.py`, `sessions.py`, `throttle.py`, `tokens.py`) and `backend/tests/test_auth_primitives.py`; evidence in `tasks.md` T9 and this register. No migration, dependency, endpoint, frontend, real-database or tenant file was modified. No commit or branch created. |
+| Files modified in T10 (2026-11-05) | New `backend/app/auth/totp.py` and `backend/tests/test_totp_primitives.py`; additive MFA error classes/exports in `backend/app/auth/errors.py` and `backend/app/auth/__init__.py`; evidence in `tasks.md` T10 and this register. No migration, dependency, endpoint, frontend, real-database or tenant file was modified. No commit or branch created. |
+| Relevant contract / migration | No migration changed by T8, T9 or T10. Existing tenant head `0031_equipos_account_id`; control chain head `0001`; `X-Actor` contract still to be retired per C19. T8 adds no schema objects and creates no roles on the real cluster; T9 and T10 consume the existing `accounts`/`sessions`/`security_audit` control tables without schema changes; T10 keeps TOTP entirely local/offline. |
 
 ### E.1 Historical validations (2026-11-04, before Checkpoint B approval and T1)
 
@@ -182,8 +188,8 @@ Orchestrator text checks only; not requirement-to-test evidence. No subagent par
 | B-006 | `RF-x`→`REQ-*` diff (14 lines) and G-4 (34 lines) applied; no incompatible marker remains | **RESOLVED 2026-11-04** |
 | B-007 | **RESOLVED 2026-11-05** (T2, approved D-035): `argon2-cffi==25.1.0` pinned after compatibility PASS, `uv.lock` updated, dependency test green | Implementation-phase item |
 | B-008 | T1 baseline mypy FAIL: 8 errors in `tests/test_plantilla_reporte_unidad.py` and `tests/test_reportes_unidad.py`; code unchanged | Existing typing debt; prevents claiming a clean regression/type gate. No fix or extra task authorized. |
-| B-009 | **Known environment limitation (expected enforcement; not an implementation failure).** The untracked local `backend/.env` lacks `P2_ENV` and keeps `http://192.168.1.75:5173`; T3 intentionally blocks startup because `Secure` session cookies cannot be guaranteed over non-loopback HTTP (REQ-AUTHN-004 / PLAN-P01). Loopback HTTP remains supported with `P2_ENV=development`; LAN requires HTTPS. `.env` was not modified. Review: §E.6. | Configuration action only if LAN development is desired; does not block T3 |
-| B-010 | **Partially addressed 2026-11-05 (T6):** the isolated environment uses an ephemeral PostgreSQL cluster created by the test harness (`initdb`/`pg_ctl`, private socket, torn down) with template databases migrated once and cloned; no permanent CREATEDB/CREATEROLE was granted and the real cluster has no `dms_*` databases. Remaining for later real-cluster steps (T8 role creation, T23/T24/T26 provisioning/cutover): an operator-controlled privileged procedure is still required; the application runtime role must not receive permanent CREATEDB/CREATEROLE. | Environment dependency for T8/T23/T24/T26 (owner/operator action); does not block T6 |
+| B-009 | **Known environment limitation (expected enforcement; not an implementation failure).** The untracked local `backend/.env` lacks `P2_ENV` and keeps `http://192.168.1.75:5173`; T3 intentionally blocks startup because `Secure` session cookies cannot be guaranteed over non-loopback HTTP (REQ-AUTHN-004 / PLAN-P01). Loopback HTTP remains supported with `P2_ENV=development`; LAN requires HTTPS. A persistent, securely managed `P2_MFA_ENCRYPTION_KEY` is also required before durable MFA enrollments; development ephemeral keys are not suitable for persistent installations. `.env` was not modified. Review: §E.6 and §E.13. | Configuration action only if LAN development is desired; does not block T3 |
+| B-010 | **Partially addressed 2026-11-05 (T6, T8):** the isolated environment uses an ephemeral PostgreSQL cluster created by the test harness (`initdb`/`pg_ctl`, private socket, torn down) with template databases migrated once and cloned; T8 verified role creation, grants and cross-database denial there with `dms_p2_rt`/`dms_t_b_rt`, and the real cluster still has no `dms_*_rt` roles and `p2` remains at `0030`. Remaining for later real-cluster steps (T8 real application, T23/T24/T26 provisioning/cutover): an operator-controlled privileged procedure is still required; the application runtime role must not receive permanent CREATEDB/CREATEROLE, and the cutover must confirm that revoking PUBLIC CONNECT/TEMP on `p2`/control breaks no other role. | Environment dependency for T8 real application/T23/T24/T26 (owner/operator action); T8 verification on the isolated cluster is complete |
 
 ### E.3 S01/T1 — Pre-season baseline (2026-11-04)
 
@@ -412,6 +418,72 @@ Coverage (AC-ISO-001.1): `pg_database` shows `dms_ctl_test` plus the two distinc
 
 **Acceptance criteria:** templates migrated once per chain and cloned into the three named databases — satisfied; fixtures yield control + two tenant sessions with overlapping seed identifiers — satisfied; `p2`/`p2_test` never used — satisfied; catalog test via `pg_database` with separate operational tables — satisfied; B-010 addressed without permanent CREATEDB/CREATEROLE — satisfied for T6. Checkbox was held at `[ ]`; owner approved T6 on 2026-11-05 (D-048), accepting the environment, databases, templates, separation, fixtures and results, so it is now `[x]`. B-008 and B-010 remain documented with their current status. No next task authorized.
 
+### E.11 S01/T8 — Tenant runtime role and grant routine (2026-11-05)
+
+**Authorization and state:** owner explicitly authorized T8 only; dependency T7 `APPROVED` (D-046). State `AUTHORIZED` → `IN_PROGRESS` → `AWAITING_OWNER_APPROVAL`; checkbox held at `[ ]` (D-049); T9+ not authorized.
+
+**Git before/after:** branch `feature/s01-identidad-tenant-rbac`, HEAD `6325825` (clean before T8). T8 added `backend/app/provisioning/__init__.py`, `backend/app/provisioning/grants.py` and `backend/tests/test_grants_runtime.py`; no commit or branch created.
+
+**Delivered:** one idempotent routine, `apply_tenant_runtime_grants`, operating on a privileged provisioning connection against the target tenant database. It creates or updates the runtime role with `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, refuses a runtime role that owns databases, relations, functions or user schemas, and grants CONNECT only on its own database. Target privileges are USAGE on `public`, SELECT/INSERT/UPDATE/DELETE on tables, USAGE/SELECT on sequences and EXECUTE on functions; `auditoria_eventos`, `actas_reportes` and `actividades_reportes` keep only SELECT/INSERT and their append-only triggers are untouched. Default privileges cover future tables, sequences and functions. When `control_database`/`control_runtime_role` are supplied, the routine revokes PUBLIC CONNECT/TEMP on control and grants CONNECT only to the control owner and control runtime role; all peer `dms_*_rt` roles are explicitly revoked on the target and control databases. No role password, credential or secret is written.
+
+**Verification (isolated T6 cluster; the standard pytest bootstrap still uses `p2_test`, while real `p2` is untouched):**
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_grants_runtime.py -q` | PASS — 7 tests in 6.05 s |
+| `.venv/bin/python -m pytest tests/ -q` | PASS — 810 tests in 372.11 s |
+| `.venv/bin/python -m pytest sql_tests/ -q` | PASS — 50 tests in 5.98 s |
+| `.venv/bin/python -m mypy app/ tests/` | FAIL — same 8 pre-existing errors in 2 files (131 checked vs 128 in T6) |
+| `.venv/bin/python -m mypy app/provisioning tests/test_grants_runtime.py` | PASS — 3 source files |
+
+Coverage: identical matrix for a p2-named role (`dms_p2_rt`, database `dms_t_a_test`) and a new-tenant role (`dms_t_b_rt`, database `dms_t_b_test`); role attributes; own-database CONNECT only with actual cross-tenant and control connections denied (AC-PROV-005.1); ledger SELECT/INSERT only, UPDATE/DELETE/TRUNCATE/`DISABLE TRIGGER`/`DROP TRIGGER`/`session_replication_role` denied while the trigger still rejects owner UPDATE (AC-PROV-005.2, AC-RBAC-003.1); `CREATE DATABASE`/`CREATE ROLE`/`CREATE SCHEMA`/`CREATE TABLE`/`ALTER TABLE` denied (AC-PROV-009.1); future table/sequence/function default privileges work; second application is idempotent (`role_created=False`, one role). Real-cluster check after the run: `p2` remains at revision `0030`, no `dms_*_rt` role exists in the real cluster, and T8 created no role, database or ACL change outside the ephemeral cluster; the normal suite bootstrap migrated/truncated only `p2_test`.
+
+**Acceptance criteria:** one grant routine for p2/new tenants — satisfied; least-privilege role attributes and own-database CONNECT only — satisfied; DML + EXECUTE, ledger INSERT/SELECT only, default privileges — satisfied; cross-tenant/control connection and provisioning denials — satisfied; privilege-denial and ledger tests — satisfied. Checkbox was held at `[ ]`; **APPROVED / CLOSED** by owner 2026-11-05, checkbox `[x]` (D-050). B-008 is unchanged; B-010 remains for the owner/operator-gated real-cluster application (T8 real role creation and T24/T26 cutover), including confirmation that revoking PUBLIC CONNECT/TEMP on `p2`/control breaks no other role. No next task authorized.
+
+### E.12 S01/T9 — Authentication primitives (2026-11-05)
+
+**Authorization and state:** owner approved T8 and explicitly authorized T9 only (D-050); dependencies T2 `APPROVED` (D-035), T3 `APPROVED` (D-038) and T5 `APPROVED` (D-042). State `AUTHORIZED` → `IN_PROGRESS` → `AWAITING_OWNER_APPROVAL`; checkbox held at `[ ]` (D-051); T10+ not authorized.
+
+**Git before/after:** branch `feature/s01-identidad-tenant-rbac`, HEAD `6325825`; T9 added `backend/app/auth/` (`__init__.py`, `authentication.py`, `csrf.py`, `errors.py`, `passwords.py`, `sessions.py`, `throttle.py`, `tokens.py`) and `backend/tests/test_auth_primitives.py`; no commit or branch created.
+
+**Delivered:** Argon2id hash/verify/rehash with 12–128 policy and dummy-hash timing equalization; opaque 32-byte session tokens with only SHA-256 stored; creation rotates a supplied prior token; validation enforces normal 30 min idle/8 h absolute and persistent 12 h/7 d, revocation and active account; single/account-wide revocation; per-session CSRF with hashed storage, rotation and `ALLOWED_ORIGINS` check; `authenticate_login` throttles from `security_audit` (5 failures/15 min per account, 20/15 min per source, 15 min lockout), audits success/denied/locked generically, and rehashes transparently. Cookie helper supplies `HttpOnly`, `SameSite=Strict`, path `/`, caller-supplied `Secure` and persistent max-age. Caller contract: the login caller must commit audit writes even when authentication raises; T16 owns HTTP mapping, cookie emission, `X-CSRF-Token`/Origin enforcement and principal loading.
+
+**Verification (ephemeral control cluster; the standard pytest bootstrap still uses `p2_test`, real `p2` untouched):**
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_auth_primitives.py -q` | PASS — 11 tests in 7.30 s |
+| `.venv/bin/python -m pytest tests/ -q` | PASS — 821 tests in 345.45 s |
+| `.venv/bin/python -m pytest sql_tests/ -q` | PASS — 50 tests in 5.39 s |
+| `.venv/bin/python -m mypy app/ tests/` | FAIL — same 8 pre-existing errors in 2 files (140 checked vs 131 in T8) |
+| `.venv/bin/python -m mypy app/auth tests/test_auth_primitives.py` | PASS — 9 source files |
+
+Coverage: AC-AUTHN-002.1, AC-AUTHN-003.1/013.1, AC-AUTHN-004.1/.3/.4, AC-AUTHN-005.1/.2, AC-AUTHN-006.1, AC-AUTHN-007.1 and AC-AUTHN-012.1. Session/CSRF tokens and passwords are absent from rows, audit details and logs; only hashes are stored.
+
+**Acceptance criteria:** hashing/verification/rehash, session creation/rotation/hash-only storage, lifetime/revocation/inactive validation, CSRF, throttling from `security_audit`, and generic audited failures — satisfied. Checkbox was held at `[ ]`; **APPROVED / CLOSED** by owner 2026-11-05, checkbox `[x]` (D-052). No new limitation; B-008 is unchanged and B-003/B-009/B-010 keep their current status. T10 was separately authorized only.
+
+### E.13 S01/T10 — TOTP primitives (2026-11-05)
+
+**Authorization and state:** owner approved T9 and explicitly authorized T10 only (D-052); dependencies T3 `APPROVED` (D-038) and T5 `APPROVED` (D-042). State `AUTHORIZED` → `IN_PROGRESS` → `AWAITING_OWNER_APPROVAL`; checkbox held at `[ ]` (D-053); T11+ not authorized.
+
+**Git before/after:** branch `feature/s01-identidad-tenant-rbac`, HEAD `6325825`; T10 added `backend/app/auth/totp.py` and `backend/tests/test_totp_primitives.py`, with additive MFA error classes/exports in `backend/app/auth/errors.py` and `backend/app/auth/__init__.py`; no commit or branch created.
+
+**Delivered:** entirely offline TOTP. `enroll_totp` generates a local `pyotp` secret, encrypts it with `MultiFernet` over `P2_MFA_ENCRYPTION_KEY(S)`, stores only the encrypted value, resets `totp_last_step`, audits without the secret and returns the secret/provisioning URI once. `verify_totp` uses 30-second steps with ±1 tolerance, atomically advances `accounts.totp_last_step` (replay rejected across sessions), increments the per-session failure counter, closes the challenge at 5 failures, blocks after 3 closed challenges in 15 min for 15 min, resets failures and opens a 5-minute elevation on success; `require_elevation`/`elevation_is_valid` expose the T16 check. MFA failures are generic and audited as `denied`/`closed`/`locked` without code or secret. No external identity provider, cloud service, Internet or remote API is used; the flow remains compatible with a future HTTPS deployment without implementing it. Environment restriction: in development T3 may generate an ephemeral MFA key when `P2_MFA_ENCRYPTION_KEY` is absent, so TOTP secrets enrolled in that mode are intentionally not durable across process restarts; a stable development key is required for persistent localhost TOTP, and production still refuses to start without the key.
+
+**Verification (ephemeral control cluster; standard pytest bootstrap uses only `p2_test`; real `p2` untouched):**
+
+| Command | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_totp_primitives.py -q` | PASS — 6 tests in 3.48 s |
+| `.venv/bin/python -m pytest tests/ -q` | PASS — 827 tests in 361.82 s |
+| `.venv/bin/python -m pytest sql_tests/ -q` | PASS — 50 tests in 5.86 s |
+| `.venv/bin/python -m mypy app/ tests/` | FAIL — same 8 pre-existing errors in 2 files (142 checked vs 140 in T9) |
+| `.venv/bin/python -m mypy app/auth tests/test_totp_primitives.py` | PASS — 10 source files |
+
+Coverage: AC-AUTHN-009.1/.2 (elevation required/granted/expired), AC-AUTHN-009.3 (replay), AC-AUTHN-009.4 (5 failures close the challenge), AC-AUTHN-014.1 (secret encrypted and never exposed after enrollment), plus the 3-closed-challenge block and unenrolled-account rejection.
+
+**Acceptance criteria:** encrypted enrollment, 30 s/±1 verification, replay rejection, 5-failure closure, 5-minute elevation and secret non-exposure — satisfied. Checkbox was held at `[ ]`; **APPROVED / CLOSED** by owner 2026-11-05, checkbox `[x]` (D-054). The owner confirmed offline-first/localhost and required a persistent, securely managed `P2_MFA_ENCRYPTION_KEY` before durable MFA enrollments; development ephemeral keys are not suitable for persistent installations. B-003/B-008/B-009/B-010 keep their current status; T11 remains unauthorized. T16 owns the HTTP `/auth/totp/verify` contract and T12 the CLI activation/recovery.
+
 ## F. Decision log
 
 **Reading rule:** rows are historical and keep the state recorded at their date. Superseded or completed by later rows: D-009, D-015, D-018 (matrix `PROPOSED`/`BLOCKED` → D-029); D-017 → D-025; D-019 (P25) and D-021 (Q9) → D-028; D-023 → D-027; D-025 lifecycle names → final lifecycle in `spec.md` REQ-PROV-004 (PROVISIONING / PENDING_ADMIN_ACTIVATION / ACTIVE / FAILED / SUSPENDED).
@@ -466,6 +538,12 @@ Coverage (AC-ISO-001.1): `pg_database` shows `dms_ctl_test` plus the two distinc
 | D-046 | 2026-11-05 | Owner formally approved T7 as `APPROVED` (migration 0031, data/trigger preservation, backward compatibility, reversibility and results accepted; B-008 documented) and explicitly authorized T6 only, its dependencies now satisfied. B-010 to be handled by a controlled administrative procedure without granting permanent CREATEDB/CREATEROLE to application runtime roles. T8+ not authorized. | Owner message | T7 APPROVED/CLOSED, `[x]`; last approved task S01/T7; T6 AUTHORIZED; T8–T33 PENDING |
 | D-047 | 2026-11-05 | T6 executed and verified: isolated ephemeral cluster with `dms_ctl_tpl`/`dms_t_tpl` migrated once and cloned into `dms_ctl_test`/`dms_t_a_test`/`dms_t_b_test`; fixtures for control + two tenant sessions with overlapping identifiers; T6 suite 2 PASS, `tests/` 803 PASS, `sql_tests/` 50 PASS; mypy same 8 pre-existing errors; real cluster untouched and no permanent privileges granted (B-010 partially addressed for T6). Checkbox held at `[ ]`. | Orchestrator evidence | T6 AWAITING_OWNER_APPROVAL; T8+ not authorized; execution stopped |
 | D-048 | 2026-11-05 | Owner formally approved T6 as `APPROVED` (isolated environment, independent databases, templates, tenant separation, fixtures and results accepted; B-008 and B-010 remain documented with current status) and closed the session. T1–T7 verified/approved in order (T7 approved before T6 ran). No next task authorized. | Owner message | T6 APPROVED/CLOSED, `[x]`; last approved task S01/T6; authorized task null; T8–T33 PENDING; session handed off |
+| D-049 | 2026-11-05 | Owner explicitly authorized T8 only (tenant runtime role and PostgreSQL grant routine), with least privilege, no CREATEDB/CREATEROLE/SUPERUSER for runtime roles, privilege-plane separation, B-010 via the controlled administrative path, real operational databases untouched, and the existing isolated test infrastructure. T8 implemented `app/provisioning/grants.py` and the T8 suite; verification PASS on the isolated cluster, full regressions green, mypy unchanged (8 pre-existing errors). T8 is `AWAITING_OWNER_APPROVAL`; checkbox held at `[ ]`. | Owner message; orchestrator evidence | T8 executed/verified; no next task authorized; T9–T33 PENDING; execution stopped |
+| D-050 | 2026-11-05 | Owner formally approved T8 as `APPROVED` (runtime role, idempotent grant routine, privilege restrictions, tenant isolation and verification accepted; B-003/B-008/B-009/B-010 unchanged) and explicitly authorized T9 only. The owner additionally directed that future migrations preserve least-privilege defaults and prevent protected tables from acquiring UPDATE/DELETE. | Owner message | T8 APPROVED/CLOSED, `[x]`; last approved task S01/T8; T9 AUTHORIZED/IN_PROGRESS; T10–T33 PENDING; next task not authorized |
+| D-051 | 2026-11-05 | T9 executed and verified: `app/auth/` delivers Argon2id hash/verify/rehash, hashed opaque sessions with normal and persistent lifetimes, revocation, CSRF with Origin allowlist, throttling from `security_audit`, and generic audited local login with transparent rehash. T9 suite 11 PASS on the ephemeral control cluster; full `tests/` 821 PASS; `sql_tests/` 50 PASS; mypy unchanged (8 pre-existing errors, 140 files). Checkbox held at `[ ]`. | Orchestrator evidence | T9 AWAITING_OWNER_APPROVAL; T10–T33 PENDING; execution stopped |
+| D-052 | 2026-11-05 | Owner formally approved T9 as `APPROVED` (Argon2id, sessions, CSRF, throttling, audit integration and verification accepted) and explicitly authorized T10 only; HTTP authentication remains assigned to T16. | Owner message | T9 APPROVED/CLOSED, `[x]`; last approved task S01/T9; T10 AUTHORIZED/IN_PROGRESS; T11–T33 PENDING; next task not authorized |
+| D-053 | 2026-11-05 | T10 executed and verified: offline TOTP enrollment/encryption, 30 s ±1 verification, atomic replay rejection, per-session 5-failure closure, 3-closed-challenge block, 5-minute elevation, MFA audit without secrets. T10 suite 6 PASS on the ephemeral control cluster; full `tests/` 827 PASS; `sql_tests/` 50 PASS; mypy unchanged (8 pre-existing errors, 142 files). Checkbox held at `[ ]`. | Orchestrator evidence | T10 AWAITING_OWNER_APPROVAL; T11–T33 PENDING; execution stopped |
+| D-054 | 2026-11-05 | Owner formally approved T10 as `APPROVED` (offline TOTP, encrypted secrets, replay protection, challenge lifecycle, elevation, auditing and verification accepted). The initial deployment remains offline-first and localhost-based; a persistent, securely managed `P2_MFA_ENCRYPTION_KEY` is required before durable MFA enrollments, and development ephemeral keys are not suitable for persistent installations. B-003/B-008/B-009/B-010 remain documented. Session handed off; no next task authorized. | Owner message | T10 APPROVED/CLOSED, `[x]`; last approved task S01/T10; T11–T33 PENDING; no next task authorized; session handed off |
 | — | 2026-11-04 | Orchestrator simplifications, later covered by the owner's approval of the simplified specification at Checkpoint A (D-029): lifecycle reduced to PROVISIONING / PENDING_ADMIN_ACTIVATION / ACTIVE / FAILED / SUSPENDED (PROVISIONED and PENDING collapsed); REQ-TENANT-003 and REQ-MIGR-005 deferred; R28 deferred and R33 removed; TOTP recovery codes dropped. | Orchestrator | `spec.md` §14.2 |
 | — | 2026-11-03 | Constitution §6.2 (direct Consumo closure) differs from current seguimiento behavior; assigned to S03. | Orchestrator | Informational |
 
@@ -476,31 +554,31 @@ Coverage (AC-ISO-001.1): `pg_database` shows `dms_ctl_test` plus the two distinc
 | RESOLVED (behavior) | C1–C23 (C7 roles/scope; C18 preparation only) |
 | Approved (Checkpoint A) | specification baseline, EARS, acceptance criteria, permission matrix `P09` (2026-11-04) |
 | `DELEGATED_TO_PLAN` | P01–P05, P07, P10–P22, P24 (`spec.md` Annex B; proposals in `plan.md` §3, reviewed at Checkpoint B). Closed by owner decisions: P06, P23, P25, P26 |
-| `APPROVED` | Checkpoint A and matrix P09 (D-029), Checkpoint B (D-032), T1 baseline (D-033), T2 dependency (D-035), T3 config (D-038), T4 control chain (D-040), T5 control layer/audit (D-042), T7 tenant revision (D-046), T6 isolated environment (D-048). No next task authorized; session closed. |
+| `APPROVED` | Checkpoint A and matrix P09 (D-029), Checkpoint B (D-032), T1 baseline (D-033), T2 dependency (D-035), T3 config (D-038), T4 control chain (D-040), T5 control layer/audit (D-042), T7 tenant revision (D-046), T6 isolated environment (D-048). T8 is approved/closed (D-050); T9 is approved/closed (D-052); T10 is approved/closed (D-054); no later task authorized; session handed off. |
 
 ### F.2 Current owner gate
 
-1. Checkpoint B approved (D-032); T1 approved/closed (D-033); T2 approved/closed (D-035); T3 approved/closed (D-038); T4 approved/closed (D-040); T5 approved/closed (D-042); T7 approved/closed (D-046); T6 approved/closed (D-048). T1–T7 are closed in dependency order (T7 was approved before T6 ran). Session handed off.
-2. No next task is authorized. In the next session the owner must name exactly one task. Eligible by approved dependencies: T8 (T7 ✓), T9 (T2/T3/T5 ✓), T10 (T3/T5 ✓), T14 (T5/T6/T7 ✓), T15 (T4 ✓); T11 additionally needs T8, T16 needs T9/T10/T14/T15, and the rest remain gated. No automatic progression.
-3. Pending owner/environment actions: update the untracked local `backend/.env` with `P2_ENV=development` and an HTTPS (or removed) LAN origin (B-009); for later real-cluster role creation/provisioning (T8/T23/T24/T26), provide an operator-controlled privileged procedure (B-010) without granting permanent CREATEDB/CREATEROLE to application runtime roles. Optional, not requested: commit of the ratified constitution and edits; installation of the OpenSpec CLI (needed by T32 for `openspec validate`).
+1. Checkpoint B approved (D-032); T1 approved/closed (D-033); T2 approved/closed (D-035); T3 approved/closed (D-038); T4 approved/closed (D-040); T5 approved/closed (D-042); T7 approved/closed (D-046); T6 approved/closed (D-048). T1–T7 are closed in dependency order (T7 was approved before T6 ran). T8 was authorized alone (D-049), executed, verified and approved/closed (D-050). T9 was authorized alone (D-050), executed, verified and approved/closed (D-052). T10 was authorized alone (D-052), executed, verified and approved/closed (D-054). No next task authorized.
+2. No next task is authorized. In the next session the owner must name exactly one task. T11 (T6/T8/T5 ✓), T14 (T5/T6/T7 ✓) and T15 (T4 ✓) are dependency-eligible; T12 needs T9/T10/T11, T16 needs T9/T10/T14/T15, and the rest remain gated. No automatic progression.
+3. Pending owner/environment actions: configure a persistent, securely managed `P2_MFA_ENCRYPTION_KEY` before durable MFA enrollments in the local deployment (development ephemeral keys are not suitable for persistent installations); update the untracked local `backend/.env` with `P2_ENV=development` and an HTTPS (or removed) LAN origin (B-009); for real-cluster role creation/provisioning (T8 real application/T23/T24/T26), provide an operator-controlled privileged procedure (B-010) without granting permanent CREATEDB/CREATEROLE to application runtime roles, and confirm that revoking PUBLIC CONNECT/TEMP on `p2`/control breaks no other role. Optional, not requested: commit of the T8/T9/T10 files; installation of the OpenSpec CLI (needed by T32 for `openspec validate`).
 
 ## G. NEXT SESSION RESUME CONTEXT
 
 ```text
 SEASON: S01 — Identity, Tenant, Authentication & RBAC (S02–S06 NOT_STARTED)
-SDD PHASE: 3-6 approved; 7 Implementación — T1-T7 approved/closed; execution STOPPED; next task not authorized
-STATUS: IMPLEMENTING — CHECKPOINTS A/B CLOSED/APPROVED; T1-T7 APPROVED (D-033/D-035/D-038/D-040/D-042/D-046/D-048); T8-T33 PENDING; no further execution authorized
-CHANGE: openspec/changes/2026-11-s01-identidad-tenant-rbac/ — proposal.md, spec.md v3.1 (59 active reqs, matrix Annex A-v4 approved), ears.md (derived), plan.md, tasks.md (T1-T7 [x], T8-T33 [ ])
+SDD PHASE: 3-6 approved; 7 Implementación — T1-T10 approved/closed; execution STOPPED; next task not authorized; session handed off
+STATUS: IMPLEMENTING — CHECKPOINTS A/B CLOSED/APPROVED; T1-T10 APPROVED (D-033/D-035/D-038/D-040/D-042/D-046/D-048/D-050/D-052/D-054); T11-T33 PENDING; no further execution authorized
+CHANGE: openspec/changes/2026-11-s01-identidad-tenant-rbac/ — proposal.md, spec.md v3.1 (59 active reqs, matrix Annex A-v4 approved), ears.md (derived), plan.md, tasks.md (T1-T10 [x], T11-T33 [ ])
 CONSTITUTION: v2.0 ratified 2026-11-03; §3.4 central control DB + one PostgreSQL DB per tenant
 APPROACH (plan §1, §3): replace get_current_actor and get_session (the only two dependencies all 14 routers share) + one router-level `authorize` with a ROUTE_PERMISSIONS default-deny table; control DB dms_control with 8 tables; p2 adopted in place as tenant "dms-telecom" (p2admin stays owner, additive revision 0031, runtime role dms_p2_rt); provisioning service shared by CLI and panel runner; local CLI for bootstrap, first-OA activation and recovery; no X-Actor in the end state
 OWNER GATES INSIDE THE PLAN: every task needs individual authorization and acceptance; existing assertion changes (T20); owner actor list (T24); real p2 cutover (T26); OpenSpec CLI installation (T32); contract freeze T25 precedes frontend
-FORBIDDEN UNTIL SEPARATELY AUTHORIZED: T8-T33, application edits beyond T6, further dependency installs, real p2 modifications, commits/branches, starting S02
-NEXT ALLOWED ACTION (new session): owner names exactly one eligible task (T8, T9, T10, T14 or T15; see dependencies). Do not start anything automatically. T1-T7 approved/closed; T6 evidence in E.10; B-008 open; B-009 local `.env` limitation; B-010 partially addressed (T6 ephemeral cluster) and remains for real-cluster role provisioning (T8/T23/T24/T26) via an operator-controlled privileged path. Do not repair B-008 or change `.env`/privileges without authorization.
-HANDOFF: session closed 2026-11-05 (D-048) after T6 approval. New session: recover context from Git + these canonical documents (do not rely on prior chat), verify the working tree, and wait for the owner to authorize exactly one eligible task.
+FORBIDDEN UNTIL SEPARATELY AUTHORIZED: T11-T33, further dependency installs, real p2 modifications, commits/branches, starting S02
+NEXT ALLOWED ACTION (new session): owner names exactly one eligible task (T11, T14 or T15; T12 needs T11, T16 needs T14/T15). Do not start anything automatically. T6 evidence in E.10; T8 E.11; T9 E.12; T10 E.13. A persistent, securely managed `P2_MFA_ENCRYPTION_KEY` is required before durable MFA enrollments; development ephemeral keys are not suitable. B-008 open; B-009 local `.env` limitation; B-010 remains for real-cluster role provisioning (T8 real application/T23/T24/T26) via an operator-controlled privileged path. Do not repair B-008 or change `.env`/privileges without authorization.
+HANDOFF: session closed 2026-11-05 after T10 approval (D-054). New session: recover context from Git + these canonical documents (do not rely on prior chat), verify the working tree, and wait for the owner to authorize exactly one eligible task.
 READ FIRST: .agents.md; docs/seasontasks.md; docs/Seasons.md §0-2, §3, §9-11; docs/constitution.md §3, §4, §10, §12, §13; the change's tasks.md, plan.md, spec.md (§5, §12 matrix)
 CODE FACTS TO RE-VERIFY (not trust): X-Actor unauthenticated (backend/app/security.py); get_current_actor opens its own SessionLocal; single engine in app/db.py; each router defines SessionDep/ActorDep from get_session/get_current_actor; tenant Alembic head 0031, env.py accepts `-x tenant_url=` and falls back to DATABASE_URL; control chain head 0001 (alembic_control); single DB role p2admin; frontend api.ts hard-codes X-Actor 'demo-operador'; tests send X-Actor in 23 places (mostly conftest); T3 settings exist and validate at import but are not consumed by auth runtime yet (T9+); EXPECTED_TENANT_REVISION = "0031" in app/revision.py
-ENV NOTES: PostgreSQL on local 5432; node v24.22.1; existing Python 3.12.13 environment with argon2-cffi 25.1.0 installed by T2; `P2_ENV` is now mandatory and test conftests set it to `development`; B-009 is an expected limitation (loopback HTTP works; LAN HTTP blocked; LAN requires HTTPS; local `.env` not modified, review E.6); B-010 partially addressed: T6 uses an ephemeral cluster (`helpers/cluster_temporal.py` + `helpers/entorno_aislado.py`) with templates migrated once and clones `dms_ctl_test`/`dms_t_a_test`/`dms_t_b_test`, no real-cluster privilege changes; remaining real-cluster role/provisioning steps (T8/T23/T24/T26) need an operator-controlled privileged path without granting permanent CREATEDB/CREATEROLE to runtime roles; control chain `alembic_control` targets `P2_CONTROL_DATABASE_URL` only; tenant chain head is 0031 (`p2_test` at 0031; real `p2` untouched at 0030); `app/control/` provides the control engine/audit writer; `app/revision.py` holds `EXPECTED_TENANT_REVISION`; openspec CLI still missing, installation not authorized; both PostgreSQL suites ran sequentially on shared p2_test; baseline E.3, T2 E.4, T3 E.5/E.6, T4 E.7, T5 E.8, T7 E.9, T6 E.10
-GIT: feature/s01-identidad-tenant-rbac @ c9b74ae with uncommitted files (section A) — do not discard or overwrite
+ENV NOTES: PostgreSQL on local 5432; node v24.22.1; existing Python 3.12.13 environment with argon2-cffi 25.1.0 installed by T2; T9 added `app/auth/` (Argon2id passwords, opaque sessions, CSRF, login throttling/authentication) and its 11-test suite; T10 added offline TOTP (`app/auth/totp.py`, pyotp + MultiFernet) and its 6-test suite; `P2_ENV` is now mandatory and test conftests set it to `development`; B-009 is an expected limitation (loopback HTTP works; LAN HTTP blocked; LAN requires HTTPS; local `.env` not modified, review E.6); B-010 partially addressed: T6/T8 use an ephemeral cluster (`helpers/cluster_temporal.py` + `helpers/entorno_aislado.py`) with templates migrated once and clones `dms_ctl_test`/`dms_t_a_test`/`dms_t_b_test`, no real-cluster privilege changes; T8 added `app/provisioning/grants.py` (runtime role, CONNECT isolation, DML/EXECUTE, ledger SELECT/INSERT only, default privileges); remaining real-cluster role/provisioning steps (T8 real application/T23/T24/T26) need an operator-controlled privileged path without granting permanent CREATEDB/CREATEROLE to runtime roles; control chain `alembic_control` targets `P2_CONTROL_DATABASE_URL` only; tenant chain head is 0031 (`p2_test` at 0031; real `p2` untouched at 0030 and no T8 role exists there); `app/control/` provides the control engine/audit writer; `app/revision.py` holds `EXPECTED_TENANT_REVISION`; openspec CLI still missing, installation not authorized; both PostgreSQL suites ran sequentially on shared p2_test; baseline E.3, T2 E.4, T3 E.5/E.6, T4 E.7, T5 E.8, T7 E.9, T6 E.10, T8 E.11, T9 E.12, T10 E.13
+GIT: feature/s01-identidad-tenant-rbac @ 6325825; T8 files are uncommitted (section A) — do not discard or overwrite
 ```
 
 ## H. Sync rule (reminder)
