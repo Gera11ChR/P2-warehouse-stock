@@ -1,10 +1,17 @@
+import ipaddress
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from cryptography.fernet import Fernet
-from pydantic import BeforeValidator, Field, field_validator
+from pydantic import (
+    AliasChoices,
+    BeforeValidator,
+    Field,
+    SecretStr,
+    field_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -13,6 +20,10 @@ _DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 )
+_DEFAULT_CONTROL_DATABASE_URL = (
+    "postgresql+psycopg://p2admin@127.0.0.1:5432/dms_control"
+)
+_LOOPBACK_HOSTS = {"localhost"}
 
 
 def _split_csv(value: Any) -> Any:
@@ -22,6 +33,13 @@ def _split_csv(value: Any) -> Any:
 
 
 CommaSeparated = Annotated[list[str], NoDecode, BeforeValidator(_split_csv)]
+MfaKeyList = Annotated[
+    list[SecretStr], NoDecode, BeforeValidator(_split_csv)
+]
+
+
+class ConfigError(RuntimeError):
+    pass
 
 
 class Settings(BaseSettings):
@@ -32,29 +50,92 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    env: Literal["development", "production"] | None = Field(
+        default=None, validation_alias="P2_ENV"
+    )
     database_url: str = Field(
         default="postgresql+psycopg://p2admin@127.0.0.1:5432/p2",
         validation_alias="P2_DATABASE_URL",
         min_length=1,
     )
+    control_database_url: str = Field(
+        default=_DEFAULT_CONTROL_DATABASE_URL,
+        validation_alias="P2_CONTROL_DATABASE_URL",
+        min_length=1,
+    )
+    tenant_secrets_file: Path | None = Field(
+        default=None, validation_alias="P2_TENANT_SECRETS_FILE"
+    )
     transfer_approval_threshold: int = Field(
         default=100, validation_alias="P2_TRANSFER_APPROVAL_THRESHOLD"
     )
-    mfa_encryption_key: str = Field(
-        default_factory=lambda: Fernet.generate_key().decode(),
-        validation_alias="P2_MFA_ENCRYPTION_KEY",
+    mfa_encryption_keys: MfaKeyList = Field(
+        default_factory=list,
+        validation_alias=AliasChoices(
+            "P2_MFA_ENCRYPTION_KEYS", "P2_MFA_ENCRYPTION_KEY"
+        ),
     )
     mfa_elevation_ttl_seconds: int = Field(
-        default=300, validation_alias="P2_MFA_ELEVATION_TTL_SECONDS"
+        default=300,
+        ge=1,
+        validation_alias="P2_MFA_ELEVATION_TTL_SECONDS",
     )
     totp_max_attempts: int = Field(
-        default=5, validation_alias="P2_TOTP_MAX_ATTEMPTS"
+        default=5, ge=1, validation_alias="P2_TOTP_MAX_ATTEMPTS"
     )
-    totp_window_seconds: int = Field(
-        default=600, validation_alias="P2_TOTP_WINDOW_SECONDS"
+    session_idle_seconds: int = Field(
+        default=1800, ge=1, validation_alias="P2_SESSION_IDLE_SECONDS"
     )
-    totp_lockout_seconds: int = Field(
-        default=900, validation_alias="P2_TOTP_LOCKOUT_SECONDS"
+    session_absolute_seconds: int = Field(
+        default=28800,
+        ge=1,
+        validation_alias="P2_SESSION_ABSOLUTE_SECONDS",
+    )
+    persistent_session_idle_seconds: int = Field(
+        default=43200,
+        ge=1,
+        validation_alias="P2_PERSISTENT_SESSION_IDLE_SECONDS",
+    )
+    persistent_session_absolute_seconds: int = Field(
+        default=604800,
+        ge=1,
+        validation_alias="P2_PERSISTENT_SESSION_ABSOLUTE_SECONDS",
+    )
+    csrf_token_bytes: int = Field(
+        default=32, ge=1, validation_alias="P2_CSRF_TOKEN_BYTES"
+    )
+    login_max_attempts: int = Field(
+        default=5, ge=1, validation_alias="P2_LOGIN_MAX_ATTEMPTS"
+    )
+    login_window_seconds: int = Field(
+        default=900, ge=1, validation_alias="P2_LOGIN_WINDOW_SECONDS"
+    )
+    login_lockout_seconds: int = Field(
+        default=900, ge=1, validation_alias="P2_LOGIN_LOCKOUT_SECONDS"
+    )
+    source_max_attempts: int = Field(
+        default=20, ge=1, validation_alias="P2_SOURCE_MAX_ATTEMPTS"
+    )
+    source_window_seconds: int = Field(
+        default=900, ge=1, validation_alias="P2_SOURCE_WINDOW_SECONDS"
+    )
+    source_block_seconds: int = Field(
+        default=900, ge=1, validation_alias="P2_SOURCE_BLOCK_SECONDS"
+    )
+    totp_closed_challenge_limit: int = Field(
+        default=3,
+        ge=1,
+        validation_alias="P2_TOTP_CLOSED_CHALLENGE_LIMIT",
+    )
+    totp_closed_challenge_window_seconds: int = Field(
+        default=900,
+        ge=1,
+        validation_alias="P2_TOTP_CLOSED_CHALLENGE_WINDOW_SECONDS",
+    )
+    totp_elevation_block_seconds: int = Field(
+        default=900,
+        ge=1,
+        validation_alias="P2_TOTP_ELEVATION_BLOCK_SECONDS",
     )
     reportes_tz: str = Field(
         default="America/Mexico_City", validation_alias="P2_REPORTES_TZ"
@@ -62,11 +143,6 @@ class Settings(BaseSettings):
     allowed_origins: CommaSeparated = Field(
         default_factory=lambda: list(_DEFAULT_ALLOWED_ORIGINS)
     )
-
-    @field_validator("mfa_encryption_key", mode="before")
-    @classmethod
-    def _mfa_key_no_vacia(cls, value: Any) -> Any:
-        return value or Fernet.generate_key().decode()
 
     @field_validator("reportes_tz", mode="before")
     @classmethod
@@ -108,14 +184,90 @@ class Settings(BaseSettings):
         return normalizados
 
 
-settings = Settings()
+def _is_loopback(hostname: str | None) -> bool:
+    if not hostname:
+        return False
+    host = hostname.lower()
+    if host in _LOOPBACK_HOSTS:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
+
+def _secure_cookies_possible(env: str, origins: list[str]) -> bool:
+    for origin in origins:
+        parts = urlsplit(origin)
+        if parts.scheme == "https":
+            continue
+        if env == "development" and _is_loopback(parts.hostname):
+            continue
+        return False
+    return True
+
+
+def validate_settings(config: Settings) -> None:
+    if config.env is None:
+        raise ConfigError(
+            "P2_ENV no está definido; configure 'development' o 'production'"
+        )
+
+    if not config.mfa_encryption_keys:
+        if config.env != "development":
+            raise ConfigError(
+                "P2_MFA_ENCRYPTION_KEY es obligatoria en production"
+            )
+        config.mfa_encryption_keys = [
+            SecretStr(Fernet.generate_key().decode())
+        ]
+
+    for key in config.mfa_encryption_keys:
+        try:
+            Fernet(key.get_secret_value().encode())
+        except (TypeError, ValueError):
+            raise ConfigError(
+                "P2_MFA_ENCRYPTION_KEY contiene una clave Fernet inválida"
+            ) from None
+
+    if not _secure_cookies_possible(config.env, config.allowed_origins):
+        raise ConfigError(
+            "Configuración insegura: las cookies Secure requieren HTTPS "
+            "fuera del loopback de development"
+        )
+
+
+settings = Settings()
+validate_settings(settings)
+
+ENV = settings.env
 DATABASE_URL = settings.database_url
+CONTROL_DATABASE_URL = settings.control_database_url
+TENANT_SECRETS_FILE = settings.tenant_secrets_file
 TRANSFER_APPROVAL_THRESHOLD = settings.transfer_approval_threshold
-MFA_ENCRYPTION_KEY = settings.mfa_encryption_key
+MFA_ENCRYPTION_KEYS = [
+    key.get_secret_value() for key in settings.mfa_encryption_keys
+]
+MFA_ENCRYPTION_KEY = MFA_ENCRYPTION_KEYS[0]
 MFA_ELEVATION_TTL_SECONDS = settings.mfa_elevation_ttl_seconds
 TOTP_MAX_ATTEMPTS = settings.totp_max_attempts
-TOTP_WINDOW_SECONDS = settings.totp_window_seconds
-TOTP_LOCKOUT_SECONDS = settings.totp_lockout_seconds
+SESSION_IDLE_SECONDS = settings.session_idle_seconds
+SESSION_ABSOLUTE_SECONDS = settings.session_absolute_seconds
+PERSISTENT_SESSION_IDLE_SECONDS = settings.persistent_session_idle_seconds
+PERSISTENT_SESSION_ABSOLUTE_SECONDS = (
+    settings.persistent_session_absolute_seconds
+)
+CSRF_TOKEN_BYTES = settings.csrf_token_bytes
+LOGIN_MAX_ATTEMPTS = settings.login_max_attempts
+LOGIN_WINDOW_SECONDS = settings.login_window_seconds
+LOGIN_LOCKOUT_SECONDS = settings.login_lockout_seconds
+SOURCE_MAX_ATTEMPTS = settings.source_max_attempts
+SOURCE_WINDOW_SECONDS = settings.source_window_seconds
+SOURCE_BLOCK_SECONDS = settings.source_block_seconds
+TOTP_CLOSED_CHALLENGE_LIMIT = settings.totp_closed_challenge_limit
+TOTP_CLOSED_CHALLENGE_WINDOW_SECONDS = (
+    settings.totp_closed_challenge_window_seconds
+)
+TOTP_ELEVATION_BLOCK_SECONDS = settings.totp_elevation_block_seconds
 REPORTES_TZ = settings.reportes_tz
 ALLOWED_ORIGINS = settings.allowed_origins

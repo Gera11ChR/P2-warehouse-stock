@@ -1,9 +1,9 @@
-
 Documento de Arquitectura UX/UI y Especificación Técnica de Evolución: DMS-TELECOM WMS PRO
+Contexto de integración: implementación actual del repositorio + DMS_TELECOM_DEMO_VISUAL_OPCION_C.html (referencia visual) + Design Observation 2.txt (requisitos de modificación).
+Alcance: conservar los módulos Inventario FO, Inventario por Unidad, Transferencias y Auditoría tal como operan en la aplicación actual del repositorio, salvo las modificaciones de nomenclatura y subsecciones expresamente solicitadas. El HTML es referencia visual/funcional de demo, no sustituto del backend, la autenticación ni los reportes oficiales.
+Referencia de arquitectura de datos (Opción C: base central + base independiente por organización; `constitution.md`, cláusula 3.4): PostgreSQL tendrá una base central de control para identidades, cuentas de usuario, organizaciones, membresías, roles, permisos y enrutamiento autorizado, y una base operativa independiente por cada organización/tenant para inventarios, unidades, transferencias, consumos, actividades, reportes y auditoría operativa. Las bases pueden residir en la misma instancia o servidor PostgreSQL, pero no sustituirse por esquemas separados dentro de una base compartida ni por tablas operativas compartidas con `tenant_id`. El backend valida identidad, organización y permisos antes de resolver la conexión de cada tenant. Esta referencia no cambia los requisitos UX/UI ni funcionales ya especificados.
 1. Síntesis Visual y Tokens de Diseño (Design System)
-A partir de la guía de estilo oficial (Opción C: Gris acero y azul profundo), se extraen y consolidan los tokens visuales para homologar el software en producción:
-code
-Code
+A partir de la referencia visual Opción C (gris acero y azul profundo), se extraen y consolidan los tokens visuales para homologar el software en producción:
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                        PALETA DE COLORES Y TOKENS SEMÁNTICOS                           │
 ├─────────────────────────┬─────────────┬────────────────────────────────────────────────┤
@@ -27,64 +27,27 @@ Tipografía Base: Inter, sans-serif (300, 400, 500, 600, 700). Monospace para id
 Radios de Borde: Contenedores y modales: rounded-2xl (16px); Inputs, badges y botones de acción: rounded-xl (12px) o rounded-lg (8px).
 Sombras: Tarjetas y elevaciones: shadow-sm (0 1px 2px 0 rgb(0 0 0 / 0.05)) con transiciones suaves a shadow-md. Modales y Drawers: shadow-2xl con fondo backdrop blur (backdrop-blur-sm bg-slate-900/50).
 2. Matriz de Brechas (Gap Analysis Matrix)
-Mapeo exhaustivo comparando el estado en ejecución de la plataforma (App.docx / localhost:5173), las especificaciones operativas (Design Observation.txt) y la maqueta de referencia (DMS.html):
-Módulo / Vista	Estado Actual (App.docx / Localhost:5173)	Brecha vs. Requerimientos (Design Observation.txt)	Acción Técnica de Refactorización
-Alertas de Stock	Umbral binario ("Sin alerta" o "Alerta Stock" en rojo).	Regla tricromática estricta:
-• Rojo: 
-≤
-100
-%
-≤100%
- Stock Mínimo.
-• Amarillo: 
->
-100
-%
->100%
- y 
-≤
-125
-%
-≤125%
- Stock Mínimo.
-• Verde: 
->
-125
-%
->125%
- Stock Mínimo.	Refactorizar lógica en hooks/helpers de UI y estilos de badges para toda tabla (badge-danger, badge-warning, badge-success).
-Top Navigation Bar	Input de búsqueda simple y botones de sesión rígidos.	Faltan selectores dinámicos: Select Box Tenant/Organización (sup. izq.) y Select Box Usuario/Rol (sup. der.). Campana de notificaciones interactiva.	Implementar controles selectores de contexto multi-tenant, dropdown de usuario simulado y panel drawer/popover de notificaciones.
-Notificaciones	Inexistente en producción o estática.	Debe listar alertas Rojas discriminando origen (General, FO, Unidades), notificaciones de transferencias realizadas, botón de borrado manual individual, y auto-limpieza (al regularizar stock o tras 24 h).	Crear store global de notificaciones con timers de expiración (24h) y watchers reactivos al inventario.
-Inventario General	Botón redundante "Generar reporte" en header.	El botón "Generar reporte" debe suprimirse; se conserva el picker de fecha/calendario con el diseño visual del prototipo.	Eliminar botón de reporte en el header de Sección General; conservar el badge del calendario interactivo.
+Mapeo exhaustivo comparando el estado en ejecución de la plataforma (código del repositorio / localhost:5173), las especificaciones operativas (Design Observation 2.txt) y la maqueta de referencia (DMS_TELECOM_DEMO_VISUAL_OPCION_C.html):
+Módulo / Vista	Estado Actual (repositorio / Localhost:5173)	Brecha vs. Requerimientos (Design Observation 2.txt)	Acción Técnica de Refactorización
+Alertas de Stock	Umbral binario ("Sin alerta" o "Alerta Stock" en rojo).	Regla tricromática estricta: Rojo si stock actual <= stock mínimo; Amarillo si stock mínimo < stock actual <= 1.25 × stock mínimo; Verde si stock actual > 1.25 × stock mínimo.	Aplicar helper de presentación y badges coherentes con la misma regla de negocio en General, FO y cada Unidad.
+Top Navigation Bar	Input de búsqueda simple y botones de sesión rígidos.	Faltan selectores dinámicos: Select Box Tenant/Organización (sup. izq.) y Select Box Usuario/Rol (sup. der.). Campana de notificaciones interactiva.	Implementar controles selectores de contexto multi-tenant, selector de perfil de demostración (con nuevo inicio de sesión al cambiar de cuenta) y popover de notificaciones.
+Notificaciones	Inexistente en producción o estática.	Debe listar alertas Rojas discriminando origen (General, FO, Unidades), notificaciones de transferencias realizadas, botón de borrado manual individual, y auto-limpieza (al regularizar stock o tras 24 h).	Usar notificaciones ligadas a movimientos y al estado real de cada inventario (incluida la Unidad específica); permitir marcar como leída y borrar individualmente; resolver alertas al salir de rojo y caducar avisos a las 24 h. Los eventos auditables no se eliminan con la notificación.
+Inventario General	Botón redundante "Generar reporte" en header.	El botón "Generar reporte" debe suprimirse; se conserva el elemento de fecha/calendario con el diseño visual del prototipo.	Eliminar únicamente el botón de reporte del encabezado de Sección General; conservar el indicador de fecha sin atribuirle un filtro interactivo que no fue solicitado.
 Inventario por Unidad: Nomenclatura	Subpestañas en mayúsculas sostenidas: CONSUMO, ACTIVIDADES, etc.	Homologar capitalización: renombrar subsecciones a "Consumo", "Inventario", "Actividades".	Modificar los títulos de los tabs en el componente contenedor.
-Inventario por Unidad: Consumo	Flujo bloqueante de dos pasos: primero "Crear seguimiento", luego agregar líneas y después liquidar.	Eliminar el concepto intermedio de "crear seguimiento". La captura de líneas debe ser consecutiva y directa, con un botón final que directamente cierra el consumo y descuenta el stock móvil.	Refactorizar el formulario a una grilla editable inline rápida con persistencia directa a cierre de acta.
+Inventario por Unidad: Consumo	Flujo bloqueante de dos pasos: primero "Crear seguimiento", luego agregar líneas y después liquidar.	Eliminar el concepto intermedio de "crear seguimiento". La captura de líneas debe ser consecutiva y directa, con un botón final que directamente cierra el consumo y descuenta el stock móvil.	Refactorizar el formulario a una grilla editable inline rápida con confirmación transaccional al cerrar el consumo y generación posterior del reporte ya establecido.
 Inventario por Unidad: Actividades	Campo "NOMBRE CLIENTE(S)". Tabla "Materiales Consumidos" sin selección de folio. Valor unitario plano.	1. Renombrar a "SOLICITANTE(S)" con placeholder: "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre".
 2. Agregar select box "FOLIO" sobre la tabla.
-3. Calcular en exportación XLSX: 
-Valor Total
-=
-Valor Unitario
-×
-Cantidad
-Valor Total=Valor Unitario×Cantidad
-.	Modificar labels, vincular filtro reactivo por Folio a la tabla de materiales y actualizar parser de exportación Excel.
-Reportes	Subpestaña "INVENTARIO" en mayúsculas; orden de columnas en exportables: CANT | DESCRIPCIÓN | U.M.	Renombrar pestaña a "Inventario". Reordenar columnas en Actas 1 (Normal) y 2 (Extenso) a: CANT. | U.M. | DESCRIPCIÓN.	Invertir índices en el schema del generador de hojas Excel / CSV y renombrar tab.
+3. En la exportación XLSX, para el campo denominado "VALOR UNITARIO" mencionado en Design Observation 2, insertar el resultado numérico de Valor unitario × Cantidad = Valor total, respetando la etiqueta y el formato de la plantilla vigente.	Modificar etiquetas, vincular el selector FOLIO a consumos de la Unidad seleccionada y actualizar el mapeo de la plantilla Excel, sin alterar el reporte oficial.
+Reportes	Subpestaña "INVENTARIO" en mayúsculas; orden de columnas en exportables: CANT | DESCRIPCIÓN | U.M.	Renombrar pestaña a "Inventario". Reordenar exclusivamente en "1 ACTA DE REPORTE NORMAL" y "2 ACTA DE REPORTE EXTENSO" a: CANT. | U.M. | DESCRIPCIÓN.	Actualizar el mapeo de celdas del generador XLSX del backend, conservando las plantillas Excel ya modificadas; renombrar la subsección donde exista.
 Configuración y Catálogos	Los filtros/administración de categorías y unidades de medida están dispersos en Sección General.	Trasladar Gestión de Catálogo (Categorías y U.M.) de la Sección General a la Sección de Configuración.	Mover CRUD de categorías y U.M. a la ruta /configuracion/catalogo.
 Módulo de Métricas	No implementado como vista consolidada; dashboard general limitado a 5 KPIs.	Crear vista dedicada /metricas con:
-1. Estado de stock (Dona % Óptimo/Bajo/Crítico).
-2. Días de Cobertura con barras horizontales (
-Stock
-/
-Consumo Promedio
-Stock/Consumo Promedio
-).
+1. Estado de stock (dona % Óptimo/Bajo/Crítico) calculada únicamente con los materiales de Sección General e Inventario FO.
+2. Días de Cobertura con barras horizontales: Existencia actual / Consumo promedio diario. Ventana de 30 días en General/FO y métricas separadas por Unidad con ventana de 7 días.
 3. Valor del Inventario por Categoría (Dona monetaria).	Desarrollar nueva vista analítica con componentes de visualización de datos basados en SVG/Canvas.
-Inicio de Sesión y RBAC	Login simple sin selector de roles ni tenant.	Modal/pantalla institucional de autenticación con simulación rápida de perfiles (Admin, Supervisor, Técnico), indicador MFA, switch de tenant y persistencia de sesión.	Implementar componente modal y vista de autenticación completa según especificación de 7 módulos.
+Inicio de Sesión y RBAC	Login simple sin selector de roles ni tenant.	Modal/pantalla institucional de autenticación con simulación rápida de perfiles (Admin, Supervisor, Técnico), indicador MFA (simulado solo en demo), selector de tenant y persistencia de sesión.	Implementar pantalla de inicio de sesión según los 7 apartados; en producción validar credenciales, tenant, permisos, sesión y MFA real en el backend.
 3. Arquitectura de Información y Mapa de Navegación
-Estructura jerárquica limpia con rutas y permisos asignados:
-code
-Code
-DMS-TELECOM WMS PRO
+Estructura jerárquica de navegación (rutas propuestas, no rutas ya implementadas por el HTML demo). Los controles visibles no sustituyen permisos verificados por el backend:
+DMS-TELECOM WMS 
 ├── (Top-Bar Global)
 │   ├── [Select Box] Tenant / Organización (Matriz / Filial)
 │   ├── [Global Search Input] (Ctrl + K)
@@ -92,13 +55,13 @@ DMS-TELECOM WMS PRO
 │   └── [Select Box / Profile] Usuario Activo & Rol Asignado
 │
 ├── 📊 Métricas [/metricas] (NUEVA SECCIÓN)
-│   ├── Gráfico de Estado de Stock (Distribución Tricromática: Óptimo, Bajo, Crítico)
+│   ├── Gráfico de Estado de Stock (Óptimo/Bajo/Crítico; porcentajes SOLO de General y FO)
 │   ├── Días de Cobertura (Desglose General/FO a 30 días y Cuadrillas a 7 días)
 │   └── Valor del Inventario por Categoría (Gráfico Donut Capital Invertido MXN)
 │
-├── 📦 Inventario General [/inventario-general]
+├── 📦 Sección General / Inventario General [/inventario-general]
 │   ├── KPIs Consolidados (Total Materiales, Valor Total, Stock Total, Alertas)
-│   ├── Filtro de Fechas (Picker Calendario integrado)
+│   ├── Indicador visual de fecha/calendario (sin asumir función de filtrado)
 │   ├── Tabla Maestra de Existencias (Badge semafórico tricromático)
 │   └── Drawer Lateral de Detalle / Modificación Rápida
 │
@@ -118,9 +81,9 @@ DMS-TELECOM WMS PRO
 │   └── Carrito de Movimientos con Proyección Visual de Saldo
 │
 ├── 📑 Reportes [/reportes]
-│   ├── Entrega (Actas ordenadas: CANT. | U.M. | DESCRIPCIÓN)
-│   ├── Consumo (Actas por folio de cuadrilla y solicitante)
-│   └── Actividades (Bitácora vehicular y técnica)
+│   ├── Entrega (solo Actas 1 Normal y 2 Extenso: CANT. | U.M. | DESCRIPCIÓN; XLSX)
+│   ├── Consumo (Actas XLSX por folio de Unidad, generadas al cerrar consumo)
+│   └── Actividades (Bitácora vehicular y técnica vinculada a folios)
 │
 ├── 🛡️ Auditoría [/auditoria]
 │   └── Bitácora inmutable de eventos del sistema (Transacciones, ediciones, alertas)
@@ -132,34 +95,12 @@ DMS-TELECOM WMS PRO
     └── 🚪 Cerrar Sesión
 4. Lógica de Negocio y Reglas Operativas
 A. Algoritmo de Semaforización Tricromática de Stock
-Para cualquier ítem 
-i
-i
- en Inventario General, FO o Cuadrilla, siendo 
-S
-a
-c
-t
-S 
-act
-​
- 
- el stock actual y 
-S
-m
-i
-n
-S 
-min
-​
- 
- el stock mínimo configurado:
-\text{Nivel de Alerta} =
-\begin{cases}
-\mathbf{ROJO}\ (\text{Crítico}), & \text{si } S_{act} \le S_{min} \
-\mathbf{AMARILLO}\ (\text{Bajo}), & \text{si } S_{min} < S_{act} \le (S_{min} \times 1.25) \
-\mathbf{VERDE}\ (\text{Óptimo}), & \text{si } S_{act} > (S_{min} \times 1.25)
-\end{cases}
+Para cada material de General, FO o una Unidad, utilizar el stock actual (S_act) y el stock mínimo de ESE inventario (S_min):
+• ROJO / Crítico: S_act <= S_min.
+• AMARILLO / Bajo: S_min < S_act <= 1.25 × S_min.
+• VERDE / Óptimo: S_act > 1.25 × S_min.
+Las alertas del inventario de una Unidad no se calculan con el stock mínimo de General o FO.
+
 B. Ciclo de Vida del Motor de Notificaciones
 Trigger de Entrada:
 Alerta Roja generada en cualquier almacén.
@@ -168,186 +109,73 @@ Estructura del Mensaje:
 Stock Crítico: [Inventario Origen] Material: [Descripción corta] - Nivel crítico (X disp. / Min: Y).
 Transferencia: Traspaso realizado con éxito hacia la unidad: [Nombre Unidad].
 Condiciones de Auto-Limpieza (Purga):
-El usuario pulsa el icono de papelera (Eliminación manual).
-La existencia del material aumenta superando el umbral rojo (
-S
-a
-c
-t
->
-S
-m
-i
-n
-S 
-act
-​
- >S 
-min
-​
- 
-), disparando un evento de resolución automática.
-Transcurren 24 horas continuas desde la emisión sin interacción (TTL Expiration).
+• Una notificación leída puede eliminarse manualmente mediante el icono de papelera.
+• Una notificación de stock crítico desaparece automáticamente cuando el material deja de estar en rojo (S_act > S_min).
+• Si el aviso no se ha eliminado por otra acción, desaparece del centro de notificaciones 24 horas después de su emisión.
+• La eliminación del aviso no modifica stock, no borra movimientos y no elimina entradas de Auditoría; el estado actual de stock continúa visible aunque el aviso haya expirado.
+
 C. Flujo Operativo de Consumo Directo (Inventario por Unidad)
 Se suprime el borrador intermedio de "seguimiento":
 El técnico selecciona la cuadrilla.
 Ingresa a la subpestaña Consumo.
 Añade dinámicamente líneas seleccionando materiales disponibles y especificando las unidades consumidas en la jornada.
 Presiona "Cerrar Consumo":
-Descuenta en tiempo real del saldo de la unidad.
-Genera el FOLIO de Consumo (ej. #C-2026-041).
+Confirma atómicamente el descuento del saldo de la Unidad (sin permitir consumos mayores al stock disponible).
+Genera el FOLIO de Consumo (ej. #C-2026-041) y, después del cierre confirmado, genera el reporte de consumo en el formato ya establecido (.xlsx).
 Asocia los materiales consumidos a dicho FOLIO para que estén disponibles inmediatamente en la pestaña Actividades.
 D. Fórmulas Analíticas para la Sección de Métricas
-Días de Cobertura (
-D
-c
-o
-b
-D 
-cob
-​
- 
-):
-D
-c
-o
-b
-=
-Existencia Actual
-Consumo Promedio Diario
-D 
-cob
-​
- = 
-Consumo Promedio Diario
-Existencia Actual
-​
- 
-Inventario General y FO: 
-Consumo Promedio Diario
-=
-∑
-Salidas en los 
-u
-ˊ
-ltimos 30 d
-ı
-ˊ
-as
-30
-Consumo Promedio Diario= 
-30
-∑Salidas en los  
-u
-ˊ
- ltimos 30 d 
-ı
-ˊ
- as
-​
- 
-Inventario por Unidad: 
-Consumo Promedio Diario
-=
-∑
-Salidas en los 
-u
-ˊ
-ltimos 7 d
-ı
-ˊ
-as
-7
-Consumo Promedio Diario= 
-7
-∑Salidas en los  
-u
-ˊ
- ltimos 7 d 
-ı
-ˊ
- as
-​
- 
-Valor del Inventario por Categoría:
-Valor Categ
-=
-∑
-j
-∈
-Categ
-(
-S
-a
-c
-t
-,
-j
-×
-Valor Unitario
-j
-)
-Valor Categ= 
-j∈Categ
-∑
-​
- (S 
-act,j
-​
- ×Valor Unitario 
-j
-​
- )
+Estado de stock: para el gráfico de distribución se cuentan únicamente los materiales existentes en General y FO. Porcentaje de un estado = (número de materiales del estado / total de materiales de General y FO) × 100. No incluir Unidades en este gráfico.
 
-Se grafica en un Donut Chart con porcentajes de concentración de capital.
+Días de cobertura por material = Existencia actual / Consumo promedio diario.
+• General y FO: Consumo promedio diario = salidas históricas consideradas para consumo en los últimos 30 días / 30.
+• Cada Unidad por separado: Consumo promedio diario = salidas históricas consideradas para consumo de ESA Unidad en los últimos 7 días / 7.
+• Si no existen salidas en el período (consumo promedio diario = 0), mostrar "Sin consumo registrado" / "No calculable", nunca dividir entre cero ni inventar días.
+• No confundir movimientos de transferencia entre almacenes con el consumo final del material. El criterio exacto de salidas computables debe quedar declarado en la especificación de Métricas.
+
+Valor de inventario por categoría (MXN) = suma de (stock actual × valor unitario) de cada material incluido en la categoría, según el ámbito de inventarios explícitamente seleccionado.
+El gráfico de dona representa proporciones monetarias por categoría (no la cantidad de SKUs), sin duplicar existencias entre inventarios.
+
 5. Especificación Detallada de Componentes de Interfaz
 5.1. Top Navigation Bar (Cabecera Global)
 Izquierda (Selector Multi-tenant): Select Box estilizado con el logo de edificio/empresa:
 Valor visible: Nombre de la organización activa (Empresa Demo S.A.).
-Desplegable: Permite alternar entre tenants (Matriz, Filiales norte/sur) recargando el estado contextual.
-Centro (Global Command Search): Barra de búsqueda con hotkey shortcut Ctrl + K. Muestra resultados instantáneos categorizados por material, código SKU y unidad.
+Desplegable: permite elegir únicamente organizaciones autorizadas. El cambio real de tenant debe renovar el contexto autorizado y aislar consultas, datos y permisos; en el HTML solo se representa visualmente.
+Centro (Global Command Search): Barra de búsqueda con hotkey shortcut Ctrl + K. Permite buscar materiales, SKU o descripción conforme al alcance del rol; los resultados reales se conectarán al backend (el HTML presenta el control visual).
 Derecha (Controles de Sesión y Alertas):
-Campana de Notificaciones: Badge rojo absoluto con el conteo de avisos activos. Al hacer click abre un popover flotante con scroll, botones de borrado individual y selector de "Marcar todo como leído".
-Selector de Usuario y Rol: Dropdown que muestra iniciales en avatar circular, nombre del usuario logueado (Juan Pérez) y badge de rol activo (Administrador). Permite simulación rápida de perfiles de prueba en caliente.
+Campana de Notificaciones: Badge rojo absoluto con el conteo de avisos activos. Al hacer click abre un popover flotante con scroll, acciones de lectura y borrado individual; el contador refleja los avisos visibles en la organización/unidad autorizada.
+Selector de Usuario y Rol: Dropdown que muestra iniciales en avatar circular, nombre del usuario logueado (Juan Pérez) y badge de rol activo (Administrador). En la demo, seleccionar otro perfil conduce a iniciar sesión con esa cuenta; no concede privilegios mediante un cambio visual de rol.
 5.2. Módulo de Métricas (Dashboard Analítico)
 Fila Superior (KPIs Globales): Indicadores sintéticos de cobertura promedio y capital total inmovilizado.
 Columna Izquierda (Estado de Stock):
-Donut Chart dividido en tres segmentos: Verde (#10B981), Amarillo (#F59E0B) y Rojo (#EF4444).
+Donut Chart dividido en tres segmentos: Verde (#10B981), Amarillo (#F59E0B) y Rojo (#EF4444), calculado solo sobre inventario General y FO.
 Leyenda inferior con porcentaje y conteo de SKUs por estado.
 Columna Central (Días de Cobertura):
 Gráfico de barras horizontales con indicador de texto:
-code
-Code
 ONU Huawei        ████                    5 d   (Crítico)
 Conector SC/APC   █████████               12 d  (Bajo)
 NAP 1x8           ███████████████         20 d  (Aceptable)
 DROP              ██████████████████████  30+ d (Óptimo)
-Switch selector entre: "Almacén Central / FO (30 días)" y "Por Unidad Móvil (7 días)".
+Selector de ámbito: "General / FO (30 días)" y "Por Unidad (7 días)", con desglose individual por Unidad sin mezclar existencias.
 Columna Derecha (Valor por Categoría):
 Donut Chart monetario con tooltip en MXN y desglose por grupo (Fibra Óptica, Equipos de Cliente, Conectividad, Herrajes, Herramientas).
 5.3. Subsección Actividades (Inventario por Unidad)
-Barra de Selección de Folio: Ubicada sobre la tabla de materiales consumidos. Un Select Box rotulado "FOLIO" lista los consumos cerrados de la unidad (ej. Folio #88 - 22/10/2026). Al cambiar el valor, la tabla inferior refresca automáticamente los materiales correspondientes a ese evento de cierre.
+Barra de Selección de Folio: Ubicada en la parte superior derecha de la tabla de materiales consumidos. Un Select Box rotulado "FOLIO" lista los consumos cerrados de la unidad (ej. Folio #88 - 22/10/2026). Al cambiar el valor, la tabla inferior refresca automáticamente los materiales correspondientes a ese evento de cierre.
 Formulario Técnico:
 Campo SOLICITANTE(S): Input con placeholder "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre".
 Campos complementarios: Vehículo, Dirección(es), Actividades Realizadas (textarea) y Comentarios.
-Exportación Excel: En la plantilla generada, la columna de valor monetario total ejecuta la multiplicación directa de 
-Cantidad
-×
-Valor Unitario
-Cantidad×Valor Unitario
-.
-5.4. Modal de Autenticación y Control de Acceso (Login Multi-Tenant)
-Componente modal estructurado en 7 módulos según requerimiento:
-Encabezado Institucional: Identificador DMS-TELECOM, isotipo de antena y chip WMS PRO.
+Exportación XLSX: el campo denominado "VALOR UNITARIO" en el requerimiento debe recibir el resultado numérico Valor unitario × Cantidad = Valor total. Respetar la etiqueta de la plantilla existente; verificar la celda exacta antes de modificar el mapeo del backend.
+5.4. Pantalla de Autenticación y Control de Acceso (Login Multi-Tenant)
+Pantalla de acceso (no forzosamente modal) estructurada en 7 módulos según requerimiento:
+Encabezado Institucional: logo DMS-TELECOM, nombre "DMS-TELECOM WMS PRO", descripción de control de acceso y botón de cerrar/cancelar cuando aplique.
 Simulador de Perfiles Demo: Tres tarjetas seleccionables en grilla:
 Administrador: Juan Pérez (admin, Acceso Total Global).
 Supervisor Zonal: Roberto Martínez (supervisor, Zonas Norte y Centro).
 Técnico Cuadrilla: José García (tecnico, Asignado a móvil HONOR 2026).
-Resumen de Permisos Asignados: Banner visual dinámico con switch de estado de seguridad MFA HABILITADO.
-Captura de Credenciales: Inputs con icono de candado, correo empresarial y toggle de visibilidad de password (ojo).
+Resumen de Permisos Asignados: mostrar nombre, usuario, alcance, rol y privilegios; etiqueta "MFA HABILITADO" únicamente como simulación en el prototipo, nunca como evidencia de MFA real.
+Captura de Credenciales: usuario/correo corporativo, contraseña protegida con icono de candado y opción mostrar/ocultar contraseña.
 Selector de Organización: Menú desplegable para alternar tenant de entrada.
 Persistencia: Checkbox nativo "Mantener sesión iniciada".
-Acciones Principales: Botones "Cancelar" e "Ingresar al sistema" (con loader y validación de permisos).
+Acciones Principales: "Cancelar" e "Ingresar al sistema"; autenticar credenciales, verificar tenant, cargar permisos autorizados y dirigir al dashboard. El demo es ilustrativo; los controles reales se validan en el backend.
 6. Guía de Implementación Técnica en Código
 6.1. Definición de Tipos y Reglas de Negocio en TypeScript (types/inventory.ts)
 code
@@ -359,7 +187,7 @@ export interface Material {
   codigo: string;
   descripcion: string;
   categoria: string;
-  um: 'PZ' | 'LT' | 'M' | '5 KM';
+  um: string; // Catálogo de unidades de medida configurable, no conjunto cerrado
   stock: number;
   stockMin: number;
   valorUnitario: number;
@@ -373,6 +201,8 @@ export interface AppNotification {
   mensaje: string;
   timestamp: number; // Unix epoch
   leido: boolean;
+  almacenId?: string; // General, FO o identificador de Unidad correspondiente
+  materialCodigo?: string; // Para resolver alertas al cambiar el nivel de stock
 }
 
 // Función pura de semaforización tricromática
@@ -402,6 +232,7 @@ export function getStockStatus(stock: number, stockMin: number): {
   };
 }
 6.2. Componente de Navegación Superior con Notificaciones y Switchers (TopHeader.tsx)
+NOTA: el siguiente JSX es solo una referencia visual MOCK del HTML, no una implementación completa para producción. Sustituir las cuentas, organizaciones y avisos fijos por estado autorizado del backend. Los cambios de tenant/perfil requieren autorización; las alertas deben cerrarse por cambio real de stock, además de caducidad de 24 h. Conservar la Auditoría de eventos.
 code
 Tsx
 import React, { useState, useEffect } from 'react';
@@ -437,8 +268,13 @@ export const TopHeader: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const markNotificationRead = (id: string) => {
+    setNotifications(prev => prev.map(n => n.id === id ? {...n, leido: true} : n));
+  };
+
   const removeNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
+    // Solo se permite borrar manualmente un aviso previamente leído.
+    setNotifications(prev => prev.filter(n => n.id !== id || !n.leido));
   };
 
   return (
@@ -509,7 +345,11 @@ export const TopHeader: React.FC = () => {
                         </span>
                         <p className="text-slate-700 leading-tight">{n.mensaje}</p>
                       </div>
-                      <button 
+                      {!n.leido && (
+                        <button type="button" onClick={() => markNotificationRead(n.id)} className="text-xs text-blue-600" title="Marcar como leída">Leída</button>
+                      )}
+                      <button
+                        disabled={!n.leido}
                         onClick={() => removeNotification(n.id)}
                         className="text-slate-400 hover:text-rose-600 transition p-1"
                         title="Borrar notificación"
@@ -541,6 +381,7 @@ export const TopHeader: React.FC = () => {
   );
 };
 6.3. Componente de la Subsección de Actividades con Selector de Folio (ActividadesSubTab.tsx)
+NOTA: los folios siguientes son datos ficticios de maqueta. En producción, obtener exclusivamente folios de consumo cerrados correspondientes a la Unidad seleccionada y autorizada, y mostrar solo sus materiales; no utilizar este diccionario como origen de datos real.
 code
 Tsx
 import React, { useState } from 'react';
@@ -667,56 +508,52 @@ export const ActividadesSubTab: React.FC = () => {
     </div>
   );
 };
-6.4. Generación de Reportes con Estructura Correcta de Columnas (reportService.ts)
-code
-TypeScript
-/**
- * Servicio de exportación que garantiza el orden de columnas exigido:
- * [ CANT. | U.M. | DESCRIPCIÓN ] en Actas 1 (Normal) y 2 (Extenso).
- */
-export function generateActaEntregaCSV(items: Array<{
-  cantidad: number;
-  um: string;
-  descripcion: string;
-  categoria: string;
-  codigo: string;
-  usuario: string;
-}>): string {
-  const headers = ['CANT.', 'U.M.', 'DESCRIPCIÓN', 'CÓDIGO', 'CATEGORÍA', 'USUARIO'];
-  const rows = items.map(item => [
-    item.cantidad,
-    `"${item.um}"`,
-    `"${item.descripcion}"`,
-    `"${item.codigo}"`,
-    `"${item.categoria}"`,
-    `"${item.usuario}"`
-  ]);
+6.4. Ajuste del Backend del Generador XLSX (plantillas oficiales existentes)
+Design Observation 2.txt exige modificar la ubicación de los datos, NO cambiar el formato de salida a CSV ni rehacer las hojas que ya fueron editadas manualmente.
+Ámbito exclusivo: "1 ACTA DE REPORTE NORMAL" y "2 ACTA DE REPORTE EXTENSO".
+Orden de inserción en sus celdas de materiales: CANT. | U.M. | DESCRIPCIÓN.
+Respetar logos, encabezados, firmas, estilos, celdas combinadas, fórmulas y demás formatos de las plantillas XLSX originales. Reutilizar el servicio backend existente de exportación mediante openpyxl.
 
-  return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-}
-7. Plan de Ejecución y Hoja de Ruta de Migración
+Ejemplo ilustrativo de mapeo del backend (las coordenadas reales provienen de la plantilla vigente; NO son valores fijos inventados):
 code
-Code
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                        CRONOGRAMA DE IMPLEMENTACIÓN TÉCNICA                            │
-├─────────┬──────────────────────────────────┬───────────────────────────────────────────┤
-│ Fase    │ Alcance Operativo                │ Entregables Clave                         │
-├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
-│ Fase 1  │ Refactorización Visual y Core    │ • Actualización a Tokens de Color Opción C│
-│         │                                  │ • Helper getStockStatus() tricromático    │
-│         │                                  │ • Eliminación de botón "Generar reporte"  │
-├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
-│ Fase 2  │ Notificaciones y TopBar          │ • Selectores Tenant y Usuario en Header   │
-│         │                                  │ • Campana de notificaciones con TTL 24h   │
-│         │                                  │ • Modal de inicio de sesión de 7 módulos  │
-├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
-│ Fase 3  │ Reestructuración de Módulos      │ • Consumo directo sin seguimiento previo  │
-│         │                                  │ • Selector de FOLIO en Actividades        │
-│         │                                  │ • Traslado de Gestión de Catálogo a Conf. │
-│         │                                  │ • Columnas CSV: CANT. | U.M. | DESCRIPCIÓN│
-├─────────┼──────────────────────────────────┼───────────────────────────────────────────┤
-│ Fase 4  │ Módulo Analítico de Métricas     │ • Vista /metricas con Dona Tricromática   │
-│         │                                  │ • Indicador de Días de Cobertura (30d/7d) │
-│         │                                  │ • Donut Chart de Capital Invertido MXN    │
-└─────────┴──────────────────────────────────┴───────────────────────────────────────────┘
+Python
+from typing import TypedDict, Iterable
+from openpyxl.worksheet.worksheet import Worksheet
+
+class LineaActa(TypedDict):
+    cantidad: int | float
+    um: str
+    descripcion: str
+
+def escribir_lineas_acta(
+    ws: Worksheet,
+    lineas: Iterable[LineaActa],
+    fila_inicial: int,
+    col_cantidad: int,
+    col_um: int,
+    col_descripcion: int,
+) -> None:
+    for offset, linea in enumerate(lineas):
+        fila = fila_inicial + offset
+        ws.cell(row=fila, column=col_cantidad).value = linea["cantidad"]
+        ws.cell(row=fila, column=col_um).value = linea["um"]
+        ws.cell(row=fila, column=col_descripcion).value = linea["descripcion"]
+
+Este ejemplo solo representa la asignación de datos: integrar en el generador XLSX ya existente y sus transacciones, sin alterar las demás columnas ni crear un exportador paralelo.
+
+7. Plan de Ejecución y Hoja de Ruta de Migración
+Los bloques A–D son PAQUETES DE TRABAJO, no fases SDD paralelas. Cada cambio sigue las nueve fases canónicas SDD de P2 y requiere especificaciones OpenSpec/EARS, tareas, implementación, pruebas y validación antes del release. Orden de dependencia: backend primero, frontend después.
+
+┌──────────┬───────────────────────────────────┬────────────────────────────────────────────────────────────────────┐
+│ Bloque   │ Alcance                           │ Entregables                                                        │
+├──────────┼───────────────────────────────────┼────────────────────────────────────────────────────────────────────┤
+│ A        │ Especificación SDD y compatibilidad│ Delta OpenSpec/EARS; invariantes, campos XLSX y alcance de métricas│
+│ B        │ Backend y contratos               │ Stock tricromático; notificaciones; consumos; folios; RBAC/tenant; │
+│          │                                   │ mapeos XLSX oficiales; APIs de métricas y pruebas                  │
+│ C        │ Integración visual Opción C       │ Tokens UI; TopBar; login; nomenclatura; selector FOLIO; catálogo   │
+│          │                                   │ en Configuración, sin alterar módulos fuera del alcance           │
+│ D        │ Métricas, regresión y QA          │ Gráficas General/FO y Unidad; validación de permisos, estados,    │
+│          │                                   │ reportes, inventario y aceptación del estado actual                 │
+└──────────┴───────────────────────────────────┴────────────────────────────────────────────────────────────────────┘
+
 Esta arquitectura resuelve de manera integral las discrepancias funcionales, estandariza los flujos de consumo en campo y homologa visualmente la interfaz bajo los lineamientos corporativos de DMS-TELECOM.

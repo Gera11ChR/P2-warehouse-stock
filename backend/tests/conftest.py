@@ -28,6 +28,10 @@ TEST_DB_URL = os.environ.get(
     "postgresql+psycopg://p2admin@127.0.0.1:5432/p2_test",
 )
 
+os.environ["P2_ENV"] = "development"
+os.environ["ALLOWED_ORIGINS"] = (
+    "http://localhost:5173,http://127.0.0.1:5173"
+)
 os.environ["P2_DATABASE_URL"] = TEST_DB_URL
 
 ACTOR_QA = "qa"
@@ -230,3 +234,56 @@ def client_factory():
         )
 
     return make
+
+
+@pytest.fixture(scope="session")
+def entorno_aislado():
+    """Entorno T6 (REQ-ISO-001): clúster temporal con plantillas migradas
+    una vez y clones `dms_ctl_test`/`dms_t_a_test`/`dms_t_b_test`.
+    Nunca usa `p2` ni `p2_test`; se destruye al terminar la sesión."""
+    from tests.helpers.cluster_temporal import pg_tool
+    from tests.helpers.entorno_aislado import crear_entorno_aislado
+
+    if pg_tool("initdb") is None or pg_tool("pg_ctl") is None:
+        pytest.skip("binarios de PostgreSQL no disponibles")
+    with crear_entorno_aislado() as info:
+        yield info
+
+
+@pytest.fixture(scope="session")
+def _control_sm(entorno_aislado):
+    from app.control.engine import crear_sessionmaker
+
+    return crear_sessionmaker(entorno_aislado["control_url"])
+
+
+@pytest.fixture(scope="session")
+def _tenant_a_sm(entorno_aislado):
+    from app.control.engine import crear_sessionmaker
+
+    return crear_sessionmaker(entorno_aislado["tenant_a_url"])
+
+
+@pytest.fixture(scope="session")
+def _tenant_b_sm(entorno_aislado):
+    from app.control.engine import crear_sessionmaker
+
+    return crear_sessionmaker(entorno_aislado["tenant_b_url"])
+
+
+@pytest.fixture
+async def control_session(_control_sm):
+    async with _control_sm() as session:
+        yield session
+
+
+@pytest.fixture
+async def tenant_a_session(_tenant_a_sm):
+    async with _tenant_a_sm() as session:
+        yield session
+
+
+@pytest.fixture
+async def tenant_b_session(_tenant_b_sm):
+    async with _tenant_b_sm() as session:
+        yield session

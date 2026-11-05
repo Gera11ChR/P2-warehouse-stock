@@ -22,6 +22,11 @@ import pytest
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
+os.environ["P2_ENV"] = "development"
+os.environ["ALLOWED_ORIGINS"] = (
+    "http://localhost:5173,http://127.0.0.1:5173"
+)
+
 # Sin credenciales hardcodeadas (A-1, dictamen sec-ops): las URLs las
 # provee el entorno (runner) y su ausencia ABORTA la suite.
 try:

@@ -14,10 +14,18 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+_X_ARGS = context.get_x_argument(as_dictionary=True)
+
+
+def _target_url() -> str:
+    """URL de destino: `-x tenant_url=...` si se inyecta (runner de
+    migraciones multi-tenant), si no `DATABASE_URL`."""
+    return _X_ARGS.get("tenant_url") or DATABASE_URL
+
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=DATABASE_URL,
+        url=_target_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -29,7 +37,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section) or {}
-    section["sqlalchemy.url"] = DATABASE_URL
+    section["sqlalchemy.url"] = _target_url()
     connectable = engine_from_config(
         section,
         prefix="sqlalchemy.",
