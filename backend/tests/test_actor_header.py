@@ -36,12 +36,14 @@ async def _get(actor: str | bytes | None) -> Any:
 
 
 class _SessionLocalEspia:
-    """Sustituto de `SessionLocal`: cuenta los intentos de abrir sesión."""
+    """Sustituto de la fábrica: cuenta los intentos de abrir sesión."""
 
     def __init__(self) -> None:
         self.checkouts = 0
+        self.factory_calls = 0
 
     def __call__(self) -> Any:
+        self.factory_calls += 1
         self.checkouts += 1
         raise AssertionError("El rechazo de X-Actor no debe abrir sesión")
 
@@ -49,7 +51,7 @@ class _SessionLocalEspia:
 @pytest.fixture
 def espia(monkeypatch: pytest.MonkeyPatch) -> _SessionLocalEspia:
     espia = _SessionLocalEspia()
-    monkeypatch.setattr(security, "SessionLocal", espia)
+    monkeypatch.setattr(security, "get_session_factory", espia)
     return espia
 
 
@@ -85,14 +87,15 @@ async def test_RF_3_control_positivo_actor_valido_si_abre_sesion(
 ) -> None:
     """Control del espía: con un actor VÁLIDO la dependencia sí abre sesión
     (1 checkout); así el test de rechazo no es vacuo ante cambios futuros."""
+    from app.db import SessionLocal
+
     cuenta = {"n": 0}
-    original = security.SessionLocal
 
     def contador() -> Any:
         cuenta["n"] += 1
-        return original()
+        return SessionLocal
 
-    monkeypatch.setattr(security, "SessionLocal", contador)
+    monkeypatch.setattr(security, "get_session_factory", contador)
     resp = await _get("qa")
     assert resp.status_code == 200, resp.text
     assert cuenta["n"] == 1

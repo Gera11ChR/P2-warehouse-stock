@@ -1551,8 +1551,8 @@ async def test_req_ref_010_x_actor_ausente_o_invalido_422_sin_consultar_bd(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """REQ-REF-010 (precedencia 1): `X-Actor` ausente o inválido responde
-    422 SIN consultar datos de negocio (el espía de `SessionLocal` de
-    seguridad no registra ni un checkout)."""
+    422 SIN consultar datos de negocio (el espía de la fábrica de sesiones
+    de seguridad no registra ni un checkout)."""
     from app import security
     from app.main import app
 
@@ -1565,7 +1565,7 @@ async def test_req_ref_010_x_actor_ausente_o_invalido_422_sin_consultar_bd(
             raise AssertionError("X-Actor inválido no debe abrir sesión")
 
     spy = _Spy()
-    monkeypatch.setattr(security, "SessionLocal", spy)
+    monkeypatch.setattr(security, "get_session_factory", spy)
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"

@@ -1,12 +1,12 @@
 import math
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError
 
 from app.api.v1 import (
     actividades,
@@ -24,20 +24,31 @@ from app.api.v1 import (
     reportes_unidad,
     seguimientos,
 )
-from app.config import settings
+from app.auth.errors import AuthenticationError
+from app.auth.router import router as auth_router
+from app.config import ENV, settings
 from app.errors import (
     AuthorizationError,
     BusinessRuleError,
     MovimientoNotFoundError,
     MovimientoStateError,
 )
+from app.security import authorize
 from app.telemetry import emit_log, new_trace_id, trace_id_var
+from app.tenancy.errors import TenantRoutingError
 
-app = FastAPI(title="DMS - TELECOM Inventory API", version="1.0.0")
+app = FastAPI(
+    title="DMS - TELECOM Inventory API",
+    version="1.0.0",
+    docs_url="/docs" if ENV == "development" else None,
+    redoc_url="/redoc" if ENV == "development" else None,
+    openapi_url="/openapi.json" if ENV == "development" else None,
+)
 
 # Orígenes explícitos desde ALLOWED_ORIGINS (default-deny, sin ["*"] cuando
-# allow_credentials=True; la autenticación viaja en X-Actor). Descarga de
-# actas XLSX: expone Content-Disposition para leerlo en origen cruzado.
+# allow_credentials=True; la autenticación viaja en cookie HttpOnly y el
+# token CSRF en X-CSRF-Token). Descarga de actas XLSX: expone
+# Content-Disposition para leerlo en origen cruzado.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -47,7 +58,7 @@ app.add_middleware(
         "Accept",
         "Authorization",
         "Content-Type",
-        "X-Actor",
+        "X-CSRF-Token",
         "X-Trace-Id",
         "X-Requested-With",
     ],
@@ -55,20 +66,34 @@ app.add_middleware(
     max_age=600,
 )
 
-app.include_router(catalog.router, prefix="/api/v1")
-app.include_router(inventario.router, prefix="/api/v1")
-app.include_router(movimientos.router, prefix="/api/v1")
-app.include_router(cancelaciones.router, prefix="/api/v1")
-app.include_router(ajustes.router, prefix="/api/v1")
-app.include_router(equipos.router, prefix="/api/v1")
-app.include_router(fibra.router, prefix="/api/v1")
-app.include_router(auditoria.router, prefix="/api/v1")
-app.include_router(seguimientos.router, prefix="/api/v1")
-app.include_router(actividades.router, prefix="/api/v1")
-app.include_router(referencia.router, prefix="/api/v1")
-app.include_router(reportes.router, prefix="/api/v1")
-app.include_router(reportes_actividades.router, prefix="/api/v1")
-app.include_router(reportes_unidad.router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+
+for router in (
+    catalog.router,
+    inventario.router,
+    movimientos.router,
+    cancelaciones.router,
+    ajustes.router,
+    equipos.router,
+    fibra.router,
+    auditoria.router,
+    seguimientos.router,
+    actividades.router,
+    referencia.router,
+    reportes.router,
+    reportes_actividades.router,
+    reportes_unidad.router,
+):
+    app.include_router(
+        router,
+        prefix="/api/v1",
+        dependencies=[Depends(authorize)],
+    )
+
+
+@app.get("/api/v1/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.middleware("http")
@@ -87,6 +112,55 @@ async def trace_middleware(request: Request, call_next):
         status=response.status_code,
     )
     return response
+
+
+@app.exception_handler(AuthenticationError)
+async def authentication_handler(
+    request: Request, exc: AuthenticationError
+) -> JSONResponse:
+    emit_log(
+        "authentication_denied",
+        code=exc.code,
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_http_detail(),
+    )
+
+
+@app.exception_handler(TenantRoutingError)
+async def tenant_routing_handler(
+    request: Request, exc: TenantRoutingError
+) -> JSONResponse:
+    emit_log(
+        "tenant_routing_denied",
+        code=exc.code,
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_http_detail(),
+    )
+
+
+@app.exception_handler(OperationalError)
+async def operational_error_handler(
+    request: Request, exc: OperationalError
+) -> JSONResponse:
+    emit_log(
+        "service_unavailable",
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=503,
+        content={
+            "error": {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "Servicio no disponible",
+            }
+        },
+    )
 
 
 @app.exception_handler(AuthorizationError)

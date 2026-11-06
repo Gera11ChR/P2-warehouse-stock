@@ -66,6 +66,32 @@ class Settings(BaseSettings):
     tenant_secrets_file: Path | None = Field(
         default=None, validation_alias="P2_TENANT_SECRETS_FILE"
     )
+    tenant_pool_size: int = Field(
+        default=5, ge=1, validation_alias="P2_TENANT_POOL_SIZE"
+    )
+    tenant_max_overflow: int = Field(
+        default=5, ge=0, validation_alias="P2_TENANT_MAX_OVERFLOW"
+    )
+    tenant_pool_recycle_seconds: int = Field(
+        default=1800,
+        ge=1,
+        validation_alias="P2_TENANT_POOL_RECYCLE_SECONDS",
+    )
+    tenant_pool_timeout_seconds: int = Field(
+        default=30,
+        ge=1,
+        validation_alias="P2_TENANT_POOL_TIMEOUT_SECONDS",
+    )
+    tenant_engine_cache_size: int = Field(
+        default=20,
+        ge=1,
+        validation_alias="P2_TENANT_ENGINE_CACHE_SIZE",
+    )
+    tenant_global_connection_limit: int = Field(
+        default=200,
+        ge=1,
+        validation_alias="P2_TENANT_GLOBAL_CONNECTION_LIMIT",
+    )
     transfer_approval_threshold: int = Field(
         default=100, validation_alias="P2_TRANSFER_APPROVAL_THRESHOLD"
     )
@@ -236,6 +262,16 @@ def validate_settings(config: Settings) -> None:
             "fuera del loopback de development"
         )
 
+    tenant_limit = config.tenant_pool_size + config.tenant_max_overflow
+    tenant_ceiling = config.tenant_engine_cache_size * tenant_limit
+    if not tenant_limit <= config.tenant_global_connection_limit <= (
+        tenant_ceiling
+    ):
+        raise ConfigError(
+            "P2_TENANT_GLOBAL_CONNECTION_LIMIT debe estar entre "
+            f"{tenant_limit} y {tenant_ceiling}"
+        )
+
 
 settings = Settings()
 validate_settings(settings)
@@ -244,6 +280,12 @@ ENV = settings.env
 DATABASE_URL = settings.database_url
 CONTROL_DATABASE_URL = settings.control_database_url
 TENANT_SECRETS_FILE = settings.tenant_secrets_file
+TENANT_POOL_SIZE = settings.tenant_pool_size
+TENANT_MAX_OVERFLOW = settings.tenant_max_overflow
+TENANT_POOL_RECYCLE_SECONDS = settings.tenant_pool_recycle_seconds
+TENANT_POOL_TIMEOUT_SECONDS = settings.tenant_pool_timeout_seconds
+TENANT_ENGINE_CACHE_SIZE = settings.tenant_engine_cache_size
+TENANT_GLOBAL_CONNECTION_LIMIT = settings.tenant_global_connection_limit
 TRANSFER_APPROVAL_THRESHOLD = settings.transfer_approval_threshold
 MFA_ENCRYPTION_KEYS = [
     key.get_secret_value() for key in settings.mfa_encryption_keys

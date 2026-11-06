@@ -315,6 +315,30 @@ def _matched_step(secret: str, code: str, current: datetime) -> int | None:
     return None
 
 
+def new_totp_secret() -> str:
+    """Genera un secreto TOTP local (sin red ni proveedor externo)."""
+    return pyotp.random_base32()
+
+
+def encrypt_totp_secret(secret: str) -> str:
+    """Cifra un secreto TOTP con la lista MultiFernet configurada."""
+    return _encrypt_secret(secret)
+
+
+def verify_totp_code(
+    secret: str,
+    code: str,
+    *,
+    now: datetime | None = None,
+) -> int | None:
+    """Verifica un código de enrollment con 30 s y tolerancia ±1.
+
+    Devuelve el paso aceptado (para persistirlo y rechazar replay) o
+    ``None``. No toca la base de datos ni registra el código.
+    """
+    return _matched_step(secret, code, now or _utcnow())
+
+
 async def verify_totp(
     session: AsyncSession,
     session_token: str,
