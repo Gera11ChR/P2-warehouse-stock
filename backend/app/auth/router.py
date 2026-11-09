@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.authentication import authenticate_login
 from app.auth.csrf import rotate_csrf_token
-from app.auth.errors import AuthenticationError
+from app.auth.errors import AuthenticationError, MfaError
 from app.auth.principal import (
     Principal,
     get_principal,
@@ -112,6 +112,7 @@ async def login(
             control,
             account.id,
             persistent=payload.persistent,
+            previous_token=request.cookies.get(SESSION_COOKIE_NAME),
         )
         await control.commit()
     except (AuthorizationError, TenantRoutingError):
@@ -192,11 +193,17 @@ async def totp_verify(
     principal: PrincipalDep,
     control: ControlDep,
 ) -> TotpVerifyResponse:
-    elevation = await verify_totp(
-        control,
-        principal.session_token,
-        payload.code,
-    )
+    try:
+        elevation = await verify_totp(
+            control,
+            principal.session_token,
+            payload.code,
+        )
+    except MfaError:
+        # El contador, la retirada de elevación y la auditoría forman parte
+        # del rechazo y deben sobrevivir a la respuesta HTTP de error.
+        await control.commit()
+        raise
     await control.commit()
     return TotpVerifyResponse(
         elevated_until=elevation.elevated_until,

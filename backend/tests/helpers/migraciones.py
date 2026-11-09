@@ -1,11 +1,10 @@
-"""Infraestructura para pruebas de migración Alembic IN-PLACE sobre `p2_test`.
+"""Alembic regression tests on the disposable legacy-named tenant clone.
 
-Contexto: el rol `p2admin` de QA no posee CREATEDB en el clúster del
-proyecto, por lo que las pruebas de migración NO pueden crear bases
-temporales (el patrón anterior de BD aparte fallaba con
-"InsufficientPrivilege: permission denied to create database"). Esta
-infraestructura opera sobre la BD compartida `p2_test` (la única que el
-conftest crea/migra) con la siguiente disciplina:
+T20's parent conftest sets ADMIN_DB_URL to a fresh private T6 cluster before
+collection. The name `p2_test` is retained for name-sensitive migration
+guards; it never refers to the existing application database. Owner-only
+migration/arrangement connections are separate from HTTP runtime roles.
+Discipline:
 
   1. `migrar_hasta(revision)` ejecuta `alembic downgrade/upgrade` contra
      `p2_test` vía subprocess (patrón de `tests/conftest.py`).
@@ -34,8 +33,7 @@ from tests.conftest import ADMIN_DB_URL
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
-# URL de p2_test derivada de P2_ADMIN_DATABASE_URL (nunca hardcodeada):
-# misma BD que crea/migra `_ensure_test_database` de conftest.
+# Both URLs derive from the owned private-cluster URL installed by T20.
 PSY_TEST_URL = make_url(ADMIN_DB_URL).set(
     database="p2_test"
 ).render_as_string(hide_password=False)

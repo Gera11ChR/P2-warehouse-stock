@@ -16,7 +16,8 @@ from tests.helpers.fabrica import (
 
 
 @pytest.mark.critical
-async def test_carga_inicial_unica(client: AsyncClient, session) -> None:
+async def test_carga_inicial_unica(client_admin: AsyncClient, session) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Carga 1")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=100
@@ -35,7 +36,8 @@ async def test_carga_inicial_unica(client: AsyncClient, session) -> None:
 
 
 @pytest.mark.critical
-async def test_carga_inicial_duplicada_400(client: AsyncClient) -> None:
+async def test_carga_inicial_duplicada_400(client_admin: AsyncClient) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Carga 2")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=100
@@ -57,9 +59,10 @@ async def test_carga_inicial_duplicada_400(client: AsyncClient) -> None:
 
 
 async def test_carga_inicial_almacen_inexistente_404(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """AJU-04: pre-validación de sección evita FK 23503 y clasifica 404."""
+    client = client_admin
     material = await crear_material(client, descripcion="Carga 3")
     resp = await client.post(
         "/api/v1/ajustes/carga-inicial",
@@ -70,8 +73,9 @@ async def test_carga_inicial_almacen_inexistente_404(
 
 
 async def test_carga_inicial_material_inexistente_404(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     resp = await client.post(
         "/api/v1/ajustes/carga-inicial",
         json={"almacen_id": 1, "material_id": 9999, "cantidad": 10},
@@ -81,8 +85,9 @@ async def test_carga_inicial_material_inexistente_404(
 
 @pytest.mark.critical
 async def test_ajuste_con_diferencial_auditado(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Ajuste 1")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=100
@@ -113,7 +118,8 @@ async def test_ajuste_con_diferencial_auditado(
 
 
 @pytest.mark.critical
-async def test_ajuste_sin_registro_previo_404(client: AsyncClient) -> None:
+async def test_ajuste_sin_registro_previo_404(client_admin: AsyncClient) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Ajuste 2")
     resp = await client.post(
         "/api/v1/ajustes/stock-almacen",
@@ -130,10 +136,11 @@ async def test_ajuste_sin_registro_previo_404(client: AsyncClient) -> None:
     ]
 
 
-async def test_ajuste_motivo_vacio_200(client: AsyncClient) -> None:
+async def test_ajuste_motivo_vacio_200(client_admin: AsyncClient) -> None:
     """REQ-ERG-005: ajuste administrativo con motivo vacío, omitido o null
     se acepta (200): el ledger inmutable sigue auditando el evento
     AJUSTE_INVENTARIO con el motivo tal como llega."""
+    client = client_admin
     material = await crear_material(client, descripcion="Ajuste 3")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=10
@@ -164,8 +171,9 @@ async def test_ajuste_motivo_vacio_200(client: AsyncClient) -> None:
 
 
 async def test_ajuste_no_muta_inventario_equipos(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
+    client = client_admin
     from sqlalchemy import text
 
     material = await crear_material(client, descripcion="Ajuste 4")

@@ -45,7 +45,13 @@ from app.auth.totp import (
 from app.config import CONTROL_DATABASE_URL
 from app.control.audit import SecurityEventKind, write_security_event_sync
 from app.provisioning.migrate import run_migrations
-from app.provisioning.service import DEFAULT_CONTROL_RUNTIME_ROLE
+from app.provisioning.runner import RunnerReport, run_pending_requests
+from app.provisioning.service import (
+    DEFAULT_CONTROL_RUNTIME_ROLE,
+    TenantProvisioningRequest,
+    TenantProvisioningResult,
+    provision_tenant,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 EXPECTED_CONTROL_REVISION = "0001"
@@ -957,6 +963,48 @@ def recover_admin(
     )
 
 
+def provision_tenant_cli(
+    *,
+    admin_url: str,
+    slug: str,
+    display_name: str,
+    first_oa_login: str,
+    first_oa_name: str,
+    control_url: str | None = None,
+    control_runtime_role: str = DEFAULT_CONTROL_RUNTIME_ROLE,
+    os_user: str | None = None,
+) -> TenantProvisioningResult:
+    """Ejecuta el servicio compartido desde el CLI local."""
+    return provision_tenant(
+        TenantProvisioningRequest(
+            slug=slug,
+            display_name=display_name,
+            first_oa_login=first_oa_login,
+            first_oa_name=first_oa_name,
+            requested_by=_operator(os_user),
+        ),
+        admin_url=admin_url,
+        control_url=control_url,
+        control_runtime_role=control_runtime_role,
+    )
+
+
+def run_requests_cli(
+    *,
+    admin_url: str,
+    control_url: str | None = None,
+    limit: int = 10,
+    os_user: str | None = None,
+) -> RunnerReport:
+    """Ejecuta las solicitudes PENDING insertadas por el panel."""
+    return run_pending_requests(
+        admin_url=admin_url,
+        control_url=control_url,
+        operator=_operator(os_user),
+        limit=limit,
+    )
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m app.provisioning",
@@ -999,6 +1047,39 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     recovery_parser.add_argument("--login", required=True)
     recovery_parser.add_argument("--control-url")
+
+    provision_parser = subparsers.add_parser(
+        "provision-tenant",
+        help="aprovisiona un tenant con el servicio compartido",
+    )
+    provision_parser.add_argument(
+        "--admin-url",
+        default=os.environ.get("P2_ADMIN_DATABASE_URL"),
+        help="URL privilegiada a una base de mantenimiento",
+    )
+    provision_parser.add_argument("--control-url")
+    provision_parser.add_argument("--slug", required=True)
+    provision_parser.add_argument("--display-name", required=True)
+    provision_parser.add_argument("--first-oa-login", required=True)
+    provision_parser.add_argument("--first-oa-name", required=True)
+    provision_parser.add_argument(
+        "--control-runtime-role",
+        default=DEFAULT_CONTROL_RUNTIME_ROLE,
+    )
+
+    runner_parser = subparsers.add_parser(
+        "run-requests",
+        help="ejecuta solicitudes PENDING insertadas por el panel",
+    )
+    runner_parser.add_argument(
+        "--admin-url",
+        default=os.environ.get("P2_ADMIN_DATABASE_URL"),
+        help="URL privilegiada a una base de mantenimiento",
+    )
+    runner_parser.add_argument("--control-url")
+    runner_parser.add_argument(
+        "--limit", type=int, default=10, help="máximo de solicitudes"
+    )
 
     migrate_parser = subparsers.add_parser(
         "migrate",
@@ -1078,6 +1159,44 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Cuenta {recovery_result.login} recuperada; sesiones "
                 f"revocadas: {recovery_result.revoked_sessions}"
             )
+        elif args.command == "provision-tenant":
+            if not args.admin_url:
+                raise CliError(
+                    "--admin-url es obligatoria (o P2_ADMIN_DATABASE_URL)"
+                )
+            provisioned = provision_tenant_cli(
+                admin_url=args.admin_url,
+                slug=args.slug,
+                display_name=args.display_name,
+                first_oa_login=args.first_oa_login,
+                first_oa_name=args.first_oa_name,
+                control_url=args.control_url,
+                control_runtime_role=args.control_runtime_role,
+            )
+            io.write(
+                f"Tenant {provisioned.slug}: {provisioned.state} "
+                f"({provisioned.database}, revisión {provisioned.revision})"
+            )
+        elif args.command == "run-requests":
+            if not args.admin_url:
+                raise CliError(
+                    "--admin-url es obligatoria (o P2_ADMIN_DATABASE_URL)"
+                )
+            runner_report = run_requests_cli(
+                admin_url=args.admin_url,
+                control_url=args.control_url,
+                limit=args.limit,
+            )
+            for outcome in runner_report.outcomes:
+                detail = (
+                    f" ({outcome.error})" if outcome.error is not None else ""
+                )
+                io.write(
+                    f"{outcome.request_id} {outcome.slug}: "
+                    f"{outcome.status}{detail}"
+                )
+            if runner_report.has_failures:
+                return 1
         elif args.command == "migrate":
             if not args.admin_url:
                 raise CliError(

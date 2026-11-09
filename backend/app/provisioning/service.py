@@ -219,6 +219,14 @@ def _validate_request(request: TenantProvisioningRequest) -> None:
         )
 
 
+def validate_provisioning_request(
+    request: TenantProvisioningRequest,
+) -> None:
+    """Valida la solicitud con las mismas reglas para CLI, panel y runner."""
+    _identifiers(request.slug)
+    _validate_request(request)
+
+
 def _audit(
     control: psycopg.Connection[Any],
     *,
@@ -842,8 +850,8 @@ def provision_tenant(
     crear bases/roles (procedimiento controlado por el operador). El
     llamador no debe exponerla a rutas que atienden peticiones.
     """
+    validate_provisioning_request(request)
     ids = _identifiers(request.slug)
-    _validate_request(request)
     correlation = correlation_id or uuid4().hex
     control_target = control_url or CONTROL_DATABASE_URL
     control_native = _native_url(control_target)

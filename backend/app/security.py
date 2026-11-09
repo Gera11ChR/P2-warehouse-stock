@@ -1,10 +1,11 @@
-"""Principal autenticado, autorización por ruta y scopes existentes (T16).
+"""Principal autenticado, autorización por ruta y scope por Unidad (T17).
 
 La identidad proviene exclusivamente de `get_principal` (cookie de sesión
 validada contra la base de control). `authorize` consulta
 `ROUTE_PERMISSIONS` con default deny y aplica la elevación TOTP cuando la
-ruta está marcada. Los helpers de scope existentes se conservan hasta que
-T17 los sustituya por asignaciones de Unidad.
+ruta está marcada. El scope operativo de SZ/TC se resuelve exclusivamente
+por las asignaciones Unidad→cuenta (`equipos_integrantes.account_id`); el
+concepto legado de scope por sección ya no participa en la autorización.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, Request
 from sqlalchemy import select
@@ -20,6 +22,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.errors import MfaRequiredError
 from app.auth.permissions import (
     ROLE_OA,
+    ROLE_PA,
+    ROUTES_REQUIRE_ALL_PERMISSIONS,
+    VALID_ROLES,
     is_public_route,
     route_permissions,
     route_requires_mfa,
@@ -30,11 +35,19 @@ from app.models import EquipoIntegrante
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
+# T20/E01: preserve the established machine-readable denial contract on
+# these verified existing routes for operational identities only. PA has
+# no legacy operational counterpart. Other S01/unknown-route errors keep
+# their distinct codes; authentication, grants, MFA and scope are unchanged.
+_LEGACY_PERMISSION_ERROR_ROUTES = frozenset({
+    ("POST", "/api/v1/catalogo"),
+    ("GET", "/api/v1/inventario/resumen-general"),
+})
+
 
 @dataclass(frozen=True)
 class ActorContext:
     actor_id: str
-    scoped_almacen_ids: frozenset[int] = field(default_factory=frozenset)
     es_admin: bool = False
     account_id: str | None = None
     role: str | None = None
@@ -46,7 +59,6 @@ async def get_current_actor(principal: PrincipalDep) -> ActorContext:
     """Adapta el principal autenticado al contexto que usan los handlers."""
     return ActorContext(
         actor_id=principal.login,
-        scoped_almacen_ids=frozenset(),
         es_admin=principal.role == ROLE_OA,
         account_id=principal.account_id,
         role=principal.role,
@@ -75,10 +87,17 @@ async def authorize(
             code="ROUTE_NOT_ALLOWED",
             actor=principal.login,
         )
-    if not (principal.permissions & required):
+    if (
+        not (principal.permissions & required)
+        or ((method, path) in ROUTES_REQUIRE_ALL_PERMISSIONS
+            and not required <= principal.permissions)
+    ):
         raise AuthorizationError(
             "Permiso insuficiente",
-            code="PERMISSION_DENIED",
+            code=("AUTHORIZATION_FAILED"
+                  if (principal.role != ROLE_PA
+                      and (method, path) in _LEGACY_PERMISSION_ERROR_ROUTES)
+                  else "PERMISSION_DENIED"),
             actor=principal.login,
         )
     if route_requires_mfa(method, path):
@@ -90,26 +109,21 @@ async def authorize(
             raise MfaRequiredError()
 
 
-def assert_scope(actor_ctx: ActorContext, required: set[int]) -> None:
-    """Default-deny legacy por sección; T17 lo sustituye por Unidad."""
-    if actor_ctx.es_admin:
-        return
-    missing = required - set(actor_ctx.scoped_almacen_ids)
-    if missing:
-        raise AuthorizationError(
-            "Actor sin alcance sobre las secciones requeridas",
-            actor=actor_ctx.actor_id,
-            required_scope=[str(m) for m in sorted(missing)],
-        )
+def _account_uuid(actor_ctx: ActorContext) -> UUID | None:
+    """Convierte la cuenta del principal; una identidad inválida no autoriza."""
+    if not actor_ctx.account_id:
+        return None
+    try:
+        return UUID(str(actor_ctx.account_id))
+    except (AttributeError, TypeError, ValueError):
+        return None
 
 
 def assert_authenticated(actor_ctx: ActorContext) -> None:
-    """Identidad operativa con al menos un scope legacy (T17 lo reemplaza)."""
-    if actor_ctx.es_admin:
-        return
-    if not actor_ctx.scoped_almacen_ids:
+    """La sesión debe representar un rol válido; el permiso lo fija la ruta."""
+    if actor_ctx.role not in VALID_ROLES:
         raise AuthorizationError(
-            "Actor sin alcance de sección asignado",
+            "Identidad no válida",
             actor=actor_ctx.actor_id,
         )
 
@@ -127,15 +141,21 @@ async def assert_equipo_access(
     session: AsyncSession,
     equipo_id: int,
 ) -> None:
-    """Aislamiento legacy por integrante; T17 lo migra a account_id."""
+    """Unidad asignada a la cuenta; OA conserva el pase transversal."""
     if actor_ctx.es_admin:
         return
+    account_id = _account_uuid(actor_ctx)
+    if account_id is None:
+        raise AuthorizationError(
+            "El actor no tiene acceso a esta unidad",
+            actor=actor_ctx.actor_id,
+        )
     es_integrante = (
         await session.execute(
             select(EquipoIntegrante.id)
             .where(
                 EquipoIntegrante.equipo_id == equipo_id,
-                EquipoIntegrante.usuario == actor_ctx.actor_id,
+                EquipoIntegrante.account_id == account_id,
             )
             .limit(1)
         )
@@ -150,13 +170,16 @@ async def assert_equipo_access(
 async def equipos_visibles(
     actor_ctx: ActorContext, session: AsyncSession
 ) -> set[int] | None:
-    """Equipos visibles legacy; None = todos (OA)."""
+    """Unidades asignadas a la cuenta; None = todas para OA."""
     if actor_ctx.es_admin:
         return None
+    account_id = _account_uuid(actor_ctx)
+    if account_id is None:
+        return set()
     rows = (
         await session.execute(
             select(EquipoIntegrante.equipo_id).where(
-                EquipoIntegrante.usuario == actor_ctx.actor_id
+                EquipoIntegrante.account_id == account_id
             )
         )
     ).scalars()

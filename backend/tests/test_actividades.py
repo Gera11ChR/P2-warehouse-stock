@@ -17,6 +17,8 @@ import pytest
 from httpx import AsyncClient, Response
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 
 from tests.helpers.fabrica import (
     borrador_teams,
@@ -42,17 +44,19 @@ async def _material_con_stock_en_equipo(
 ) -> tuple[dict, dict]:
     """Material en catálogo + unidad con stock real vía TEAMS (patrón de
     test_seguimientos)."""
-    material = await crear_material(client, descripcion="Material Act")
-    equipo = await crear_equipo(client, nombre="Unidad Act")
-    await carga_inicial(client, material_id=material["id_lista"], cantidad=100)
-    b = await borrador_teams(
-        client,
-        almacen_id=1,
-        equipo_id=equipo["equipo_id"],
-        material_id=material["id_lista"],
-        cantidad=50,
-    )
-    await procesar(client, b["id"])
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(admin, descripcion="Material Act")
+        equipo = await crear_equipo(admin, nombre="Unidad Act")
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=100)
+        b = await borrador_teams(
+            admin, almacen_id=1, equipo_id=equipo["equipo_id"],
+            material_id=material["id_lista"], cantidad=50,
+        )
+        await procesar(admin, b["id"])
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+    client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR, Permission.ACTIVIDADES_CREAR)
     return material, equipo
 
 
@@ -139,7 +143,7 @@ async def test_req_act_002_pendiente_hereda_materiales_consumidos(
 
 
 async def test_req_act_003_sin_pendiente_null_y_estados_404_409(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-ACT-003: sin seguimiento pendiente el GET devuelve null y el POST
     es 409 (abierto/duplicado) o 404 (ajeno/inexistente)."""
@@ -166,15 +170,16 @@ async def test_req_act_003_sin_pendiente_null_y_estados_404_409(
     assert resp.json()["error"]["code"] == "SEGUIMIENTO_NO_CERRADO"
 
     # Seguimiento inexistente o de otra Unidad: 404.
-    otra = await crear_equipo(client, nombre="Otra Unidad")
+    otra = await crear_equipo(client_admin, nombre="Otra Unidad")
     b = await borrador_teams(
-        client,
+        client_admin,
         almacen_id=1,
         equipo_id=otra["equipo_id"],
         material_id=material["id_lista"],
         cantidad=10,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
+    auth_context.assign_unit("qa", otra["equipo_id"])
     resp = await _post_actividad(client, equipo["equipo_id"], 999999)
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "SEGUIMIENTO_NO_ENCONTRADO"
@@ -307,20 +312,21 @@ async def test_req_act_007_comentarios_opcional_y_con_salto_de_linea(
 
 @pytest.mark.critical
 async def test_req_act_008_folio_global_correlativo_y_no_aceptado(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-ACT-008: folio R0001, R0002... global (dos Unidades), y el
     cliente no puede enviarlo (422 por campo extra)."""
     material, equipo = await _material_con_stock_en_equipo(client)
-    otra = await crear_equipo(client, nombre="Unidad Folio")
+    otra = await crear_equipo(client_admin, nombre="Unidad Folio")
     b = await borrador_teams(
-        client,
+        client_admin,
         almacen_id=1,
         equipo_id=otra["equipo_id"],
         material_id=material["id_lista"],
         cantidad=10,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
+    auth_context.assign_unit("qa", otra["equipo_id"])
 
     seg1 = await _seguimiento_cerrado(
         client, equipo["equipo_id"], material["id_lista"], consumida=2
@@ -502,11 +508,13 @@ async def test_req_act_013_validacion_entrada_extra_tipos_y_controles(
 
 
 async def test_req_act_014_autorizacion_403_404_y_admin_transversal(
-    client: AsyncClient, client_admin: AsyncClient, client_sin_scope: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, client_sin_scope: AsyncClient, auth_context,
 ) -> None:
     """REQ-ACT-014: actor sin acceso 403, Unidad inexistente 404 (antes que
     403), administrador con pase transversal, integrante autorizado."""
     material, equipo = await _material_con_stock_en_equipo(client)
+    # Give the negative actor the action, never the Unit: test resource denial.
+    auth_context.grant("intruso", Permission.ACTIVIDADES_CREAR)
 
     # Actor sin scope ni membresía: 403 en las tres rutas.
     for metodo, ruta in (
@@ -673,11 +681,13 @@ async def test_req_act_013_surrogate_unicode_suelto_es_422_no_500(
 
 
 async def test_req_act_002_materiales_sin_codigo_ni_um_se_serializan(
-    client: AsyncClient, session
+    client: AsyncClient, session, client_admin: AsyncClient, auth_context,
 ) -> None:
     """T7/F-3: el catálogo admite codigo/u_m NULL; el pendiente y la
     actividad los devuelven como null (jamás 500)."""
-    equipo = await crear_equipo(client, nombre="Unidad Nulos")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Nulos")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.ACTIVIDADES_CREAR)
     async with session.begin():
         mat = (
             await session.execute(

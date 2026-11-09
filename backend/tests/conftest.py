@@ -1,32 +1,17 @@
-"""Bootstrap de la suite de QA — DMS - TELECOM.
+"""QA bootstrap: disposable T6 databases and real S01 authentication.
 
-Estrategia de aislamiento (FASE 5, decisión D3): TRUNCATE + resiembra.
-La suite opera EXCLUSIVAMENTE sobre la base de datos `p2_test`; la BD de
-desarrollo `p2` jamás es tocada. El esquema se migra con `alembic upgrade
-head` (cadena completa 0001 -> 0027, idéntica a producción).
-
-Regla crítica: P2_DATABASE_URL se fija ANTES de importar `app.*`
-(app.config lee la variable en tiempo de importación).
+The parent conftest initializes a private cluster before app imports.
+Direct sessions arrange/assert business data as owner; HTTP always uses
+separate runtime roles through the genuine principal and tenant resolver.
 """
 
 import os
-import subprocess
-import sys
-from pathlib import Path
-
-import psycopg
 import pytest
-from sqlalchemy.engine import make_url
+from tests.helpers.suite_database import suite_environment
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-
-ADMIN_DB_URL = os.environ.get(
-    "P2_ADMIN_DATABASE_URL", "postgresql://p2admin@127.0.0.1:5432/p2"
-)
-TEST_DB_URL = os.environ.get(
-    "P2_TEST_DATABASE_URL",
-    "postgresql+psycopg://p2admin@127.0.0.1:5432/p2_test",
-)
+_SUITE = suite_environment()
+ADMIN_DB_URL = _SUITE["admin_url"]
+TEST_DB_URL = _SUITE["legacy_url"]
 
 os.environ["P2_ENV"] = "development"
 os.environ["ALLOWED_ORIGINS"] = (
@@ -81,40 +66,6 @@ TABLAS_DOMINIO = [
 ]
 
 
-def _ensure_test_database() -> None:
-    with psycopg.connect(ADMIN_DB_URL, autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM pg_database WHERE datname = 'p2_test'")
-            if cur.fetchone() is None:
-                cur.execute("CREATE DATABASE p2_test")
-    # Construcción correcta de la URL de p2_test (sin .replace, que corrompe
-    # URLs cuyo usuario empieza por "p2", p.ej. p2admin -> p2_testadmin).
-    test_db_url = make_url(ADMIN_DB_URL).set(
-        database="p2_test"
-    ).render_as_string(hide_password=False)
-    with psycopg.connect(test_db_url, autocommit=True) as conn:
-        with conn.cursor() as cur:
-            cur.execute("GRANT ALL ON SCHEMA public TO p2admin")
-            cur.execute("GRANT ALL ON DATABASE p2_test TO p2admin")
-
-
-def pytest_configure(config: object) -> None:
-    os.environ["P2_DATABASE_URL"] = TEST_DB_URL
-    _ensure_test_database()
-    env = {**os.environ, "P2_DATABASE_URL": TEST_DB_URL}
-    result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=BACKEND_DIR,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"alembic upgrade head falló sobre p2_test:\n{result.stderr}"
-        )
-
-
 @pytest.fixture(autouse=True)
 async def clean_db():
     """Aislamiento determinista por test: truncado de dominio + resiembra."""
@@ -147,13 +98,6 @@ async def clean_db():
                     ),
                     {"n": nombre},
                 )
-            await session.execute(
-                text(
-                    "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-                    "VALUES (:a, 1)"
-                ),
-                {"a": ACTOR_QA},
-            )
     yield
 
 
@@ -168,72 +112,72 @@ async def session():
 
 
 @pytest.fixture
-async def client():
-    """Cliente HTTP ASGI autenticado como actor `qa` (scope: almacén 1)."""
-    from httpx import ASGITransport, AsyncClient
-
-    from app.main import app
-
-    transport = ASGITransport(app=app)
-    async with AsyncClient(
-        transport=transport,
-        base_url="http://test",
-        headers={"X-Actor": ACTOR_QA},
-    ) as c:
-        yield c
+async def client(client_factory):
+    """Regular SZ account: initial permissions only, no automatic grants."""
+    c = client_factory(ACTOR_QA)
+    await c.authenticate()
+    yield c
 
 
 @pytest.fixture
-async def client_sin_scope():
-    """Cliente con actor SIN filas de scope (casos 403)."""
-    from httpx import ASGITransport, AsyncClient
-
-    from app.main import app
-
-    transport = ASGITransport(app=app)
-    async with AsyncClient(
-        transport=transport,
-        base_url="http://test",
-        headers={"X-Actor": ACTOR_SIN_SCOPE},
-    ) as c:
-        yield c
+async def client_sin_scope(client_factory):
+    """Real SZ identity, no configurable grants and no assigned Units."""
+    c = client_factory(ACTOR_SIN_SCOPE)
+    await c.authenticate()
+    yield c
 
 
 @pytest.fixture
-async def client_admin(session, client_factory):
-    """Cliente autenticado como administrador (tabla `administradores`):
-    pase directo en operaciones administrativas del catálogo (SEC-001)."""
-    from sqlalchemy import text
-
-    await session.execute(
-        text(
-            "INSERT INTO administradores (actor_id) VALUES ('admin-qa') "
-            "ON CONFLICT (actor_id) DO NOTHING"
-        )
-    )
-    await session.commit()
+async def client_admin(client_factory):
+    """Real OA in the control DB; legacy administradores never authorizes."""
     admin = client_factory("admin-qa")
-    try:
-        yield admin
-    finally:
-        await admin.aclose()
+    await admin.authenticate()
+    yield admin
 
 
 @pytest.fixture
-def client_factory():
-    """Fábrica de clientes independientes (tests de concurrencia)."""
-    from httpx import ASGITransport, AsyncClient
+async def auth_context(clean_db, tmp_path):
+    from tests.helpers.authenticated import AuthContext
 
-    from app.main import app
+    async with AuthContext(_SUITE, tmp_path) as context:
+        yield context
 
-    def make(actor: str = ACTOR_QA) -> AsyncClient:
-        return AsyncClient(
-            transport=ASGITransport(app=app),
-            base_url="http://test",
-            headers={"X-Actor": actor},
-        )
 
-    return make
+@pytest.fixture
+async def client_factory(auth_context):
+    """Synchronous client constructor; first request performs real login."""
+    from tests.helpers.authenticated import AuthenticatedClient
+
+    clients = []
+
+    def make(actor: str = ACTOR_QA, **kwargs):
+        client = AuthenticatedClient(auth_context, actor, **kwargs)
+        clients.append(client)
+        return client
+
+    try:
+        yield make
+    finally:
+        for client in clients:
+            await client.aclose()
+
+
+@pytest.fixture
+def tenant_access_spy(monkeypatch):
+    """Observe the real operational session boundary, without replacing it."""
+    from types import SimpleNamespace
+    from app.tenancy.resolver import TenantResolver
+
+    spy = SimpleNamespace(checkouts=0)
+    original = TenantResolver.tenant_session
+
+    async def observed(resolver, principal):
+        spy.checkouts += 1
+        async for session in original(resolver, principal):
+            yield session
+
+    monkeypatch.setattr(TenantResolver, "tenant_session", observed)
+    return spy
 
 
 @pytest.fixture(scope="session")

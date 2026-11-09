@@ -168,6 +168,10 @@ class TenantResolver:
                         "Esquema de tenant no compatible",
                         code="TENANT_SCHEMA_MISMATCH",
                     )
+                # La consulta de revisión inicia una transacción implícita.
+                # Los handlers existentes deben recibir una sesión limpia y
+                # conservar el control de sus propios bloques session.begin().
+                await session.rollback()
                 set_organization_id(context.organization_id)
                 yield session
         finally:

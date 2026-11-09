@@ -30,12 +30,13 @@ async def _material_fo(client: AsyncClient, *, descripcion: str, u_m: str) -> di
 
 @pytest.mark.critical
 async def test_carga_inicial_fibra_ok_y_lectura_esquema_estandar(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1/RF-3: carga inicial OK en el Inventario FO unificado y lectura
     con el esquema estándar (CÓDIGO, DESCRIPCIÓN, U.M., STOCK ACTUAL,
     STOCK MÍNIMO, ALERTA STOCK, VALOR UNITARIO), gobernado por la U.M. del
     catálogo maestro. El evento STOCK_INICIAL_FO ya no registra `modulo`."""
+    client = client_admin  # R12: FO initialization/stock maintenance requires OA.
     material = await _material_fo(
         client, descripcion="Cable 12F", u_m="CARRETE (1 KM)"
     )
@@ -72,7 +73,8 @@ async def test_carga_inicial_fibra_ok_y_lectura_esquema_estandar(
     assert evento.cantidad == 50
 
 
-async def test_carga_inicial_fibra_duplicada_400(client: AsyncClient) -> None:
+async def test_carga_inicial_fibra_duplicada_400(client_admin: AsyncClient) -> None:
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Dup", u_m="METRO (M)")
     await fibra_carga_inicial(
         client,
@@ -96,8 +98,9 @@ async def test_carga_inicial_fibra_duplicada_400(client: AsyncClient) -> None:
 
 
 async def test_carga_inicial_fibra_cantidad_negativa_422(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Neg", u_m="PZ")
     resp = await client.post(
         "/api/v1/fibra/carga-inicial",
@@ -120,11 +123,12 @@ async def test_lectura_fibra_ruta_con_modulo_desaparece_404(
 
 @pytest.mark.critical
 async def test_ajuste_fibra_ok_con_motivo_y_diferencial_auditado(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: ajuste administrativo OK con motivo; el evento
     AJUSTE_INVENTARIO_FO registra stock_anterior, stock_nuevo, diferencial
     y motivo (sin `modulo`)."""
+    client = client_admin
     material = await _material_fo(
         client, descripcion="Cable Ajuste", u_m="CARRETE (5 KM)"
     )
@@ -160,11 +164,12 @@ async def test_ajuste_fibra_ok_con_motivo_y_diferencial_auditado(
 
 
 async def test_ajuste_fibra_sin_motivo_200(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-ERG-005: ajuste administrativo FO con motivo omitido o vacío se
     acepta (200) y audita AJUSTE_INVENTARIO_FO con el motivo tal como
     llega (NULL permitido)."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Mot", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -193,8 +198,9 @@ async def test_ajuste_fibra_sin_motivo_200(
 
 
 async def test_ajuste_fibra_nuevo_stock_negativo_422(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Neg2", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -213,8 +219,9 @@ async def test_ajuste_fibra_nuevo_stock_negativo_422(
 
 
 async def test_ajuste_fibra_sin_registro_previo_404(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable SinReg", u_m="PZ")
     resp = await client.post(
         "/api/v1/fibra/ajuste",
@@ -231,10 +238,11 @@ async def test_ajuste_fibra_sin_registro_previo_404(
 
 
 async def test_material_soft_deleted_omitido_de_lectura_fibra(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-API-001: un material soft-deleteado desaparece de la lectura del
     Inventario FO aunque conserve fila física con stock."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Ghost", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -251,11 +259,12 @@ async def test_material_soft_deleted_omitido_de_lectura_fibra(
 
 
 async def test_rf_1_inventario_fo_unico_sin_subapartados(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: una única locación Inventario FO — dos materiales conviven en
     la MISMA tabla de materiales FO (sin módulos ni subapartados); una fila
     por material."""
+    client = client_admin
     m1 = await _material_fo(client, descripcion="Fibra A", u_m="PZ")
     m2 = await _material_fo(client, descripcion="Fibra B", u_m="PZ")
     await fibra_carga_inicial(client, material_id=m1["id_lista"], cantidad=10)
@@ -286,12 +295,13 @@ async def test_rf_1_inventario_fo_unico_sin_subapartados(
 
 @pytest.mark.critical
 async def test_REQ_CATFO_001_patch_catalogo_edita_sin_tocar_stock_y_sin_ajuste(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-CATFO-001: PATCH edita los campos de catálogo (descripción, código,
     U.M., stock mínimo) SIN tocar el stock registrado en `inventario_fibra`.
     El trigger audita MATERIAL_MODIFICADO con valores anteriores/nuevos y NO
     se genera ningún evento AJUSTE_INVENTARIO_FO."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable CatFO", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -354,12 +364,13 @@ async def test_REQ_CATFO_001_patch_catalogo_edita_sin_tocar_stock_y_sin_ajuste(
 
 
 async def test_REQ_ERG_004_patch_stock_actual_sin_motivo_200(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-ERG-004: cambiar `stock_actual` SIN motivo (ausente, null o en
     blanco) se acepta (200): fn_ajustar_stock_fibra audita
     AJUSTE_INVENTARIO_FO con el motivo tal como llega. El stock negativo
     lo sigue rechazando el validator (ge=0) antes de tocar la base."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable StockMot", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -404,12 +415,13 @@ async def test_REQ_ERG_004_patch_stock_actual_sin_motivo_200(
 
 @pytest.mark.critical
 async def test_REQ_STOCK_002_patch_stock_actual_con_motivo_200_diferencial_auditado(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-STOCK-002: PATCH con `stock_actual` + `motivo` actualiza
     `inventario_fibra` vía `fn_ajustar_stock_fibra` (diferencial calculado en
     PostgreSQL) y audita AJUSTE_INVENTARIO_FO con stock_anterior,
     stock_nuevo, diferencial y motivo correctos (sin modulo)."""
+    client = client_admin
     material = await _material_fo(
         client, descripcion="Cable Dif", u_m="CARRETE (1 KM)"
     )
@@ -447,11 +459,12 @@ async def test_REQ_STOCK_002_patch_stock_actual_con_motivo_200_diferencial_audit
 
 
 async def test_REQ_STOCK_003_patch_atomico_um_invalida_revierte_catalogo_y_stock(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-STOCK-003 (atomicidad): un PATCH con U.M. inexistente (422
     determinístico de REQ-CATFO-002) revierte TODA la transacción — ni la
     descripción ni el stock solicitados en el MISMO payload llegan a la base."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Atom", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -488,11 +501,12 @@ async def test_REQ_STOCK_003_patch_atomico_um_invalida_revierte_catalogo_y_stock
 
 
 async def test_REQ_DEL_004_delete_stock_positivo_sin_motivo_422_fila_intacta(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-DEL-004: eliminar una fila con stock > 0 SIN motivo (ausente o en
     blanco) es rechazado con 422 por la validación autoritativa de PostgreSQL
     y la fila sigue existiendo sin eventos de eliminación."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable DelMot", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -523,13 +537,14 @@ async def test_REQ_DEL_004_delete_stock_positivo_sin_motivo_422_fila_intacta(
 
 @pytest.mark.critical
 async def test_REQ_DEL_001_003_delete_stock_positivo_con_motivo_204_aislado_y_auditado(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-DEL-001/003: DELETE con motivo elimina SOLO la fila física del
     Inventario FO — el material sigue vivo en el catálogo y en el Inventario
     General — y audita ELIMINACION_FO con snapshot jsonb completo
     (material_id, stock_eliminado, motivo; sin modulo) y cantidad == stock
     eliminado."""
+    client = client_admin
     from tests.helpers.fabrica import carga_inicial
 
     material = await _material_fo(client, descripcion="Cable DelOK", u_m="PZ")
@@ -574,11 +589,12 @@ async def test_REQ_DEL_001_003_delete_stock_positivo_con_motivo_204_aislado_y_au
 
 
 async def test_REQ_DEL_004_delete_stock_cero_sin_motivo_204_opcional(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-DEL-004: con stock_actual = 0 el motivo es opcional (204) y el
     evento ELIMINACION_FO registra el snapshot con stock_eliminado = 0
     (sin modulo)."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable Cero", u_m="PZ")
     await fibra_carga_inicial(
         client,
@@ -607,10 +623,11 @@ async def test_REQ_DEL_004_delete_stock_cero_sin_motivo_204_opcional(
 
 
 async def test_REQ_DEL_002_delete_fila_inexistente_404(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-DEL-002: eliminar una fila inexistente en `inventario_fibra`
     clasifica 404 sin efectos colaterales."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable 404", u_m="PZ")
 
     resp = await client.delete(
@@ -623,10 +640,11 @@ async def test_REQ_DEL_002_delete_fila_inexistente_404(
 
 
 async def test_REQ_CATFO_001_patch_fila_inexistente_404(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-CATFO-001: PATCH sobre una fila FO inexistente clasifica 404 con
     las coordenadas (material_id) sin alterar nada."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable 404 Patch", u_m="PZ")
 
     resp = await client.patch(
@@ -703,13 +721,14 @@ async def test_REQ_DEL_FIX_002_mapeo_funcion_inexistente_42883_409() -> None:
 
 
 async def test_REQ_DEL_FIX_002_delete_con_historial_fk_409_fila_intacta(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-DEL-FIX-002/003: si PostgreSQL rechaza la eliminación por
     integridad referencial (material con historial que impide el borrado),
     el endpoint retorna HTTP 409 con el mensaje claro y coordenadas — la
     fila de `inventario_fibra` permanece intacta y cero eventos
     ELIMINACION_FO (jamás un 500)."""
+    client = client_admin
     material = await _material_fo(client, descripcion="Cable FK", u_m="METRO (M)")
     mid = material["id_lista"]
     await fibra_carga_inicial(client, material_id=mid, cantidad=4300)
@@ -763,12 +782,13 @@ async def test_REQ_DEL_FIX_002_delete_con_historial_fk_409_fila_intacta(
 
 
 async def test_REQ_DEL_FIX_001_path_y_query_params_resueltos(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-DEL-FIX-001: el endpoint desempaqueta correctamente el path
     parameter (material_id) y el query parameter (motivo) y los entrega a
     PostgreSQL con los tipos exactos: DELETE con motivo → 204 y el snapshot
     ELIMINACION_FO conserva material_id y motivo (sin modulo)."""
+    client = client_admin
     material = await _material_fo(
         client, descripcion="Cable Params", u_m="METRO (M)"
     )

@@ -1,11 +1,7 @@
-"""RF-3 (saneamiento-2): acotación del header `X-Actor`.
+"""REQ-AUTHN-004/008: retired headers cannot authenticate or impersonate.
 
-`X-Actor` es un identificador NO autenticado (autenticación real fuera de
-alcance, desviación conocida de Constitución §3.1/§3.3 reconocida por el
-humano). Solo se valida su forma: 1..100 caracteres, con al menos un
-carácter no blanco y sin caracteres de control (C0 `\\x00-\\x1f` ni
-DEL/C1 `\\x7f-\\x9f`). El rechazo es un 422 que ocurre ANTES de abrir
-sesión de base de datos.
+T20 owner-approved A01–A07 retain all adversarial header values and observe
+the real tenant boundary. Existing test names remain stable for traceability.
 """
 
 from typing import Any
@@ -15,7 +11,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app import security
 
-RUTA = "/api/v1/catalogo"  # no exige scope: 200 para cualquier actor válido
+RUTA = "/api/v1/catalogo"
 
 
 def _cliente() -> AsyncClient:
@@ -35,24 +31,9 @@ async def _get(actor: str | bytes | None) -> Any:
         return await c.get(RUTA, headers=headers)
 
 
-class _SessionLocalEspia:
-    """Sustituto de la fábrica: cuenta los intentos de abrir sesión."""
-
-    def __init__(self) -> None:
-        self.checkouts = 0
-        self.factory_calls = 0
-
-    def __call__(self) -> Any:
-        self.factory_calls += 1
-        self.checkouts += 1
-        raise AssertionError("El rechazo de X-Actor no debe abrir sesión")
-
-
 @pytest.fixture
-def espia(monkeypatch: pytest.MonkeyPatch) -> _SessionLocalEspia:
-    espia = _SessionLocalEspia()
-    monkeypatch.setattr(security, "get_session_factory", espia)
-    return espia
+def espia(tenant_access_spy: Any) -> Any:
+    return tenant_access_spy
 
 
 RECHAZADOS: list[tuple[str, str | bytes]] = [
@@ -75,73 +56,76 @@ RECHAZADOS: list[tuple[str, str | bytes]] = [
     "actor", [v for _, v in RECHAZADOS], ids=[n for n, _ in RECHAZADOS]
 )
 async def test_RF_3_actor_invalido_422_sin_consultar_scopes(
-    espia: _SessionLocalEspia, actor: str | bytes
+    espia: Any, actor: str | bytes
 ) -> None:
     resp = await _get(actor)
-    assert resp.status_code == 422, resp.text
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
     assert espia.checkouts == 0
 
 
 async def test_RF_3_control_positivo_actor_valido_si_abre_sesion(
-    monkeypatch: pytest.MonkeyPatch,
+    client: Any, espia: Any,
 ) -> None:
-    """Control del espía: con un actor VÁLIDO la dependencia sí abre sesión
-    (1 checkout); así el test de rechazo no es vacuo ante cambios futuros."""
-    from app.db import SessionLocal
-
-    cuenta = {"n": 0}
-
-    def contador() -> Any:
-        cuenta["n"] += 1
-        return SessionLocal
-
-    monkeypatch.setattr(security, "get_session_factory", contador)
+    """A03: genuine session opens the tenant; a header alone never does."""
     resp = await _get("qa")
+    assert resp.status_code == 401, resp.text
+    assert espia.checkouts == 0
+    resp = await client.get(RUTA)
     assert resp.status_code == 200, resp.text
-    assert cuenta["n"] == 1
+    assert espia.checkouts == 1
 
 
 async def test_RF_3_actor_ausente_422_sin_consultar_scopes(
-    espia: _SessionLocalEspia,
+    espia: Any,
 ) -> None:
     resp = await _get(None)
-    assert resp.status_code == 422, resp.text
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
     assert espia.checkouts == 0
 
 
-async def test_RF_3_tabulador_por_http_422(client_factory: Any) -> None:
-    """`\\t` es representable en un header HTTP real: 422 por el cliente
-    estándar de la suite."""
-    async with client_factory("Juan\tPerez") as c:
-        resp = await c.get(RUTA)
-    assert resp.status_code == 422, resp.text
+async def test_RF_3_tabulador_por_http_422(client: Any, espia: Any) -> None:
+    """A04: tab-containing forged identity is inert with and without a session."""
+    resp = await _get("Juan\tPerez")
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+    assert espia.checkouts == 0
+    resp = await client.get(RUTA, headers={"X-Actor": "Juan\tPerez"})
+    assert resp.status_code == 200, resp.text
+    me = await client.get("/api/v1/auth/me")
+    assert me.json()["account"]["login"] == "qa"
 
 
-async def test_RF_3_salto_de_linea_y_nul_por_dependencia_directa() -> None:
-    """h11 no admite LF/NUL en un header real: se verifica además la
-    validación sobre la dependencia (`Annotated[str, Header(...)]`)."""
-    from pydantic import TypeAdapter, ValidationError
+async def test_RF_3_salto_de_linea_y_nul_por_dependencia_directa(
+    auth_context: Any, client: Any, espia: Any,
+) -> None:
+    """A06: verify unrecognized tokens directly, including non-HTTP LF/NUL."""
+    from app.auth.errors import AuthenticationError
+    from app.auth.sessions import validate_session
 
-    ta = TypeAdapter(security.ActorHeader)
+    assert not hasattr(security, "ActorHeader")
     invalidos = (
         "Juan\nPerez", "Juan\x00Perez", "\x00", "\x01", "\x7f", "\x9f",
         "Juan\n", "", "  ", "a" * 101,
     )
-    for invalido in invalidos:
-        with pytest.raises(ValidationError):
-            ta.validate_python(invalido)
-    for valido in ("a" * 100, "Juan Perez", "José", "qa"):
-        assert ta.validate_python(valido) == valido
+    async with auth_context.control_sm() as control:
+        for token in (*invalidos, "a" * 100, "Juan Perez", "José", "qa"):
+            with pytest.raises(AuthenticationError):
+                await validate_session(control, token)
+        principal = await validate_session(control, client.cookies["p2_session"])
+        assert principal.account_id == client.identity.id
+    assert espia.checkouts == 0
 
 
 async def test_RF_3_openapi_declara_la_restriccion() -> None:
     from app.main import app
 
-    params = app.openapi()["paths"]["/api/v1/catalogo"]["get"]["parameters"]
-    actor = next(p for p in params if p["name"] == "X-Actor")
-    assert actor["schema"]["minLength"] == 1
-    assert actor["schema"]["maxLength"] == 100
-    assert "pattern" in actor["schema"]
+    contract = app.openapi()
+    params = contract["paths"][RUTA]["get"].get("parameters", [])
+    assert all(p["name"].lower() != "x-actor" for p in params)
+    assert "ActorHeader" not in contract.get("components", {}).get("schemas", {})
+    assert not hasattr(security, "ActorHeader")
 
 
 @pytest.mark.parametrize(
@@ -159,19 +143,41 @@ async def test_RF_3_openapi_declara_la_restriccion() -> None:
     ids=["100_chars", "espacio_interno", "acento", "qa", "p2admin",
          "demo_operador", "intruso", "espacios_laterales"],
 )
-async def test_RF_3_actor_valido_200(actor: str | bytes) -> None:
+async def test_RF_3_actor_valido_200(actor: str | bytes, client: Any) -> None:
     resp = await _get(actor)
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+    raw = actor if isinstance(actor, bytes) else actor.encode("latin-1")
+    resp = await client.get(RUTA, headers={b"X-Actor": raw})
     assert resp.status_code == 200, resp.text
+    me = await client.get("/api/v1/auth/me")
+    assert me.json()["account"]["login"] == "qa"
 
 
 async def test_RF_3_actor_valido_conserva_resolucion_de_scopes(
-    client: Any, client_sin_scope: Any
+    client: Any, client_sin_scope: Any, client_admin: Any, auth_context: Any, session: Any,
 ) -> None:
-    """Los actores del seed siguen resolviéndose igual: `qa` opera con su
-    scope; `intruso` (sin scope) sigue recibiendo 403 en rutas con scope."""
+    """A15: SZ cannot write the catalog; real OA retains positive creation."""
+    from sqlalchemy import text
+
     resp = await client.post("/api/v1/catalogo", json={"descripcion": "Con scope"})
+    assert resp.status_code == 403, resp.text
+    assert (await session.execute(text(
+        "SELECT count(*) FROM catalogo_materiales WHERE descripcion = 'Con scope'"
+    ))).scalar_one() == 0
+    assert auth_context.execute(
+        "SELECT count(*) FROM security_audit WHERE event='denial' "
+        "AND actor='qa' AND result='denied'"
+    )[0][0] == 1
+    resp = await client_admin.post("/api/v1/catalogo", json={"descripcion": "Con scope"})
     assert resp.status_code == 201, resp.text
+    assert (await session.execute(text(
+        "SELECT count(*) FROM catalogo_materiales WHERE descripcion = 'Con scope'"
+    ))).scalar_one() == 1
     resp = await client_sin_scope.post(
         "/api/v1/catalogo", json={"descripcion": "Intruso"}
     )
     assert resp.status_code == 403, resp.text
+    assert (await session.execute(text(
+        "SELECT count(*) FROM catalogo_materiales WHERE descripcion = 'Intruso'"
+    ))).scalar_one() == 0

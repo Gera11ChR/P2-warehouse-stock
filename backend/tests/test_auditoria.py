@@ -16,14 +16,19 @@ from tests.helpers.fabrica import (
 
 @pytest.mark.critical
 async def test_auditoria_requiere_actor_conocido(
-    client: AsyncClient, client_sin_scope: AsyncClient
+    client: AsyncClient, client_sin_scope: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
-    """A-2 (dictamen sec-ops): el ledger ya no es legible con un header
-    X-Actor arbitrario; un actor sin alcance ni rol recibe 403."""
+    """A17: operational audit is OA-only; regular identities disclose no events."""
     resp = await client_sin_scope.get("/api/v1/auditoria")
     assert resp.status_code == 403
-    # El actor con alcance sigue pudiendo consultar.
-    assert (await client.get("/api/v1/auditoria")).status_code == 200
+    assert "eventos" not in resp.json()
+    resp = await client.get("/api/v1/auditoria")
+    assert resp.status_code == 403
+    assert "eventos" not in resp.json()
+    assert (await client_admin.get("/api/v1/auditoria")).status_code == 200
+    assert {row[0] for row in auth_context.execute(
+        "SELECT actor FROM security_audit WHERE event='denial' AND result='denied'"
+    )} == {"qa", "intruso"}
 
 
 @pytest.mark.critical

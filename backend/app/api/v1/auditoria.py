@@ -53,12 +53,11 @@ async def list_eventos(
         .outerjoin(Categoria, Categoria.id == CatalogoMaterial.categoria_id)
     )
     assert_authenticated(actor_ctx)
-    # Aislamiento (A-2, dictamen sec-ops): el actor regular solo ve eventos
-    # ligados a sus secciones de alcance o a sus equipos, más los eventos
-    # sin ubicación (catálogo, U.M., operadores FO); el administrador ve el
-    # ledger completo.
+    # Aislamiento (T17): el actor regular solo ve eventos ligados a sus
+    # Unidades asignadas, más los eventos sin ubicación (catálogo, U.M.,
+    # operadores FO); el administrador ve el ledger completo. El R28 de
+    # auditoría operativa por Unidad sigue diferido en la matriz.
     if not actor_ctx.es_admin:
-        scopes = set(actor_ctx.scoped_almacen_ids)
         equipos = await equipos_visibles(actor_ctx, session) or set()
         condiciones: list[ColumnElement[bool]] = [
             AuditoriaEvento.almacen_origen_id.is_(None),
@@ -67,13 +66,6 @@ async def list_eventos(
             AuditoriaEvento.equipo_destino_id.is_(None),
         ]
         sin_ubicacion = and_(*condiciones)
-        if scopes:
-            condiciones.append(
-                or_(
-                    AuditoriaEvento.almacen_origen_id.in_(scopes),
-                    AuditoriaEvento.almacen_destino_id.in_(scopes),
-                )
-            )
         if equipos:
             condiciones.append(
                 or_(

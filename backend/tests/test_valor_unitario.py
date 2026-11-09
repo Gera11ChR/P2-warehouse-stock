@@ -438,7 +438,7 @@ async def test_RF_008_admin_con_null_noop_sin_evento(
 
 
 async def test_RF_008_resumen_general_default_deny(
-    client_factory,
+    client_factory, tenant_access_spy,
 ) -> None:
     """RF-8: GET /inventario/resumen-general exige actor autenticado —
     sin header → 422 y actor sin scope → 403 (default-deny)."""
@@ -451,7 +451,9 @@ async def test_RF_008_resumen_general_default_deny(
     )
     try:
         resp = await sin_header.get(RESUMEN)
-        assert resp.status_code == 422
+        assert resp.status_code == 401
+        assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+        assert tenant_access_spy.checkouts == 0
     finally:
         await sin_header.aclose()
 

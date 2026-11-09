@@ -4,7 +4,7 @@ import pytest
 from httpx import AsyncClient
 
 
-async def test_sin_header_actor_422(client_factory) -> None:
+async def test_sin_header_actor_422(client_factory, tenant_access_spy) -> None:
     from httpx import ASGITransport, AsyncClient
 
     from app.main import app
@@ -14,7 +14,9 @@ async def test_sin_header_actor_422(client_factory) -> None:
     )
     try:
         resp = await c.get("/api/v1/catalogo")
-        assert resp.status_code == 422
+        assert resp.status_code == 401
+        assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+        assert tenant_access_spy.checkouts == 0
     finally:
         await c.aclose()
 
@@ -41,11 +43,30 @@ async def test_actor_sin_scope_403_ajustes(
     assert resp.status_code == 403
 
 
-async def test_actor_con_scope_crea(client: AsyncClient) -> None:
+async def test_actor_con_scope_crea(
+    client: AsyncClient, client_admin: AsyncClient, auth_context, session,
+) -> None:
+    """A16: regular identity denied; explicit OA still creates and persists."""
+    from sqlalchemy import text
+
     resp = await client.post(
         "/api/v1/catalogo", json={"descripcion": "Autorizado"}
     )
+    assert resp.status_code == 403
+    assert (await session.execute(text(
+        "SELECT count(*) FROM catalogo_materiales WHERE descripcion = 'Autorizado'"
+    ))).scalar_one() == 0
+    assert auth_context.execute(
+        "SELECT count(*) FROM security_audit WHERE event='denial' "
+        "AND actor='qa' AND result='denied'"
+    )[0][0] == 1
+    resp = await client_admin.post(
+        "/api/v1/catalogo", json={"descripcion": "Autorizado"}
+    )
     assert resp.status_code == 201
+    assert (await session.execute(text(
+        "SELECT count(*) FROM catalogo_materiales WHERE descripcion = 'Autorizado'"
+    ))).scalar_one() == 1
 
 
 async def test_listado_lectura_publica_sin_assert_scope(

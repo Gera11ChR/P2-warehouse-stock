@@ -29,6 +29,7 @@ from tests.helpers.fabrica import (
     crear_material,
     procesar,
 )
+from tests.helpers.authenticated import AuthenticatedClient
 
 # Tablas de negocio que las consultas de reportes no pueden alterar
 # (RF-12); misma lista que `tests/test_referencia.py` más el ledger de
@@ -92,11 +93,12 @@ async def _transferir(
 
 
 async def test_lineas_inventario_orden_filtro_y_um_efectiva(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """RF-2/RF-7: solo materiales activos con stock > 0, ordenados por
     `descripcion`/`material_id`, con la U.M. efectiva de la Unidad (la
     local de `equipo_material_config` pisa la del catálogo)."""
+    client = client_admin  # OA arranges data; the service queries remain read-only.
     zeta = await crear_material(client, descripcion="Zeta Cable")
     alfa = await crear_material(client, descripcion="Alfa Conector")
     beta = await crear_material(client, descripcion="Beta Fusión")
@@ -137,9 +139,10 @@ async def test_lineas_inventario_orden_filtro_y_um_efectiva(
 
 
 async def test_lineas_inventario_unidad_vacia_devuelve_lista_vacia(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """RF-2: una Unidad sin movimientos devuelve [] (200 en el router)."""
+    client = client_admin
     equipo = await crear_equipo(client, nombre="Unidad Vacía")
     assert await reportes_unidad.lineas_inventario(
         session, equipo["equipo_id"]
@@ -147,10 +150,11 @@ async def test_lineas_inventario_unidad_vacia_devuelve_lista_vacia(
 
 
 async def test_lineas_inventario_no_incluye_stock_del_almacen(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """RF-2: el stock del almacén general NO forma parte del inventario
     autónomo de la Unidad."""
+    client = client_admin
     material = await crear_material(client, descripcion="Solo Almacén")
     await carga_inicial(client, material_id=material["id_lista"], cantidad=50)
     equipo = await crear_equipo(client, nombre="Unidad SIN stock")
@@ -161,11 +165,12 @@ async def test_lineas_inventario_no_incluye_stock_del_almacen(
 
 
 async def test_lineas_referencia_cantidad_semanal_y_orden(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """RF-3/RF-7: líneas de Referencia con CANT. = `cantidad_semanal`,
     orden `descripcion`/`material_id`; la línea de un material inactivo no
     se lista (pero se conserva en BD)."""
+    client = client_admin
     m_z = await crear_material(client, descripcion="Zapata")
     m_a = await crear_material(client, descripcion="Abrazadera")
     m_b = await crear_material(client, descripcion="Bota")
@@ -201,10 +206,11 @@ async def test_lineas_referencia_cantidad_semanal_y_orden(
 
 
 async def test_consultas_no_escriben_nada(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """RF-12: invocar las dos consultas deja intactas las 11 tablas de
     negocio (snapshot con conteo + checksum)."""
+    client = client_admin
     material = await crear_material(client, descripcion="Material Snapshot")
     equipo = await crear_equipo(client, nombre="Unidad Snapshot")
     eid = equipo["equipo_id"]
@@ -245,38 +251,39 @@ async def _setup_stock(
 ) -> tuple[int, dict[str, int]]:
     """Unidad con stock de los materiales indicados (1 unidad cada uno) y
     una línea de Referencia por material (cantidad semanal 1)."""
-    equipo = await crear_equipo(client, nombre="Unidad API")
-    eid = equipo["equipo_id"]
-    ids: dict[str, int] = {}
-    for desc in descripciones:
-        m = await crear_material(client, descripcion=desc)
-        ids[desc] = m["id_lista"]
-        await _transferir(client, eid, m["id_lista"], 1)
-    resp = await client.post(
-        f"/api/v1/equipos/{eid}/referencia",
-        json={
-            "lineas": [
-                {"material_id": mid, "cantidad_semanal": 1}
-                for mid in ids.values()
-            ]
-        },
-    )
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        equipo = await crear_equipo(admin, nombre="Unidad API")
+        eid = equipo["equipo_id"]
+        ids: dict[str, int] = {}
+        for desc in descripciones:
+            m = await crear_material(admin, descripcion=desc)
+            ids[desc] = m["id_lista"]
+            await _transferir(admin, eid, m["id_lista"], 1)
+        resp = await admin.post(
+            f"/api/v1/equipos/{eid}/referencia", json={
+                "lineas": [{"material_id": mid, "cantidad_semanal": 1} for mid in ids.values()]
+            },
+        )
+    client.context.assign_unit(client.identity.login, eid)
     assert resp.status_code == 201, resp.text
     return eid, ids
 
 
 @pytest.mark.parametrize("ruta", RUTAS)
-async def test_api_x_actor_ausente_o_invalido_422(ruta: str) -> None:
-    """RF-8: sin X-Actor o inválido → 422 de validación (convención de la
-    plataforma, seguridad RF-3), sin consultar la base de datos."""
+async def test_api_x_actor_ausente_o_invalido_422(ruta: str, tenant_access_spy: Any) -> None:
+    """A11 / REQ-AUTHN-008: a missing session yields canonical 401 before
+    tenant access, regardless of a forged legacy header."""
     from app.main import app
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as sin_actor:
         resp = await sin_actor.get(f"{ruta}?equipo_id=1")
-    assert resp.status_code == 422, resp.text
-    assert set(resp.json()) == {"detail"}
+    assert resp.status_code == 401, resp.text
+    assert set(resp.json()) == {"error"}
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -284,7 +291,9 @@ async def test_api_x_actor_ausente_o_invalido_422(ruta: str) -> None:
         headers={"X-Actor": "   "},
     ) as actor_invalido:
         resp = await actor_invalido.get(f"{ruta}?equipo_id=1")
-    assert resp.status_code == 422, resp.text
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+    assert tenant_access_spy.checkouts == 0
 
 
 @pytest.mark.parametrize("ruta", RUTAS)
@@ -336,11 +345,12 @@ async def test_api_404_unidad_inactiva(
 
 @pytest.mark.parametrize("ruta", RUTAS)
 async def test_api_404_sin_lineas_solo_en_xlsx(
-    client: AsyncClient, ruta: str
+    client: AsyncClient, ruta: str, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-9: sin líneas, json devuelve 200 con lista vacía y xlsx 404."""
-    equipo = await crear_equipo(client, nombre="Unidad Vacía API")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Vacía API")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     resp = await client.get(f"{ruta}?equipo_id={eid}")
     assert resp.status_code == 200, resp.text
     assert resp.json()["lineas"] == []
@@ -358,13 +368,7 @@ async def test_api_403_actor_ajeno_y_precedencia_404_antes_403(
     """RF-8: actor con scope pero sin membresía → 403 con el cuerpo de
     autorización vigente; la Unidad inexistente sigue siendo 404 antes."""
     eid, _ = await _setup_stock(client, descripciones=["Mat Ajeno"])
-    async with session.begin():
-        await session.execute(
-            text(
-                "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-                "VALUES ('ajeno', 1)"
-            )
-        )
+    # The real ajeno SZ has report permission initially but no Unit assignment.
     async with client_factory("ajeno") as ajeno:
         resp = await ajeno.get(f"{ruta}?equipo_id={eid}")
         assert resp.status_code == 403, resp.text
@@ -436,11 +440,12 @@ async def test_api_cabeceras_de_descarga(
 
 
 async def test_api_limite_1000_lineas_422(
-    client: AsyncClient, session: AsyncSession
+    client: AsyncClient, session: AsyncSession, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-10: más de 1000 líneas → 422 solo para xlsx (json sigue 200)."""
-    equipo = await crear_equipo(client, nombre="Unidad Límite API")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Límite API")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     async with session.begin():
         await session.execute(
             text(
@@ -500,7 +505,7 @@ async def test_t8_contrato_openapi_congelado(client: AsyncClient) -> None:
         assert params["equipo_id"]["schema"]["maximum"] == 2147483647
         assert params["formato"]["schema"]["enum"] == ["json", "xlsx"]
         assert params["formato"]["schema"]["default"] == "json"
-        assert params["X-Actor"]["in"] == "header"
+        assert "X-Actor" not in params
         ref = op["responses"]["200"]["content"]["application/json"]["schema"][
             "$ref"
         ]

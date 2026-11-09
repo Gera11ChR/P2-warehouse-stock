@@ -287,12 +287,7 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
         "/api/v1/equipos/{equipo_id}/seguimientos/"
         "{seguimiento_id}/cerrar",
     ): frozenset({Permission.CONSUMO_OPERAR}),
-    ("GET", "/api/v1/fibra"): frozenset(
-        {
-            Permission.INV_FO_VER,
-            Permission.TRANSFERENCIAS_OPERAR,
-        }
-    ),
+    ("GET", "/api/v1/fibra"): frozenset({Permission.INV_FO_VER}),
     ("POST", "/api/v1/fibra/ajuste"): frozenset(
         {Permission.INV_STOCK_ADMIN}
     ),
@@ -308,8 +303,12 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/v1/inventario/mover"): frozenset(
         {Permission.INV_STOCK_ADMIN}
     ),
-    ("GET", "/api/v1/inventario/resumen-general"): _CUALQUIERA_INVENTARIO,
-    ("GET", "/api/v1/inventario/secciones"): _CUALQUIERA_INVENTARIO,
+    ("GET", "/api/v1/inventario/resumen-general"): frozenset(
+        {Permission.INV_GENERAL_VER, Permission.INV_FO_VER}
+    ),
+    ("GET", "/api/v1/inventario/secciones"): frozenset(
+        {Permission.INV_GENERAL_VER}
+    ),
     (
         "GET",
         "/api/v1/inventario/secciones/transferibles",
@@ -317,7 +316,7 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
     (
         "GET",
         "/api/v1/inventario/secciones/{almacen_id}",
-    ): _CUALQUIERA_INVENTARIO,
+    ): frozenset({Permission.INV_GENERAL_VER}),
     ("POST", "/api/v1/inventario/sumar-cantidad"): frozenset(
         {Permission.INV_STOCK_ADMIN}
     ),
@@ -343,6 +342,22 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
         "POST",
         "/api/v1/movimientos/{movimiento_id}/cancelar",
     ): frozenset({Permission.MOVIMIENTO_CANCELAR}),
+    ("GET", "/api/v1/organizacion/auditoria"): frozenset(
+        {Permission.AUDITORIA_ORG_VER}
+    ),
+    ("GET", "/api/v1/plataforma/auditoria"): frozenset(
+        {Permission.AUDITORIA_CENTRAL_VER}
+    ),
+    ("GET", "/api/v1/plataforma/organizaciones"): frozenset(
+        {Permission.PLATAFORMA_ADMIN}
+    ),
+    ("POST", "/api/v1/plataforma/organizaciones"): frozenset(
+        {Permission.PLATAFORMA_ADMIN}
+    ),
+    (
+        "GET",
+        "/api/v1/plataforma/organizaciones/{organizacion_id}",
+    ): frozenset({Permission.PLATAFORMA_ADMIN}),
     ("GET", "/api/v1/reportes/actividades"): frozenset(
         {Permission.REPORTES_VER}
     ),
@@ -358,6 +373,21 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
     ("GET", "/api/v1/reportes/referencia"): frozenset(
         {Permission.REPORTES_VER}
     ),
+    ("GET", "/api/v1/usuarios"): frozenset(
+        {Permission.USUARIOS_ADMIN}
+    ),
+    ("POST", "/api/v1/usuarios"): frozenset(
+        {Permission.USUARIOS_ADMIN}
+    ),
+    ("PATCH", "/api/v1/usuarios/{account_id}"): frozenset(
+        {Permission.USUARIOS_ADMIN}
+    ),
+    ("GET", "/api/v1/permisos"): frozenset(
+        {Permission.PERMISOS_ADMIN}
+    ),
+    ("PUT", "/api/v1/permisos/{account_id}"): frozenset(
+        {Permission.PERMISOS_ADMIN}
+    ),
 }
 
 PUBLIC_ROUTES = frozenset(
@@ -366,6 +396,11 @@ PUBLIC_ROUTES = frozenset(
         ("GET", "/api/v1/health"),
     }
 )
+
+# El resumen suma General y FO; no puede mostrarse con una sola lectura.
+ROUTES_REQUIRE_ALL_PERMISSIONS = frozenset({
+    ("GET", "/api/v1/inventario/resumen-general"),
+})
 
 # Rutas que solo exigen sesión (no una celda de permiso). El router /auth
 # las protege con `get_principal`; el inventario las reconoce aparte.

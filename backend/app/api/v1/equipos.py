@@ -28,6 +28,7 @@ from app.security import (
     ActorContext,
     assert_authenticated,
     assert_equipo_access,
+    equipos_visibles,
     get_current_actor,
 )
 
@@ -61,13 +62,20 @@ async def _obtener(session: AsyncSession, equipo_id: int) -> Equipo | None:
 
 
 @router.get("", response_model=list[EquipoOut])
-async def list_equipos(session: SessionDep, _actor: ActorDep) -> list[EquipoOut]:
+async def list_equipos(
+    session: SessionDep, actor_ctx: ActorDep
+) -> list[EquipoOut]:
     stmt = (
         select(Equipo)
         .options(selectinload(Equipo.integrantes))
         .where(Equipo.is_active == True)  # noqa: E712
         .order_by(Equipo.equipo_id.asc())
     )
+    if not actor_ctx.es_admin:
+        visibles = await equipos_visibles(actor_ctx, session)
+        if not visibles:
+            return []
+        stmt = stmt.where(Equipo.equipo_id.in_(visibles))
     equipos = (await session.execute(stmt)).scalars().all()
     return [_to_out(e) for e in equipos]
 
@@ -101,7 +109,7 @@ async def crear_equipo(
 
 @router.get("/{equipo_id}", response_model=EquipoOut)
 async def obtener_equipo(
-    equipo_id: int, session: SessionDep, _actor: ActorDep
+    equipo_id: int, session: SessionDep, actor_ctx: ActorDep
 ) -> EquipoOut:
     equipo = await _obtener(session, equipo_id)
     if equipo is None:
@@ -110,6 +118,7 @@ async def obtener_equipo(
             coordinates=[{"equipo_id": equipo_id}],
             status_code=404,
         )
+    await assert_equipo_access(actor_ctx, session, equipo_id)
     return _to_out(equipo)
 
 
@@ -330,11 +339,20 @@ async def actualizar_equipo(
             # MISMA transacción: se eliminan los registros anteriores y se
             # ejecuta flush OBLIGATORIO para materializar los DELETE antes
             # de insertar la lista actualizada (preservando su orden).
+            # T17: conservar el account_id de los integrantes retenidos para
+            # que editar la lista legada no borre la asignación Unidad-cuenta.
+            cuentas_previas = {
+                integrante.usuario: integrante.account_id
+                for integrante in equipo.integrantes
+            }
             for integrante in list(equipo.integrantes):
                 await session.delete(integrante)
             await session.flush()
             equipo.integrantes = [
-                EquipoIntegrante(usuario=u) for u in payload.integrantes
+                EquipoIntegrante(
+                    usuario=u, account_id=cuentas_previas.get(u)
+                )
+                for u in payload.integrantes
             ]
         await session.flush()
         return _to_out(equipo)

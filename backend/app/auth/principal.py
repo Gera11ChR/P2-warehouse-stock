@@ -230,7 +230,13 @@ async def get_principal(
             code="CONTROL_UNAVAILABLE",
         ) from exc
 
-    return _principal_from_session(session, fields, token=token)
+    principal = _principal_from_session(session, fields, token=token)
+    # Las denegaciones de autorización también pueden ocurrir dentro de los
+    # handlers, después de esta dependencia. La auditoría solo usa identidad,
+    # organización y metadatos de la solicitud, nunca el token de sesión.
+    request.state.authenticated_principal = principal
+    request.state.control_bind = control.bind
+    return principal
 
 
 def principal_from_session_fields(
