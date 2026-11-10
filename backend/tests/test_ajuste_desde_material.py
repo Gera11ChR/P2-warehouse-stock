@@ -36,11 +36,12 @@ async def _material_con_stock(
 
 @pytest.mark.critical
 async def test_stock_actual_sin_motivo_200(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-ERG-003: stock_actual con motivo omitido, null o vacío se acepta
     (200): fn_ajustar_stock_general → fn_ajustar_stock_almacen audita
     AJUSTE_INVENTARIO con el motivo tal como llega (NULL permitido)."""
+    client = client_admin  # R12/R14: stock and catalog writes require OA.
     material = await _material_con_stock(client)
 
     for payload in (
@@ -68,10 +69,11 @@ async def test_stock_actual_sin_motivo_200(
 
 @pytest.mark.critical
 async def test_stock_actual_con_motivo_ajusta_por_delta(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-API-002/003: PATCH con stock_actual + motivo calcula el delta en
     PostgreSQL y audita AJUSTE_INVENTARIO con el contexto completo."""
+    client = client_admin
     material = await _material_con_stock(client)
 
     resp = await patch_material(
@@ -101,11 +103,12 @@ async def test_stock_actual_con_motivo_ajusta_por_delta(
 
 @pytest.mark.critical
 async def test_atomicidad_ajuste_fallido_revierte_edicion(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-API-003 + Constitution 4.1: PATCH con descripcion válida +
     stock_actual sobre un material SIN inventario GENERAL → 400 y la
     descripción NO persiste (rollback atómico de todo el request)."""
+    client = client_admin
     material = await crear_material(
         client, descripcion="Original", codigo="ATOM-001"
     )
@@ -127,10 +130,11 @@ async def test_atomicidad_ajuste_fallido_revierte_edicion(
     assert resp.json()["descripcion"] == "Original"
 
 
-async def test_edicion_aislada_sku_auditada(client: AsyncClient, session) -> None:
+async def test_edicion_aislada_sku_auditada(client_admin: AsyncClient, session) -> None:
     """REQ-UI-004 + migración 0013 + Constitution 6.2: la edición aislada del
     CÓDIGO (SKU) emite el evento MATERIAL_MODIFICADO con valores_anteriores/
     valores_nuevos del SKU."""
+    client = client_admin
     material = await crear_material(
         client, descripcion="SKU Editable", codigo="SKU-OLD"
     )
@@ -154,12 +158,13 @@ async def test_edicion_aislada_sku_auditada(client: AsyncClient, session) -> Non
 
 
 async def test_edicion_stock_no_toca_inventario_equipos_ni_fibra(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-UI-004 (alcance): la edición de stock desde el material aplica
     SOLO al Inventario General; equipos y FO quedan intactos."""
     from sqlalchemy import text
 
+    client = client_admin
     material = await _material_con_stock(client)
     resp = await patch_material(
         client,
@@ -179,9 +184,10 @@ async def test_edicion_stock_no_toca_inventario_equipos_ni_fibra(
     assert fibra == 0
 
 
-async def test_motivo_sin_stock_actual_es_inocuo(client: AsyncClient) -> None:
+async def test_motivo_sin_stock_actual_es_inocuo(client_admin: AsyncClient) -> None:
     """Caracterización: `motivo` sin `stock_actual` no altera stock ni
     genera evento de ajuste (solo se exige cuando se edita stock)."""
+    client = client_admin
     material = await _material_con_stock(client)
     resp = await patch_material(
         client, material["id_lista"], motivo="Motivo huérfano"

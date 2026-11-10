@@ -92,11 +92,12 @@ async def _stock_bd(session, tabla: str, material_id: int) -> Decimal | None:
 
 
 async def test_RF_006_E1_ajuste_a_cero_conserva_fila_aporta_cero_y_audita(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """E1 (RF-4/RF-6): ajustar el stock a 0 está permitido en Inventario
     General y en Inventario FO — la fila se CONSERVA con 0, aporta 0 al
     Valor Total (el resto del inventario sigue contando) y se audita."""
+    client = client_admin  # R12/R14: explicit OA stock/value workflow.
     a = await crear_material(client, descripcion="Material E1 general")
     b = await crear_material(client, descripcion="Material E1 fo")
     c = await crear_material(client, descripcion="Material E1 testigo")
@@ -143,10 +144,11 @@ async def test_RF_006_E1_ajuste_a_cero_conserva_fila_aporta_cero_y_audita(
 
 
 async def test_RF_002_E2_valor_unitario_cero_permitido_aporta_cero(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """E2 (RF-2/RF-4): `valor_unitario = 0` es válido (>= 0): 200, persiste
     0.000, aporta 0 al Valor Total y se audita como cambio 1.000 → 0.000."""
+    client = client_admin
     a = await crear_material(client, descripcion="Material valor cero")
     b = await crear_material(client, descripcion="Material testigo valor")
     await carga_inicial(client, material_id=a["id_lista"], cantidad=10)
@@ -176,12 +178,12 @@ async def test_RF_002_E2_valor_unitario_cero_permitido_aporta_cero(
 
 
 async def test_RF_002_E4_bd_rechaza_desbordamiento_aunque_se_salte_la_api(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """E4 (RF-2, defensa en profundidad): un valor > 999 999 999.999
     escrito directo en PostgreSQL desborda NUMERIC(12,3) y se rechaza; el
     valor previo no cambia."""
-    m = await crear_material(client, descripcion="Material desborde BD")
+    m = await crear_material(client_admin, descripcion="Material desborde BD")
     with pytest.raises(DataError):
         await session.execute(
             text(
@@ -211,11 +213,12 @@ async def test_RF_002_E4_bd_rechaza_desbordamiento_aunque_se_salte_la_api(
 
 @pytest.mark.parametrize("literal", ["1e-4", "1E-4", "1.5e-3"])
 async def test_RF_006_E5_cantidad_en_notacion_cientifica_sobre_precisa_422(
-    client: AsyncClient, session, literal: str
+    client_admin: AsyncClient, session, literal: str
 ) -> None:
     """E5 (RF-6): una CANTIDAD en notación científica con más de 3
     decimales efectivos (1e-4 = 0.0001) se rechaza con 422 en carga
     inicial, ajuste y FO, sin alterar existencias ni ledger."""
+    client = client_admin
     m = await crear_material(client, descripcion=f"Material E5 {literal}")
     mid = m["id_lista"]
     await carga_inicial(client, material_id=mid, cantidad=3)
@@ -254,7 +257,7 @@ async def test_RF_007_E10_ediciones_concurrentes_ultima_escritura_prevalece(
     terminan con 200; prevalece la última escritura válida y AMBAS generan
     evento (la cadena anterior→nuevo es consistente: el segundo evento
     parte del valor que dejó el primero)."""
-    m = await crear_material(client, descripcion="Material E10")
+    m = await crear_material(client_admin, descripcion="Material E10")
     mid = m["id_lista"]
     a1, a2 = client_factory("admin-qa"), client_factory("admin-qa")
     try:
@@ -297,10 +300,11 @@ async def test_RF_007_E10_ediciones_concurrentes_ultima_escritura_prevalece(
 
 
 async def test_RF_006_E11_cantidad_decimal_en_um_piezas_permitida(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """E11 (RF-6, C-5): una cantidad decimal en un material con U.M. `PZ`
     es válida (sin restricción por U.M.): 200 y persistida exacta."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material PZ decimal", u_m="PZ")
     assert m["u_m"] == "PZ"
     await carga_inicial(client, material_id=m["id_lista"], cantidad=2.5)
@@ -317,11 +321,12 @@ async def test_RF_006_E11_cantidad_decimal_en_um_piezas_permitida(
 
 
 async def test_RF_006_identificadores_y_stock_minimo_permanecen_enteros(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6 (Ubiquitous): los identificadores son enteros sin decimales y
     `stock_minimo` permanece entero → una fracción se rechaza (422) sin
     alterar nada."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material enteros", stock_minimo=5)
     mid = m["id_lista"]
 
@@ -369,10 +374,11 @@ async def test_RF_006_identificadores_y_stock_minimo_permanecen_enteros(
 
 
 async def test_RF_006_sumar_cantidad_y_mover_aceptan_decimales(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: +Cantidad y Mover aceptan cantidades decimales; PostgreSQL
     suma/descuenta exactamente y el ledger conserva NUMERIC(12,3)."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material operadores decimal")
     mid = m["id_lista"]
     await carga_inicial(client, material_id=mid, cantidad=3)
@@ -402,11 +408,12 @@ async def test_RF_006_sumar_cantidad_y_mover_aceptan_decimales(
 
 
 async def test_RF_006_devolucion_fraccionaria_y_cancelacion_exacta(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: una devolución con cantidad decimal descuenta la Unidad e
     incrementa el origen exactamente; el detalle del movimiento conserva
     NUMERIC(12,3) y cancelarla revierte las cantidades originales."""
+    client = client_admin  # R20: cancellation requires OA.
     m = await crear_material(client, descripcion="Material devol decimal")
     mid = m["id_lista"]
     await carga_inicial(client, material_id=mid, cantidad=5)
@@ -445,12 +452,13 @@ async def test_RF_006_devolucion_fraccionaria_y_cancelacion_exacta(
 
 
 async def test_RF_007_evento_de_valor_registra_material_fecha_y_es_consultable(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-7: el evento de cambio de Valor Unitario registra MATERIAL y
     marca de tiempo, con valores anterior/nuevo, y es consultable por la
     API del ledger. (La atribución del ACTOR se cubre en
     `..._atribuye_al_actor_http`.)"""
+    client = client_admin  # R28: operational audit API is OA-only.
     m = await crear_material(client, descripcion="Material fecha-ledger")
     antes = datetime.now(timezone.utc) - timedelta(minutes=5)
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=2.5)
@@ -475,10 +483,11 @@ async def test_RF_007_evento_de_valor_registra_material_fecha_y_es_consultable(
 
 
 async def test_RF_007_evento_de_valor_atribuye_al_actor_http(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-7: `usuario` del evento = actor que ejecutó el PATCH ('admin-qa'),
     en BD y en la API del ledger (igual que UM_MODIFICADA en SEC-001)."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material actor-ledger")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=2.5)
     assert resp.status_code == 200, resp.text
@@ -494,12 +503,12 @@ async def test_RF_007_evento_de_valor_atribuye_al_actor_http(
 
 
 async def test_RF_007_ledger_inmutable_update_y_delete_rechazados(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-7/Constitución §2.4: los eventos del ledger (incluido el de
     Valor Unitario) no se pueden actualizar ni borrar — el trigger de
     PostgreSQL lo rechaza y el evento queda íntegro."""
-    m = await crear_material(client, descripcion="Material ledger inmutable")
+    m = await crear_material(client_admin, descripcion="Material ledger inmutable")
     await patch_material(client_admin, m["id_lista"], valor_unitario=7.5)
     ev = [
         e for e in await _eventos(session, "MATERIAL_MODIFICADO")
@@ -530,7 +539,7 @@ async def test_RF_007_ledger_inmutable_update_y_delete_rechazados(
 
 
 async def test_RF_004_valor_total_refleja_cada_mutacion_de_existencias(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-4 (Event-driven): carga, +Cantidad, Mover, TRANSF, devolución,
     cancelación y eliminación cambian el Valor Total calculado por
@@ -539,6 +548,7 @@ async def test_RF_004_valor_total_refleja_cada_mutacion_de_existencias(
     General 10 → 20 · +5 → 30 · Mover 4 a FO → 30 (se conserva) ·
     TRANSF 3 → 24 (C-6: lo entregado sale del total) · DEVOL 1 → 26 ·
     cancelar DEVOL → 24 · cancelar TRANSF → 30 · eliminar FO (4) → 22."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material valor mutaciones")
     mid = m["id_lista"]
     await patch_material(client_admin, mid, valor_unitario=2)

@@ -13,6 +13,8 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_devol,
     borrador_teams,
@@ -31,36 +33,30 @@ ALMACEN_PAQUETE = 2
 ALMACEN_EN_USO = 3
 
 
-async def _scopes_fo(session, *ids: int) -> None:
-    """Scope de sección para los almacenes FO (SEC-002)."""
-    for i in ids:
-        await session.execute(
-            text(
-                "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-                "VALUES ('qa', :i) ON CONFLICT DO NOTHING"
-            ),
-            {"i": i},
-        )
-    await session.commit()
-
-
 async def _setup_fo(
     client: AsyncClient,
     session,
     *,
     cantidad: int | float = 50,
     seccion_id: int | None = None,
+    fo_read: bool = False,
 ) -> tuple[dict, dict, int]:
-    """Material + Inventario FO unificado sembrado + unidad (integrante qa).
-    Devuelve (material, unidad, almacen_id_de_origen)."""
-    fo = await seccion_fo(client)
-    origen = seccion_id if seccion_id is not None else fo["almacen_id"]
-    await _scopes_fo(session, origen)
-    material = await crear_material(client, descripcion="Cable FO QA")
-    await fibra_carga_inicial(
-        client, material_id=material["id_lista"], cantidad=cantidad
-    )
-    equipo = await crear_equipo(client, nombre="Equipo FO")
+    """OA prepares stock; SZ transfers only on the explicitly assigned Unit."""
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        fo = await seccion_fo(admin)
+        origen = seccion_id if seccion_id is not None else fo["almacen_id"]
+        material = await crear_material(admin, descripcion="Cable FO QA")
+        await fibra_carga_inicial(
+            admin, material_id=material["id_lista"], cantidad=cantidad
+        )
+        equipo = await crear_equipo(admin, nombre="Equipo FO")
+    if client.identity.role == "SZ":
+        client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+        client.context.grant(client.identity.login, Permission.TRANSFERENCIAS_OPERAR)
+        if fo_read:
+            client.context.grant(client.identity.login, Permission.INV_FO_VER)
     return material, equipo, origen
 
 
@@ -71,7 +67,7 @@ async def test_REQ_FO_001_002_teams_desde_fo_200_ajuste_y_auditoria(
     """RF-1: TEAMS desde "Inventario FO" (sección de ruteo única) descuenta
     `inventario_fibra` unificado, acredita la unidad y audita
     TEAMS_TRANSFERENCIA con stock_remanente_origen (sin modulo_fo)."""
-    material, equipo, origen = await _setup_fo(client, session)
+    material, equipo, origen = await _setup_fo(client, session, fo_read=True)
 
     b = await borrador_teams(
         client,
@@ -107,7 +103,7 @@ async def test_REQ_FO_002_teams_fo_stock_insuficiente_400(
 ) -> None:
     """RF-1/RF-6: comportamiento uniforme — stock insuficiente en el
     Inventario FO hace RAISE y mapea a 400 sin alterar inventarios."""
-    material, equipo, origen = await _setup_fo(client, session)
+    material, equipo, origen = await _setup_fo(client, session, fo_read=True)
 
     b = await borrador_teams(
         client,
@@ -135,7 +131,7 @@ async def test_REQ_FO_002_devol_hacia_fo_200_ajuste(
 ) -> None:
     """RF-1: DEVOL desde la unidad hacia el Inventario FO incrementa
     `inventario_fibra` unificado y descuenta la unidad."""
-    material, equipo, origen = await _setup_fo(client, session)
+    material, equipo, origen = await _setup_fo(client, session, fo_read=True)
 
     b1 = await borrador_teams(
         client,
@@ -172,10 +168,11 @@ async def test_REQ_FO_002_devol_hacia_fo_200_ajuste(
 
 
 async def test_REQ_FO_002_cancelar_teams_fo_restituye_inventario_fibra(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1/RF-6: cancelar un TEAMS-FO restituye el Inventario FO unificado
     y descuenta la unidad (reversión simétrica auditada)."""
+    client = client_admin  # R20: cancellation is OA-only.
     material, equipo, origen = await _setup_fo(client, session)
 
     b = await borrador_teams(
@@ -206,10 +203,11 @@ async def test_REQ_FO_002_cancelar_teams_fo_restituye_inventario_fibra(
 
 
 async def test_REQ_FO_002_cancelar_devol_fo_restituye_equipo(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: cancelar una DEVOL-FO restituye la unidad y descuenta el
     Inventario FO destino (simetría exacta del procesamiento)."""
+    client = client_admin
     material, equipo, origen = await _setup_fo(client, session)
 
     b1 = await borrador_teams(
@@ -237,12 +235,13 @@ async def test_REQ_FO_002_cancelar_devol_fo_restituye_equipo(
 
 
 async def test_RF_4_secciones_transferibles_solo_general_y_fo(
-    client: AsyncClient,
+    client: AsyncClient, auth_context,
 ) -> None:
     """RF-1/RF-4: las secciones transferibles emiten la sección única FO
     (transferible=true aunque is_active=false) y las GENERAL activas; las
     secciones legacy ya no existen (purga 0028), sin alterar el contrato de
     GET /secciones."""
+    auth_context.grant("qa", Permission.INV_GENERAL_VER)
     fo = await seccion_fo(client)
     resp = await client.get("/api/v1/inventario/secciones/transferibles")
     assert resp.status_code == 200
@@ -277,12 +276,65 @@ async def test_REQ_FO_002_borrador_fo_seccion_inactiva_permitido(
     assert b["estado"] == "BORRADOR"
 
 
-async def test_REQ_FO_002_sin_scope_fo_403(client: AsyncClient) -> None:
-    """RF-1 + SEC-002: sin scope sobre la sección FO, la creación del
-    borrador TEAMS es rechazada con 403 (default-deny)."""
-    fo = await seccion_fo(client)
-    material = await crear_material(client, descripcion="FO sin scope")
-    equipo = await crear_equipo(client, nombre="Equipo sin scope")
+async def test_REQ_FO_002_sin_scope_fo_403(
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
+    session, tenant_access_spy,
+) -> None:
+    """E02 Option 2 / REQ-RBAC-004/006/009/011: assigned SZ without the
+    transfer permission is denied without operational changes and with audit.
+
+    The approved S01 missing-permission denial is PERMISSION_DENIED;
+    retired section scopes do not authorize transfers.
+    """
+    fo = await seccion_fo(client_admin)
+    material = await crear_material(client_admin, descripcion="FO sin scope")
+    equipo = await crear_equipo(client_admin, nombre="Equipo sin scope")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+
+    identity = await client.get("/api/v1/auth/me")
+    assert identity.status_code == 200, identity.text
+    principal = identity.json()
+    # /auth/me rotates CSRF; use the newly issued token for the original POST.
+    client.headers["X-CSRF-Token"] = principal["csrf_token"]
+    assert principal["account"]["id"] == auth_context.accounts["qa"].id
+    assert principal["account"]["login"] == "qa"
+    assert principal["role"] == "SZ"
+    assert principal["organization"]["id"] == auth_context.organizations["a"]
+    assert "transferencias.operar" not in principal["permissions"]
+    async with session.begin():
+        assignments = (await session.execute(
+            text("SELECT equipo_id FROM equipos_integrantes WHERE account_id=:a"),
+            {"a": auth_context.accounts["qa"].id},
+        )).scalars().all()
+    assert assignments == [equipo["equipo_id"]]
+
+    async def snapshot_operational() -> dict[str, list[str]]:
+        # Exact full-row snapshots, including the operational audit ledger.
+        tables = (
+            "secciones", "categorias", "ums", "catalogo_materiales",
+            "equipos", "equipos_integrantes", "equipo_material_config",
+            "referencia_materiales", "inventario_almacen", "inventario_fibra",
+            "inventario_equipos", "movimientos_cabecera", "movimientos_detalle",
+            "seguimientos", "seguimiento_items", "actas_reportes",
+            "actividades_reportes", "operaciones_idempotencia", "auditoria_eventos",
+            "actor_almacen_scopes", "administradores",
+        )
+        snapshot: dict[str, list[str]] = {}
+        async with session.begin():
+            for table in tables:
+                snapshot[table] = list((await session.execute(text(
+                    f"SELECT row_to_json(t)::text FROM {table} t "
+                    "ORDER BY row_to_json(t)::text"
+                ))).scalars().all())
+        return snapshot
+
+    before = await snapshot_operational()
+    assert before["movimientos_cabecera"] == []
+    assert before["movimientos_detalle"] == []
+    assert auth_context.execute(
+        "SELECT id FROM security_audit WHERE event='denial'"
+    ) == []
+    checkouts_before = tenant_access_spy.checkouts
     resp = await client.post(
         "/api/v1/movimientos",
         json={
@@ -293,19 +345,45 @@ async def test_REQ_FO_002_sin_scope_fo_403(client: AsyncClient) -> None:
         },
     )
     assert resp.status_code == 403
-    assert resp.json()["error"]["code"] == "AUTHORIZATION_FAILED"
+    assert resp.json()["error"]["code"] == "PERMISSION_DENIED"
+    assert set(resp.json()) == {"error"}
+    assert resp.json()["error"] == {
+        "code": "PERMISSION_DENIED",
+        "message": "Permiso insuficiente",
+        "actor": "qa",
+        "required_scope": [],
+    }
+    assert tenant_access_spy.checkouts == checkouts_before
+    after = await snapshot_operational()
+    assert after == before
+    assert after["movimientos_cabecera"] == []
+    assert after["movimientos_detalle"] == []
+
+    denials = auth_context.execute(
+        "SELECT actor, result, organization_id::text, target, details, "
+        "correlation_id, at FROM security_audit WHERE event='denial' ORDER BY id"
+    )
+    assert len(denials) == 1
+    actor, result, organization_id, target, details, correlation_id, at = denials[0]
+    assert (actor, result, organization_id, target) == (
+        "qa", "denied", auth_context.organizations["a"], "/api/v1/movimientos",
+    )
+    assert details == {"code": "PERMISSION_DENIED", "method": "POST"}
+    assert correlation_id == resp.headers["X-Trace-Id"]
+    assert correlation_id
+    assert at is not None
 
 
 async def test_REQ_FO_002_no_integrante_destino_403(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-1 + V3: un actor con scope FO pero SIN membresía en la unidad
     destino recibe 403 al crear el borrador TEAMS."""
-    fo = await seccion_fo(client)
-    await _scopes_fo(session, fo["almacen_id"])
-    material = await crear_material(client, descripcion="FO ajeno")
+    fo = await seccion_fo(client_admin)
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
+    material = await crear_material(client_admin, descripcion="FO ajeno")
     equipo = await crear_equipo(
-        client, nombre="Equipo ajeno", integrantes=["otro"]
+        client_admin, nombre="Equipo ajeno", integrantes=["otro"]
     )
     resp = await client.post(
         "/api/v1/movimientos",
@@ -320,11 +398,12 @@ async def test_REQ_FO_002_no_integrante_destino_403(
 
 
 async def test_REQ_FO_002_cancelacion_revertir_sin_stock_equipo_400(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: reversión no-negativa — si la unidad ya no dispone del stock a
     revertir, fn_cancelar_movimiento hace RAISE y mapea a 400 dejando el
     movimiento CONFIRMADO."""
+    client = client_admin
     material, equipo, origen = await _setup_fo(client, session)
 
     b1 = await borrador_teams(
@@ -359,12 +438,13 @@ async def test_REQ_FO_002_cancelacion_revertir_sin_stock_equipo_400(
 
 @pytest.mark.critical
 async def test_REQ_TRF_INV_003_devol_post_eliminacion_recrea_fila_upsert(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-TRF-INV-003: tras eliminar la fila FO (DELETE con motivo), una
     devolución DEVOL posterior hacia la raíz FO recrea la fila vía el UPSERT
     de fn_procesar_movimiento — traza auditable ELIMINACION_FO →
     DEVOL_DEVOLUCION sin corrupción de stock."""
+    client = client_admin  # R12: FO deletion is OA-only.
     material, equipo, origen = await _setup_fo(client, session)
 
     b1 = await borrador_teams(

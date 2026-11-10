@@ -136,11 +136,12 @@ async def test_RF_2_E3_la_solicitud_siguiente_funciona(
 
 
 async def test_RF_2_dominio_transaccional_conserva_su_mensaje(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """El mapeo 22003 propio de `services/transaccional.py` (desborde de
     NUMERIC dentro de una stored function) conserva su código y mensaje de
     dominio: `BusinessRuleError` se lanza antes que el handler global."""
+    client = client_admin  # R12/R14: reach the transactional numeric check.
     material = await crear_material(client, descripcion="Mat dominio")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=999999999.999

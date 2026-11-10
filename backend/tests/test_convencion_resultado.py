@@ -292,8 +292,9 @@ def test_RF_5_b_barrido_detecta_asignaciones_con_otro_literal() -> None:
 
 @pytest.mark.critical
 async def test_RF_5_c_flujo_representativo_solo_emite_exito(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
+    client = client_admin  # Explicit OA for stock/catalog/cancellation operations.
     # Catálogo (alta con categoría + modificación: triggers de auditoría).
     cat = await client_admin.post(
         "/api/v1/catalogo/categorias", json={"nombre": "Cat RF5"}

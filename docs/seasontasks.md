@@ -5,7 +5,9 @@
 > **Not archived** with individual OpenSpec changes. Detailed technical tasks live in `openspec/changes/<change>/tasks.md`; task cross-references use `S0X/Tn` (e.g. `S01/T1`), keeping the `T1..Tn` identifiers of `.agents.md` §6.
 > **Language:** engineering text in English; operator-facing labels remain approved Spanish.
 
-> **Current recovery point — 2026-11-09, D-080/D-081:** T19 `APPROVED` `[x]`; T20 alone authorized. A01–A19 approved/applied; A19 preserves actual OA attribution, the complete Referencia cycle and assigned-SZ denial/data/audit checks. Final backend **726 passed / 192 failed / 0 errors**, SQL **50 passed**, MyPy **eight B-008**. T20 remains **`BLOCKED` `[ ]` at A20** (one retired-section denial-message assertion, §E.27); 191 other permission/context scenarios remain. Read §C/§E.27 first; older handoffs are historical. E01's bounded compatibility is preserved; no T21+ authorization.
+> **T20 APPROVED / CLOSED — 2026-11-10, D-099 (supersedes every T20-incomplete/blocked statement below; read §E.36 and §G).** T1–T20 approved; T21–T33 pending/unauthorized.
+>
+> **Historical (superseded) — Compaction recovery point 2026-11-10, D-089/D-090:** read **§E.31**, then §C/§E.30. T1–T19 approved; T20 **unchecked/unapproved**, technically blocked by the last verified **852 PASS / 66 FAIL / 0 ERROR** baseline; SQL **50 PASS**, MyPy **eight existing B-008 errors** (focused 111 files clean). **E03's narrowly bounded correction is owner-authorized but NOT IMPLEMENTED and NOT VERIFIED.** Its canonical analysis and Build-mode plan are preserved in §E.31; no further E03 approval is needed within those conditions unless a normative contradiction/new gate appears. Execution is paused for `/compact`; next action is recover governance and resume E03 in Build mode, then authorized T20 migration. HEAD `cac9a37b98146bbf47b8439c8a453bf73d09a003`, branch `feature/s01-identidad-tenant-rbac`; 17 tracked unstaged modifications, clean index/no untracked files, all preserved. E01/E02 resolved and bounded; T21+ unauthorized. This checkpoint changes records only and runs no tests.
 
 ---
 
@@ -42,18 +44,18 @@ Statuses use `docs/Seasons.md` §10.1. S01 is `IMPLEMENTING` (T1 approved D-033;
 
 ```yaml
 active_season: S01
-active_sdd_phase: "3-6 approved (Checkpoints A/B closed); 7 Implementación — T1-T19 approved/closed; T20 BLOCKED at assertion gate; T21+ not authorized"
+active_sdd_phase: "3-6 approved; 7 Implementación — T1-T20 approved/closed (T20 D-099); T21-T33 pending and unauthorized; next in sequence T21 (not authorized)"
 active_openspec_change: "2026-11-s01-identidad-tenant-rbac"
 artifacts:
   proposal_md: "approved scope at Checkpoint A"
   spec_md: "v3.1 approved at Checkpoint A: 83 ids, 59 active, 24 reserved-inactive, 113 active scenarios, matrix Annex A-v4"
   ears_md: "derived from spec.md v3.1, one-to-one (83/83)"
   plan_md: "APPROVED at Checkpoint B (2026-11-04, D-032)"
-  tasks_md: "33 tasks; T1-T19 [x] APPROVED (T19 D-072); T20 [ ] BLOCKED at A20 (D-081); A01-A19 approved/applied and E01 preserved; T21-T33 [ ] PENDING, unauthorized"
-active_task_id: S01/T20        # authorized alone 2026-11-09, D-072
-current_task_id: S01/T20
-current_checkpoint: "A/B CLOSED/APPROVED; T1-T19 APPROVED/CLOSED; T20 BLOCKED at Referencia retired-section message assertion A20 (E.27); T21+ not authorized; C/D not started"
-last_verified_task_id: S01/T19   # approved/closed 2026-11-09 (D-072)
+  tasks_md: "33 tasks; T1-T20 [x] APPROVED; T21-T33 [ ] PENDING, unauthorized"
+active_task_id: null        # T20 closed APPROVED 2026-11-10 (D-099); no task authorized
+current_task_id: null
+current_checkpoint: "T20 APPROVED/closed (D-099); session handed off; next in sequence T21, NOT authorized; no commit/branch"
+last_verified_task_id: S01/T20   # approved/closed 2026-11-10 (D-099)
 # Task execution protocol (tasks.md "Execution protocol"): ONE TASK -> IMPLEMENT -> VERIFY -> REPORT -> STOP -> OWNER APPROVAL -> NEXT TASK
 # States: PENDING | AUTHORIZED | IN_PROGRESS | AWAITING_OWNER_APPROVAL | APPROVED | CHANGES_REQUESTED | BLOCKED. A task is closed only when APPROVED; [x] in tasks.md = verified AND owner-approved.
 task_execution:
@@ -78,18 +80,18 @@ task_execution:
     T17: APPROVED              # owner formal approval 2026-11-08 (D-068) with transfer-read option A; closed, checkbox [x]
     T18: APPROVED              # owner formal approval 2026-11-09 (D-070); closed, checkbox [x]
     T19: APPROVED               # owner accepts evidence and AC-P09-C deviation, D-072
-    T20: BLOCKED                # A01-A19/E01 implemented; new assertion A20 not approved, E.27
-  authorized_task: S01/T20
-  authorization_reference: '2026-11-09: T20 ONLY D-072; A01-A13 D-074; A14-A17/E01 Option 1 D-076; A18 D-078; A19 D-080; additional assertion A20 gated; T6/T16/T17 dependencies approved'
-  last_approved_task: S01/T19
-  last_approval_reference: '2026-11-09: owner approved T19 including documented AC-P09-C deviation (D-072)'
+    T20: APPROVED              # owner formal approval 2026-11-10 (D-099) incl. A01-A21/E01-E06 and audit corrections F1/F2; closed, checkbox [x]
+  authorized_task: null
+  authorization_reference: 'none; T20 authorization (D-072/D-083/D-087/D-089/D-091/D-093/D-095/D-097) consumed by approval D-099; T21+ require a new owner instruction'
+  last_approved_task: S01/T20
+  last_approval_reference: '2026-11-10: owner formally approved T20 (D-099): fixtures migrated to real sessions, A01-A21/E01-E06 reconciliations, audit F1/F2; backend 952/0/0, SQL 50, MyPy eight B-008'
   next_task_authorized: false    # T21+ require a new owner instruction
-last_verified_commit: 0c0e398ade0e6c4c698915d8bd43a9d237bc30c1  # current HEAD; preserved later work and T20 remain uncommitted
+last_verified_commit: cac9a37b98146bbf47b8439c8a453bf73d09a003  # verified HEAD 2026-11-10; T20 work remains uncommitted (21 modified paths)
 spec_approval_reference: "owner message 2026-11-04 (Checkpoint A closed; D-029)"
 plan_approval_reference: '2026-11-04: "Apruebo Checkpoint B. Autorizo iniciar T1" (D-032)'
 final_owner_approval_reference: null
 constitution_ratification_reference: "Owner decision B-001/C1, 2026-11-03 (D-001)"
-implementation_authorized: true    # T20 ONLY; currently stopped at assertion gate; T21+ not authorized
+implementation_authorized: false   # T20 closed (D-099); T21+ require a new owner instruction
 ```
 
 ## D. Milestone tracking
@@ -1037,10 +1039,495 @@ Remaining failing modules/counts: `test_ajuste_desde_material` 6; `test_auditori
 
 **Acceptance / stop (D-081):** reusable genuine control-account/login fixtures and approved A19 security/business checks verified; unchanged-test preservation verified; mandatory full backend green **not satisfied** (192 failures), full SQL green satisfied, full MyPy still fails only B-008. T20 remains **`BLOCKED` `[ ]`**, incomplete and unapproved, not awaiting final task approval. Implementation stopped immediately at A20; subsequent work was verification/evidence only. Await explicit owner decision on A20; 191 other permission/context scenarios remain T20 work. T19 evidence and its AC-P09-C limitation remain preserved; T21–T33 unauthorized and not started.
 
+### E.28 S01/T20 — Governance recovery, interrupted A20 verification and E02 stop (2026-11-10)
+
+**Authority and preflight (D-083):** owner renewed authorization for **T20 only**, explicitly confirmed A01–A20 approval and required verification of the interrupted A20. Recovered actual branch `feature/s01-identidad-tenant-rbac`, HEAD **`cac9a37b98146bbf47b8439c8a453bf73d09a003`** (different from the supplied historical `c9caa37`), clean index and working tree. A20 code and D-082 were already committed; stale A20-blocked headers were not evidence of missing approval or failed implementation. No existing work was discarded. No commit or branch was created in this session.
+
+**Context Reference Protocol:** consulted ratified Constitution v2.0 §§1–5/9/10/12/13; `.agents.md` authority/SDD/role restrictions; actual tester, QA, auditor, security and DBA agent instructions; Seasons §§0/3/9/10; this register §§C/E.23–E.27/F; active `proposal.md`, canonical `spec.md` §§5/12, derived `ears.md`, approved `plan.md` §§2/3/4/6 and `tasks.md` execution/context protocol and T20. Canonical master error/access rules were consulted for E02; no archived change was used. Dependencies T6 D-048, T16 D-066 and T17 D-068 remain approved. Reviews here are **orchestrator-perspective**, not independent subagent approvals. OpenSpec CLI remains absent (`command -v openspec` returned no path); status/apply/validation CLI commands were not runnable and nothing was installed.
+
+**Recovered approval map:** A01–A13 = §E.23/D-074 (retired header/session/CORS/OpenAPI assertions); A14–A17 = §E.24/D-076 (missing session and bounded OA/SZ catalog/audit reconciliation); E01 = §E.24–E.25/D-076 Option 1, only operational identities at catalog POST and summary GET, with six regression guards; A18 = §E.25/D-078 (local-config OA audit attribution plus assigned-SZ denial); A19 = §E.26/D-080 (complete Referencia OA audit cycle plus assigned-SZ write denials); A20 = §E.27/D-082 (exact denial message/code/identity with unchanged business state and central evidence). The current owner instruction reconfirms these approvals, not task completion.
+
+**Interrupted A20 verified before further edits:** `test_referencia.py::test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403` already implements the approved changes: real OA setup 201; initial-permission, explicitly assigned SZ `intruso` read 200/total 1; all three POST/PATCH/DELETE return 403 with exact `Permiso insuficiente`, `PERMISSION_DENIED` and real `intruso`; after each denial, complete reference rows, 11-table business checksums and operational Referencia events remain equal. Final row count stays 1; exactly three central records verify principal, tenant, ordered target/method, denied result, code and matching nonempty request correlation IDs. No extra grant. Focused A20/A19/E01 run **8/0/0**, then recovered full baseline **727/191/0**. All 47 Referencia cases later pass in the 139-case related selection and final full run. No A20 implementation change was necessary.
+
+#### T20 migration delivered before the new gate
+
+All existing assertions, test names, parameters and collection are retained. The shared `qa` remains SZ with initial permissions only; every OA use below is an explicit local fixture binding, never a role fallback or global elevation.
+
+| Modules / scenarios | Authorized context and preserved evidence |
+|---|---|
+| `test_ajuste_desde_material.py` (six cases) | Explicit OA performs catalog/stock operations (R12/R14). Exact deltas, no-op motives, SKU audit facts, rollback and General/Unit/FO isolation assertions are unchanged. |
+| `test_auditoria.py` (six positive cases) | Explicit OA prepares operations and reads the operational ledger (R28). Filters, limit, movement metadata, readable fields and retained soft-deleted history stay unchanged. A17's real SZ denials and the mutation-route 405 checks remain unchanged. |
+| `test_busqueda_granel.py` (eight cases) | Only catalog population uses OA (R14); every tested read, ordinal/filter/validation request remains genuine initial-permission SZ `qa` (R13). |
+| `test_convencion_resultado.py` / `test_e2e_flujo.py` (one workflow each) | Explicit tenant OA is required for catalog, Unit, initial-stock, adjustment and cancellation steps (R12/R14/R16/R20). All stored-function, exact balance reversal, state/error and immutable-ledger assertions survive unchanged. |
+| `test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403` | OA prepares FO lookup/material/Unit; SZ `qa` is explicitly assigned that Unit, receives **no transfer grant**, and performs the original prohibited POST. The original 403 assertion passes; the untouched code assertion exposes E02 below. No other FO scenario was migrated after discovering the gate. |
+
+No production, schema, migration, dependency, frontend or shared-authentication fixture changed. No SQL assertion changed. No test was deleted, skipped, marked xfail or suppressed.
+
+#### Verification commands and exact results
+
+Commands run from `backend/` except the evidence script. Every pytest invocation uses its own disposable T6 PostgreSQL cluster, private Unix socket and disabled TCP listener. The `p2_test`-named clone exists **only inside the newly owned cluster**. Existing `p2` and existing `p2_test` were never connected to or modified. Final process inspection found no pytest or temporary PostgreSQL process; normal cleanup completed.
+
+| Command | PASS / FAIL / ERROR; result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_referencia.py::test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403 tests/test_referencia.py::test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos tests/test_authorization_error_t20.py -q --tb=short --junitxml=/tmp/opencode/t20_resume_a20_focus.xml` | **8 / 0 / 0**, 5.91 s |
+| `.venv/bin/python -m pytest tests/ -q --tb=short --junitxml=/tmp/opencode/t20_resume_baseline.xml` | **727 / 191 / 0**, 918 cases, 658.91 s, zero skips |
+| `.venv/bin/python -m pytest sql_tests/ -q --tb=short --junitxml=/tmp/opencode/t20_resume_sql.xml` | **50 / 0 / 0**, 2.33 s |
+| `.venv/bin/python -m pytest tests/test_ajuste_desde_material.py tests/test_auditoria.py tests/test_busqueda_granel.py tests/test_convencion_resultado.py tests/test_e2e_flujo.py -q --tb=short --junitxml=/tmp/opencode/t20_resume_group1.xml` | **31 / 0 / 0**, 16.33 s |
+| `.venv/bin/python -m pytest tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403 -q --tb=short --junitxml=/tmp/opencode/t20_resume_e02_gate.xml` | **0 / 1 / 0**, 2.76 s; original exact code assertion fails |
+| `.venv/bin/python -m pytest tests/test_referencia.py tests/test_auth_http.py tests/test_auth_primitives.py tests/test_totp_primitives.py tests/test_permissions_matrix.py tests/test_tenancy_routing.py tests/test_unit_scope_t17.py tests/test_users_permissions_t18.py tests/test_platform_audit_t19.py tests/test_authorization_error_t20.py -q --tb=short --junitxml=/tmp/opencode/t20_resume_auth_reference.xml` | **139 / 0 / 0**, 91.21 s; real sessions, CSRF/Origin, MFA, RBAC, Unit/tenant routing and central/operational audit regressions |
+| `PYTHONPATH=/tmp/opencode .venv/bin/python -m pytest -p t20_resume_observer tests/ -q --tb=short --junitxml=/tmp/opencode/t20_resume_final_backend.xml` | **749 / 169 / 0**, 918 cases, 661.24 s, zero skips/xfails |
+| `.venv/bin/python -m pytest sql_tests/ -q --tb=short --junitxml=/tmp/opencode/t20_resume_final_sql.xml` | **50 / 0 / 0**, 2.51 s |
+| `.venv/bin/python -m mypy app/ tests/` (before and after edits) | **FAIL: exactly eight B-008 errors**, two of 176 files; **zero new errors**. `_generar_especial(None)` at `test_plantilla_reporte_unidad.py:241,261`; optional worksheet errors at `test_reportes_unidad.py:417,420,422,423,583,584`. |
+| `.venv/bin/python -m mypy app/ tests/test_ajuste_desde_material.py tests/test_auditoria.py tests/test_busqueda_granel.py tests/test_convencion_resultado.py tests/test_e2e_flujo.py tests/test_fo_transferencias.py tests/test_referencia.py tests/helpers/ tests/conftest.py` | **PASS: 117 source files**, zero errors |
+| `backend/.venv/bin/python /tmp/opencode/t20_resume_verify.py` (repo root) | **PASS**: assertion ASTs identical to verified HEAD in all six edited modules, same 918 collected IDs, all 727 recovered passes retained, **22 additional existing cases pass**, no regression. Classifies every failure using JUnit and actual denied responses. |
+
+The temporary read-only observer wraps `AsyncClient.send`, awaits the original operation, records only 403 error bodies/method/path for failed nodes and returns the identical response. It changes no principal, response, permission or assertion. Its output `t20_resume_final_denials.json` demonstrates the current first cause of all 13 terse assertions rather than assuming they still share the historical cause. Logs use the XML basenames plus `.log`; MyPy logs are `t20_resume_mypy.log`, `t20_resume_final_mypy.log`, `t20_resume_focused_mypy.log`. Temporary files can disappear; counts, commands, causes and proposals are durable here. `git diff --check` passes.
+
+#### Remaining failures: demonstrated first cause, not completed business verification
+
+| First cause | Count | Evidence / disposition |
+|---|---:|---|
+| Explicit authenticated module/context denial | **155** | Actual error body at the first failed assertion is `Permiso insuficiente`; real scenario preparation/identity/grants/assignments still need migration. |
+| Terse first assertion, independently observed module denial in this final run | **13** | Nine quick-operator validation cases and four Unit-nomenclature cases receive 403/PERMISSION_DENIED as genuine `qa`; intended 422/404 behavior remains unverified behind that boundary. |
+| Unresolved machine-readable denial contract E02 | **1** | The assigned SZ is correctly denied 403 by `POST /movimientos`; test expects `AUTHORIZATION_FAILED`, actual `PERMISSION_DENIED`. |
+| **Total** | **169** | Zero setup errors, zero unclassified first failures; no inference of downstream stock/report correctness. |
+
+Failing module totals: FO transfers 11 (including E02), FO unified 5, FO value edge cases 15, consumption inversion 17, quick operators 37, reports 20, ID robustness 1, decimal stock 7, multi-origin transfers 15, Unit nomenclature 12, unit value 29. No new stock, transaction or reporting defect was confirmed in the migrated groups. Recovered baseline **727/191/0 → 749/169/0**; prior documented stop **726/192/0 → 749/169/0** includes the now-verified A20 pass.
+
+#### E02 — exact owner decision required; neither option applied
+
+| Field | Reproduced conflict / bounded proposal |
+|---|---|
+| Exact test | `backend/tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403`, current line 302 |
+| Existing assertions | `assert resp.status_code == 403`; `assert resp.json()["error"]["code"] == "AUTHORIZATION_FAILED"` |
+| Reproduction | OA prepares FO/material/Unit; real SZ `qa` is assigned the Unit with initial permissions only and no `transferencias.operar`; original payload POSTs `/api/v1/movimientos`. 403 passes; unchanged code comparison fails with `PERMISSION_DENIED != AUTHORIZATION_FAILED`. The final run's read-only observer also records actor `qa`, message `Permiso insuficiente`, `required_scope: []`. |
+| Binding basis | REQ-RBAC-004 retires section scope and allows SZ transfers only with an explicit grant; REQ-RBAC-006 default deny; REQ-RBAC-011 preserves existing error semantics except approved differences; plan §4 keeps canonical authorization errors. E01 explicitly authorizes compatibility on **catalog POST and summary GET only**; D-082/A20 authorizes its single Referencia message/code assertion only. Neither settles this route. |
+| **Option 1, recommended** | Preserve the test's **existing `AUTHORIZATION_FAILED` assertion**. Explicitly authorize the minimum production correction to extend the existing compatibility set in `app/security.py` by **only `("POST", "/api/v1/movimientos")` for operational identities**, retaining the PA exclusion. Verify unchanged 403, real actor, central denial audit, zero operational mutation/access before authorization, existing E01 guards and unaffected PA/S01-route errors. No global rewrite or grant changes. This is a new, bounded contract correction requiring owner approval before implementation. |
+| Option 2, proposed A21 | Explicitly approve a documented exception retaining `PERMISSION_DENIED` for this module-denial route and change **only this test's code expectation** to `PERMISSION_DENIED`. Keep 403, the real SZ without transfer grant, original identifiers/payload, and OA arrangement; add exact actor/message, unchanged movement/detail/stock/business/audit snapshots and one committed central denial with actor/tenant/path/method/result/correlation. Unit-scope errors and E01 remain unchanged. No test assertion or requirement is changed before approval. |
+
+**Acceptance and stop (D-084):** real-session fixture/migration work and A20 evidence verified; all existing assertions touched this session are unchanged; SQL green; backend mandatory green **not satisfied** and MyPy fails only known B-008. T20 stays **`BLOCKED` `[ ]`**, incomplete/unapproved, not `AWAITING_OWNER_APPROVAL`. Implementation stopped at E02; subsequent actions were verification/evidence only. Await the owner's explicit E02 choice; 168 other contexts remain T20 work. T19 and its AC-P09-C limitation are preserved; T21–T33 remain unauthorized/not started.
+
+**Durable recovery learning:** stale recovery headers can lag a later decision row and committed code (here D-082/A20). Check the latest decision, actual HEAD and focused test before declaring an assertion unapproved or reapplying it. Direct backend/SQL pytest uses the safe T6 bootstrap; never point at an existing developer database to recover evidence.
+
+### E.29 S01/T20 — E02 Option 2 reconciled and verified (2026-11-10)
+
+**Authority, scope and preservation (D-085):** owner explicitly authorized Build-mode execution of **E02 Option 2**, only in `backend/tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403`, retaining genuine SZ, OA setup, HTTP 403, original payload/identifiers, and business/security assertions. T20 only; no T21+. Rechecked Constitution §1.3 and S01 Context Reference Protocol, canonical `spec.md` REQ-RBAC-004/006/009/011, approved Q2/R19 and error-contract context. Actual branch/HEAD remain `feature/s01-identidad-tenant-rbac` / `cac9a37b98146bbf47b8439c8a453bf73d09a003`; nine pre-existing modified paths preserved. Reviews are orchestrator-perspective; no independent subagent approval claimed. No commit or branch created.
+
+**Canonical resolution, superseding §E.28's preliminary recommendation:** REQ-RBAC-011 is interpreted within canonical S01 `spec.md`, not independently above it. Approved Q2 and REQ-RBAC-004 replace section-scope authorization with explicit transfer permission plus assigned Unit. The current movement-creation contract in `openspec/openspec.yaml:197–203` specifies 403 without an `AUTHORIZATION_FAILED` literal. `plan.md` §4 preserves canonical error shape/403; neither that plan nor the approved scenarios prescribes that literal for a missing transfer permission. Therefore `PERMISSION_DENIED` is compatible with this specific S01 denial; the legacy test does not override the approved specification. This is test reconciliation, not a canonical requirement amendment or an inference that implementation defines correctness. E01/D-076's separately approved two-route compatibility is preserved without extension.
+
+**Implementation:** only the named function changed this continuation, plus status/evidence in this register, Seasons and active tasks. The original `client.post` call, movement payload, material/Unit/origin references and HTTP 403 assertion are AST-identical to HEAD. The sole changed existing assertion is the explicitly approved `AUTHORIZATION_FAILED` → `PERMISSION_DENIED`. Twenty-two added assertions prove:
+
+- `/auth/me` reports the real `qa` account ID/login, SZ role and owning tenant; no `transferencias.operar`; the tenant assignment points to exactly the arranged Unit's `account_id`.
+- The exact canonical error contains `PERMISSION_DENIED`, `Permiso insuficiente`, actor `qa` and empty `required_scope`.
+- No additional tenant session is opened by the denied POST. Exact, sorted full-row snapshots across **21 operational tables**, including movements/details, all three inventories, catalog, Units/assignments, consumption, activities, reports, idempotency and operational audit, are unchanged. Movement headers/details are empty both before and after: no transfer created.
+- A fresh owner connection to the control clone observes exactly one committed denial, with genuine actor `qa`, correct tenant, target `/api/v1/movimientos`, POST, denied result, matching error code, persisted timestamp and nonempty correlation equal to the response's `X-Trace-Id`.
+
+**Diagnostic correction, not waived:** the first focused attempt was **6 PASS / 1 FAIL / 0 ERROR** (5.50 s), because the added `/auth/me` identity check rotates CSRF and the scenario initially reused its prior token, yielding `CSRF_FAILED`. Inspection of `auth/router.py` and `auth/csrf.py` demonstrated the cause. The test now uses the CSRF token returned by `/auth/me` before the **unchanged original POST**; no authentication, Origin, CSRF or production behavior was bypassed/modified. Final focused and full results below verify the intended permission boundary. Durable test-fixture learning: after calling `/auth/me`, explicitly use its newly issued CSRF token; the existing generic fixture does not do this automatically.
+
+#### Verification and evidence
+
+Commands run from `backend/` unless noted. All pytest invocations used independent disposable T6 PostgreSQL clusters/private Unix sockets, TCP disabled. Existing `p2` and existing `p2_test` were never connected to or modified; the `p2_test` name belongs only to the disposable clone. Normal teardown completed; final process inspection found no pytest or temporary PostgreSQL process.
+
+| Exact command | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403 tests/test_authorization_error_t20.py -q --tb=short --junitxml=/tmp/opencode/t20_e02_focus_final.xml` | **7 PASS / 0 FAIL / 0 ERROR**, 5.02 s; E02 and all six E01 guards |
+| `.venv/bin/python -m pytest tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403 tests/test_authorization_error_t20.py tests/test_auth_http.py tests/test_permissions_matrix.py tests/test_unit_scope_t17.py tests/test_teams.py tests/test_devol.py tests/test_cancelaciones.py tests/test_referencia.py::test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403 tests/test_referencia.py::test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos -q --tb=short --junitxml=/tmp/opencode/t20_e02_regression.xml` | **81 PASS / 0 FAIL / 0 ERROR**, 54.18 s; real auth/CSRF/MFA/RBAC, scoped transfers/returns, exact cancellation/stock invariants and A19/A20 |
+| `.venv/bin/python -m pytest tests/ -q --tb=short --junitxml=/tmp/opencode/t20_e02_backend.xml` | **750 PASS / 168 FAIL / 0 ERROR**, same 918 cases, 679.27 s; zero skips/xfails |
+| `.venv/bin/python -m pytest sql_tests/ -q --tb=short --junitxml=/tmp/opencode/t20_e02_sql.xml` | **50 PASS / 0 FAIL / 0 ERROR**, 1.88 s |
+| `.venv/bin/python -m mypy app/ tests/` | **FAIL: eight known B-008 errors only**, two of 176 checked files; zero new errors. `_generar_especial(None)` at `test_plantilla_reporte_unidad.py:241,261`; optional worksheet errors at `test_reportes_unidad.py:417,420,422,423,583,584`. |
+| `.venv/bin/python -m mypy app/ tests/test_fo_transferencias.py` | **PASS**, 103 checked source files, zero errors (both initial and final checks) |
+| `backend/.venv/bin/python /tmp/opencode/t20_e02_verify.py` (repo root) | **PASS**: only the named function differs from HEAD in its module; original POST AST identical, both original assertions retained in order with only approved literal substitution; 22 added assertions. Same 918 full-suite IDs; all 749 prior passes retained; E02 is the only recovered node; all 168 remaining failure nodes **and exact first-failure messages** match the preceding verified run. |
+
+Logs use the JUnit basenames plus `.log`; MyPy logs `t20_e02_mypy.log` / `t20_e02_mypy_focus_final.log`. The initial diagnostic is `t20_e02_focus.{xml,log}`. Temporary files can disappear; durable commands/counts/causes remain here. `git diff --check`: PASS. No tests deleted, skipped or suppressed; production, schemas, migrations, shared fixtures, SQL assertions, canonical requirements and architectural decisions unchanged. Governance edits are status/evidence only.
+
+**Remaining first-failure classification:** **155 explicit authenticated permission/context denials + 13 unchanged terse denials previously HTTP-observed in §E.28 = 168**. Their exact first-failure messages and node set are unchanged; no new failure or owner-approval gate surfaced. Downstream behavior behind these denials remains unverified. Failing modules/counts: FO transfers **10**, FO unified 5, FO value edge cases 15, consumption inversion 17, quick operators 37, reports 20, ID robustness 1, decimal stock 7, multi-origin transfers 15, Unit nomenclature 12, unit value 29. Backend **749/169/0 → 750/168/0**; SQL stays 50/0/0; B-008 unchanged.
+
+**Acceptance and stop (D-086):** E02 Option 2/A21 is implemented and verified within the single-scenario authorization. **E02 is resolved, not an outstanding owner decision.** T20 remains **`BLOCKED` `[ ]`, incomplete and unapproved**, because its mandatory full backend green criterion is not satisfied (168 unchanged context failures); full MyPy remains B-008 only. No new assertion/contract decision is requested. This limited execution stops after its evidence; remaining scenario migration is not represented as completed or silently absorbed into this one-test scope. T19/AC-P09-C limitation preserved; no T21 or subsequent task executed.
+
+### E.30 S01/T20 — Approved incremental migration continuation (2026-11-10)
+
+**Authorization (D-087):** owner accepts E02 reconciliation as completed and approves the incremental T20 plan, starting with FO transfers/unified FO and continuing routine in-scope fixture migrations without additional approvals. Existing assertion changes and material normative conflicts remain gated; T20 stays unchecked/unapproved and T21+ unauthorized. Recovered unchanged branch/HEAD `feature/s01-identidad-tenant-rbac` / `cac9a37b98146bbf47b8439c8a453bf73d09a003`; nine pre-existing modified paths and all E02 assertions preserved. Governance, canonical S01 rules, task dependencies and Context Reference Protocol remain as recovered in §§E.28–E.29. Reviews are orchestrator-perspective only.
+
+**Group 1, FO transfers and unified FO:** OA explicitly prepares catalog/Unit/FO stock; positive SZ transfer/return scenarios receive only `transferencias.operar`, exact Unit assignment and `inv_fo.ver` where their assertions read FO stock. Cancellation and FO deletion workflows explicitly use OA (R12/R20). The unassigned-SZ negative case has the transfer permission but no Unit, retaining a meaningful resource denial. Section-list reads stay SZ with only General read permission. Retired section-scope seeds are removed from this preparation; no legacy authorization restored. Unified-FO writes/invalid-field/invalid-origin workflows use explicit OA. All assertions and the full E02 test are unchanged from the pre-edit working tree.
+
+| Command (from `backend/`) | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_fo_transferencias.py tests/test_fo_unificado.py tests/test_authorization_error_t20.py -q --tb=short --junitxml=/tmp/opencode/t20_group_fo.xml` | **22 PASS / 0 FAIL / 0 ERROR**, 16.35 s, disposable T6 PostgreSQL; includes E02 and six E01 guards |
+| `backend/.venv/bin/python /tmp/opencode/t20_groups_verify.py` (repo root) | **PASS**: all existing assertions in the complete test tree match the captured pre-edit working tree; only two modules changed in this group |
+
+Group verification complete; routine implementation proceeds to the next approved coherent group. No full-suite result is inferred from this focus. Exact source/AST baseline is captured at `/tmp/opencode/t20_groups_assertions_before.json`; logs/XML use the command's basename. Existing `p2`/`p2_test` untouched; no production/requirements/migrations/commits/branches changed.
+
+**Group 2, decimals/FO value boundaries/ID robustness:** `test_fo_valor_casos_limite.py` uses explicit OA for stock, valuation writes, cancellations and audit reads; the concurrent-value scenario retains SZ catalog read after OA preparation and two genuine OA writer sessions. `test_stock_decimal.py` uses OA only for adjustment/cancellation/validation/audit operations; insufficient-stock and concurrent-transfer requests remain assigned SZ with only transfer + General read; decimal consumption uses assigned SZ with only `consumo.operar` after OA stock preparation. The single domain-overflow test in `test_robustez_ids.py` explicitly uses OA to reach its existing transactional error assertion. All business assertions unchanged.
+
+`.venv/bin/python -m pytest tests/test_stock_decimal.py tests/test_fo_valor_casos_limite.py tests/test_robustez_ids.py -q --tb=short --junitxml=/tmp/opencode/t20_group_decimal.xml`: **53 PASS / 0 FAIL / 0 ERROR**, 29.21 s, disposable PostgreSQL. Full-tree assertion-preservation check and `git diff --check`: PASS. Group verified; routine migration continues. No new owner gate or production change.
+
+**Group 3, consumption and official reports:** shared `_unidad_con_stock` / `_entrega` preparation now uses real OA for catalog, Unit and stock creation, with explicit account-ID assignments and only the SZ action being tested. Consumption operations remain SZ with `consumo.operar`; report transfer confirmation remains the granted/assigned original SZ, preserving literal `qa` authorship; the separate OA confirmer test still proves `admin-qa`. Foreign-Unit reports remain unassigned to `qa`; no-Unit identity remains unassigned. Extra material preparation, external return setup and report-cap arrangement use explicit OA. All report/XLSX, historical snapshot, isolation, closure and audit assertions unchanged.
+
+`.venv/bin/python -m pytest tests/test_inversion_consumo.py tests/test_reportes.py -q --tb=short --junitxml=/tmp/opencode/t20_group_consumption_reports.xml`: **46 PASS / 0 FAIL / 0 ERROR**, 49.44 s, disposable PostgreSQL. Full-tree assertion comparison and diff check: PASS. No production/contract change or new owner gate; routine migration continues.
+
+**Group 4, Unit nomenclature:** OA-only Unit/configuration administration now uses explicit OA to reach the unchanged 404/message assertions. Nonexistent-Unit consumption and transfer checks receive only their action grant; no nonexistent Unit assignment is fabricated. Unit-stock preparation is OA-only, followed by an exact SZ assignment and the single consumo/transfer action under test. Unassigned foreign-Unit denial stays genuine regular identity; cancellation uses OA. The existing Unit-detail/integrante characterization retains all literal values and uses explicit OA creation. Focus: `.venv/bin/python -m pytest tests/test_unidad_nomenclatura.py -q --tb=short --junitxml=/tmp/opencode/t20_group_unit_names.xml`: **26 PASS / 0 FAIL / 0 ERROR**, 11.22 s. Full-tree assertion preservation/diff checks PASS.
+
+**Cross-group security checkpoint:** `.venv/bin/python -m pytest tests/test_auth_http.py tests/test_permissions_matrix.py tests/test_unit_scope_t17.py tests/test_users_permissions_t18.py tests/test_platform_audit_t19.py tests/test_authorization_error_t20.py tests/test_referencia.py::test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403 tests/test_referencia.py::test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos -q --tb=short --junitxml=/tmp/opencode/t20_groups_security.xml`: **68 PASS / 0 FAIL / 0 ERROR**, 50.35 s. `.venv/bin/python -m mypy app/ tests/test_fo_transferencias.py tests/test_fo_unificado.py tests/test_fo_valor_casos_limite.py tests/test_stock_decimal.py tests/test_robustez_ids.py tests/test_inversion_consumo.py tests/test_reportes.py tests/test_unidad_nomenclatura.py`: **PASS, 110 source files**. All PostgreSQL checks use disposable T6 clusters; no production or shared fixture change, no new owner gate in these groups.
+
+**Group 5, Valor Unitario up to E03:** OA now performs catalog/stock preparation and the relevant adjustment/deactivation; catalog reads stay SZ, combined valuation reads receive exactly General+FO read, and Unit read gets only its explicit assignment. The pre-existing positive/admin/validation assertions through `test_RF_008_campo_extra_422` are unchanged. In the first regular-user value-write denial, only material preparation moved to OA: the original SZ PATCH, both payloads, 403/code assertions and final value assertion remain unchanged. Module focus `.venv/bin/python -m pytest tests/test_valor_unitario.py -q --tb=short --junitxml=/tmp/opencode/t20_group_value_gate.xml`: **16 PASS / 14 FAIL / 0 ERROR**, 20.10 s. Thirteen failures remain unchanged setup/module denials; one now reaches E03. **Implementation stopped immediately at that new gate**; subsequent actions below are verification/evidence only. No remaining quick-operator or multi-origin scenario was edited or reinterpreted.
+
+#### Final verification at the mandatory stop
+
+| Exact command (from `backend/` unless noted) | Result |
+|---|---|
+| `PYTHONPATH=/tmp/opencode .venv/bin/python -m pytest -p t20_groups_observer tests/test_valor_unitario.py::test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios -q --tb=short --junitxml=/tmp/opencode/t20_groups_e03.xml` | **0 PASS / 1 FAIL / 0 ERROR**, 2.62 s; exact unchanged E03 code assertion, real actor/body independently observed |
+| `PYTHONPATH=/tmp/opencode .venv/bin/python -m pytest -p t20_groups_observer tests/ -q --tb=short --junitxml=/tmp/opencode/t20_groups_backend.xml` | **852 PASS / 66 FAIL / 0 ERROR**, 918 cases, 768.91 s; zero skips/xfails |
+| `.venv/bin/python -m pytest sql_tests/ -q --tb=short --junitxml=/tmp/opencode/t20_groups_sql.xml` | **50 PASS / 0 FAIL / 0 ERROR**, 2.59 s |
+| `.venv/bin/python -m mypy app/ tests/` | **Eight B-008 errors only**, two of 176 checked files; no new errors. `_generar_especial(None)` at `test_plantilla_reporte_unidad.py:241,261`; optional worksheet errors at `test_reportes_unidad.py:417,420,422,423,583,584`. |
+| `.venv/bin/python -m mypy app/ tests/test_fo_transferencias.py tests/test_fo_unificado.py tests/test_fo_valor_casos_limite.py tests/test_stock_decimal.py tests/test_robustez_ids.py tests/test_inversion_consumo.py tests/test_reportes.py tests/test_unidad_nomenclatura.py tests/test_valor_unitario.py` | **PASS, 111 source files**, zero errors |
+| `backend/.venv/bin/python /tmp/opencode/t20_groups_verify.py /tmp/opencode/t20_groups_backend.xml` (repo root) | **PASS:** complete existing assertion ASTs match the captured pre-edit working tree; no existing test removed; same 918 IDs, all 750 earlier passing cases retained; **102 additional passes**. Only nine scenario modules edited this continuation. |
+| `backend/.venv/bin/python /tmp/opencode/t20_groups_classify.py` (repo root) | **PASS:** all 66 failing nodes matched to actual HTTP denial responses, identity, route, missing permission and disposition; zero unclassified nodes |
+
+The temporary observer awaits the original `AsyncClient.send`, records only actual 403 method/path/status/error data, and returns the same response. It overrides no principal, role, permission or assertion. Existing E02/CSRF/MFA/tenant controls remain in effect. Logs/XML share the command basenames; final machine-readable denial/classification records are `/tmp/opencode/t20_groups_denials.json` and `t20_groups_remaining.json`. Temporary files may disappear; durable classification and node IDs follow. All PostgreSQL checks used disposable T6 clusters/private Unix sockets with TCP disabled; existing `p2`/`p2_test` were never accessed or modified. Final process inspection found no pytest/temporary PostgreSQL process. `git diff --check`: PASS. No production, shared authentication fixture, schema/migration, dependency, requirement or architectural decision changed; no commits/branches.
+
+#### Exact remaining classification
+
+**All 66 first denials are attributable to genuine SZ `qa` in tenant A, with initial permissions and no added grants in these remaining scenarios.** No Unit assignment has been arranged before the first denial in the 65 context-blocked cases; the E03 request is a tenant-level catalog operation, so Unit assignment is not its authorization criterion. Stock/report/transaction behavior behind these denials is not represented as verified.
+
+| Module / observed first request | Cases | Required context / intended downstream business checks |
+|---|---:|---|
+| Quick operators: POST `/catalogo`, AUTHORIZATION_FAILED | **20** | Catalog creation requires explicit OA (`catalogo.admin`), not elevating `qa`. Intended stock deltas, idempotency, rollback and negative permissions remain blocked. |
+| Quick operators: POST `/equipos`, PERMISSION_DENIED | **7** | Unit creation requires OA (`unidades.admin`); tested consumo/agregar-todo then needs the original regular identity's allowed action and exact Unit assignment. |
+| Quick operators: POST `/inventario/mover`, PERMISSION_DENIED | **4** | `inv_stock.admin` is OA-only; three payload validations plus one range validation must reach their unchanged 422 assertions under OA. |
+| Quick operators: POST `/inventario/sumar-cantidad`, PERMISSION_DENIED | **6** | OA-only `inv_stock.admin`; four payload validations, one range validation and the nonexistent-material 404 are currently masked. |
+| Multi-origin transfers: GET `/inventario/secciones/transferibles`, PERMISSION_DENIED | **15** | Explicit allowed read/transfer context is needed to resolve FO, followed by OA catalog/stock preparation and transfer-granted SZ assigned to the Unit. Original multi-source/atomicity/concurrency/report/reversal assertions remain unverified. |
+| Valor Unitario: POST `/catalogo`, AUTHORIZATION_FAILED | **13** | Explicit OA preparation still needed; subsequent FO denial/admin/no-op/decimal/validation scenarios have not been reached. |
+| Valor Unitario: PATCH `/catalogo/1`, PERMISSION_DENIED | **1** | **E03**: genuine SZ is denied 403, but the explicitly named canonical code and unchanged assertion require AUTHORIZATION_FAILED for a `valor_unitario` payload. |
+| **Total** | **66** | **56 unchanged explicit module/setup denials + 9 unchanged terse denials freshly HTTP-observed + 1 reproduced E03**. All 65 context first-failure nodes/messages match the prior verified run. |
+
+<details>
+<summary>Exact failing node IDs (module-relative; all parameter variants retained)</summary>
+
+`backend/tests/test_operadores_rapidos.py` — 37:
+- `test_REQ_P2_INV_001_sumar_cantidad_general_3_mas_50_igual_53`
+- `test_sumar_cantidad_fibra_optica`
+- `test_sumar_cantidad_cero_o_negativa_400_sin_efectos[0]`
+- `test_sumar_cantidad_cero_o_negativa_400_sin_efectos[-5]`
+- `test_sumar_cantidad_material_inexistente_404`
+- `test_sumar_cantidad_sin_registro_de_inventario_404`
+- `test_sumar_cantidad_payload_invalido_422[payload0]`
+- `test_sumar_cantidad_payload_invalido_422[payload1]`
+- `test_sumar_cantidad_payload_invalido_422[payload2]`
+- `test_sumar_cantidad_payload_invalido_422[payload3]`
+- `test_sumar_cantidad_actor_sin_alcance_403`
+- `test_REQ_P2_INV_007_sumar_cantidad_reenvio_idempotente`
+- `test_clave_distinta_si_aplica_nueva_suma`
+- `test_REQ_P2_INV_003_mover_general_a_fo_cantidad_parcial`
+- `test_mover_fo_a_general_y_retorno`
+- `test_mover_stock_insuficiente_400_atomico`
+- `test_mover_cantidad_cero_o_negativa_400[0]`
+- `test_mover_cantidad_cero_o_negativa_400[-1]`
+- `test_mover_destino_igual_al_origen_422_sin_efectos`
+- `test_mover_origen_sin_registro_404`
+- `test_mover_payload_invalido_422[payload0]`
+- `test_mover_payload_invalido_422[payload1]`
+- `test_mover_payload_invalido_422[payload2]`
+- `test_REQ_P2_INV_007_mover_reenvio_idempotente`
+- `test_REQ_P2_CON_003_agregar_todo_carga_todo_el_inventario_del_equipo`
+- `test_agregar_todo_segunda_invocacion_no_duplica_lineas`
+- `test_agregar_todo_reenvio_con_clave_devuelve_resultado_original`
+- `test_REQ_P2_CON_004_agregar_todo_en_seguimiento_cerrado_409`
+- `test_agregar_todo_seguimiento_de_otro_equipo_404`
+- `test_agregar_todo_seguimiento_inexistente_404`
+- `test_agregar_todo_actor_no_integrante_403`
+- `test_clave_idempotencia_no_se_persiste_en_auditoria`
+- `test_replay_de_clave_de_otro_actor_409_sin_divulgar_resultado[/api/v1/inventario/sumar-cantidad-payload0-suma-cruzada]`
+- `test_replay_de_clave_de_otro_actor_409_sin_divulgar_resultado[/api/v1/inventario/mover-payload1-mover-cruzada]`
+- `test_scope_general_sin_alcance_sobre_seccion_implicada_403`
+- `test_cantidad_fuera_de_rango_422[/api/v1/inventario/sumar-cantidad]`
+- `test_cantidad_fuera_de_rango_422[/api/v1/inventario/mover]`
+
+`backend/tests/test_transferencias_multi_origen.py` — 15:
+- `test_REQ_TRFM_002_004_borrador_mixto_201_cabecera_null`
+- `test_REQ_TRFM_004_homogeneo_conserva_origen_de_cabecera`
+- `test_REQ_TRFM_003_payload_legado_hereda_origen_de_cabecera`
+- `test_REQ_TRFM_005_linea_sin_origen_422`
+- `test_REQ_TRFM_005_origen_inexistente_422`
+- `test_REQ_TRFM_005_general_inactiva_422`
+- `test_REQ_TRFM_014_devol_con_origen_por_linea_422`
+- `test_REQ_TRFM_006_sin_scope_en_un_origen_403`
+- `test_REQ_TRFM_007_010_procesar_mixto_200_descuenta_cada_origen`
+- `test_REQ_TRFM_008_linea_insuficiente_400_rollback_total`
+- `test_REQ_TRFM_008_linea_general_sin_stock_nombra_su_seccion`
+- `test_REQ_TRFM_009_confirmaciones_concurrentes_orden_inverso_sin_interbloqueo`
+- `test_REQ_TRFM_011_acta_unica_con_todas_las_lineas_y_origenes`
+- `test_REQ_TRFM_012_cancelar_mixto_restituye_cada_origen`
+- `test_REQ_TRFM_004_patch_recalcula_cabecera`
+
+`backend/tests/test_valor_unitario.py` — 14:
+- `test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios` (**E03**)
+- `test_RF_008_no_admin_en_patch_fibra_con_valor_403`
+- `test_RF_008_no_admin_en_patch_fibra_null_y_mixto_403`
+- `test_RF_008_admin_en_patch_fibra_valor_y_null_noop`
+- `test_RF_008_patch_catalogo_modulo_extra_422`
+- `test_RF_008_admin_con_null_noop_sin_evento`
+- `test_RF_008_entradas_no_finitas_rechazadas_sin_cambios[{"valor_unitario": NaN}-nan]`
+- `test_RF_008_entradas_no_finitas_rechazadas_sin_cambios[{"valor_unitario": Infinity}-inf]`
+- `test_RF_008_entradas_no_finitas_rechazadas_sin_cambios[{"valor_unitario": -Infinity}--inf]`
+- `test_RF_008_entradas_decimales_invalidas_422[0.0001]`
+- `test_RF_008_entradas_decimales_invalidas_422[1.0005]`
+- `test_RF_008_entradas_decimales_invalidas_422[1000000000]`
+- `test_RF_008_desbordamiento_sql_22003_400_canonico`
+- `test_RF_008_respuestas_con_numero_json_no_string`
+
+</details>
+
+#### E03 — mandatory canonical-contract owner gate; no correction applied
+
+| Field | Exact evidence / bounded proposal |
+|---|---|
+| Test | `backend/tests/test_valor_unitario.py::test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios`, current line 349 |
+| Arrangement and request | OA creates `Material RBAC` and sets its value to 3.5; genuine initial-permission SZ `qa` PATCHes the same material with `{"valor_unitario": 2.5}`. Original loop also contains `{"valor_unitario": null}`; it is not reached after the first code assertion fails. |
+| Unchanged assertions | HTTP **403**, `error.code == "AUTHORIZATION_FAILED"`, final PostgreSQL value `Decimal("3.500")`. The final value assertion is likewise not reached; its correctness is not inferred from the denial. |
+| Observed | **403**, `{"error":{"code":"PERMISSION_DENIED","message":"Permiso insuficiente","actor":"qa","required_scope":[]}}`, confirmed by the read-only observer. The first failed assertion is the exact code comparison. |
+| Explicit canonical provision | `openspec/openspec.yaml:344–362`, PATCH `/api/v1/catalogo/{id_lista}`, 403: **"La presencia de `valor_unitario` en el payload exige rol administrador (AUTHORIZATION_FAILED); se evalúa antes de cualquier escritura"**. This explicitly names the literal, unlike the movement-creation route resolved by E02. |
+| Approved S01 provisions applied together | Canonical `spec.md` REQ-RBAC-002/006 and Annex A-v4 R14 require real module authorization and prohibit SZ catalog writes. REQ-RBAC-011 at line 376 preserves existing error semantics except approved changes. `plan.md` §4 preserves the canonical authorization shape/403. None of Q2, C8/C19, E01 or E02 changes this specifically named field-presence error code; E01 applies only to catalog POST/summary GET, E02 only movement POST. Requirement IDs are interpreted within canonical `spec.md`, not above it; production is not authority over these provisions. |
+| Origin of discrepancy | `backend/app/security.py:90–102` rejects missing route permission before the catalog handler and emits PERMISSION_DENIED outside E01. The SZ is correctly denied, but correct HTTP status alone does not settle the explicitly named machine-readable contract. No permission change or administrator role is appropriate. |
+| Recommended owner action | Authorize a **separately bounded production error-contract correction** preserving AUTHORIZATION_FAILED for the reproduced operational-identity PATCH `/api/v1/catalogo/{id_lista}` denial when the JSON payload explicitly includes `valor_unitario` (including null). Retain default deny, all permission/tenant/Unit checks, PA behavior, CSRF/Origin, the canonical envelope, zero business mutation and central denial audit; verify numeric/null cases and E01/E02/PA regressions. Preserve the existing test assertions. No broad route/global error-code replacement and no implementation before express authorization. |
+| If owner intends PERMISSION_DENIED instead | Clarify/approve the governing canonical exception through the required change-control process before authorizing an exact assertion reconciliation. A test-only replacement cannot silently overrule the explicitly named canonical code. No canonical amendment or such reconciliation is proposed as already approved. |
+
+**Previously identified candidates remain visible:** quick-operator `test_REQ_P2_INV_001_sumar_cantidad_general_3_mas_50_igual_53` still expects literal SZ `qa` stock-mutation attribution although R12 reserves the operation to OA; multi-origin `test_REQ_TRFM_006_sin_scope_en_un_origen_403` still removes a retired section scope and expects rejection despite approved Q2. Both remain blocked earlier in their unchanged preparation, as the table shows. Their intended assertions have **not** been newly runtime-reproduced, altered or proposed for reconciliation in this continuation; they must be reproduced against canonical provisions if reached after E03. No guessed replacement, blanket role grant or restored section scope was applied.
+
+**Acceptance / stop (D-088):** all four completed groups and the migrated positive Valor Unitario cases preserve every prior assertion and all 750 previous passes; no new inventory/report/transaction defect confirmed. Full backend green is **not satisfied** (66 failures); SQL green, full MyPy B-008 unchanged. T20 remains **`BLOCKED` `[ ]`**, incomplete/unapproved, not awaiting final task approval. **STOP for explicit E03 owner resolution.** E01/E02 and T19/AC-P09-C limitation preserved; T21–T33 unauthorized/not started.
+
+### E.31 S01/T20 — Pre-compaction handoff (2026-11-10)
+
+**Read this checkpoint first after `/compact`.** It supersedes older statements that E03 still awaits owner authorization. The owner has authorized its narrowly scoped investigation/correction and subsequent already-authorized T20 migration (D-089). **E03 has NOT been implemented or verified.** The intervening turn performed read-only canonical/implementation analysis only; this turn saves the checkpoint and stops, without application/test edits or test execution. T20 remains `[ ]`, incomplete/unapproved; T21–T33 unauthorized. T6/T16/T17 dependencies and T1–T19 approvals remain satisfied; T19's AC-P09-C lifecycle limitation stays assigned to T21.
+
+**Git verified now:** branch `feature/s01-identidad-tenant-rbac`; HEAD `cac9a37b98146bbf47b8439c8a453bf73d09a003`; **17 tracked unstaged modifications**, no staged changes/untracked files. No commits/branches created. The existing 14 modified test modules, plus three status/evidence records, are preserved:
+
+```text
+backend/tests/test_ajuste_desde_material.py
+backend/tests/test_auditoria.py
+backend/tests/test_busqueda_granel.py
+backend/tests/test_convencion_resultado.py
+backend/tests/test_e2e_flujo.py
+backend/tests/test_fo_transferencias.py
+backend/tests/test_fo_unificado.py
+backend/tests/test_fo_valor_casos_limite.py
+backend/tests/test_inversion_consumo.py
+backend/tests/test_reportes.py
+backend/tests/test_robustez_ids.py
+backend/tests/test_stock_decimal.py
+backend/tests/test_unidad_nomenclatura.py
+backend/tests/test_valor_unitario.py
+docs/Seasons.md
+docs/seasontasks.md
+openspec/changes/2026-11-s01-identidad-tenant-rbac/tasks.md
+```
+
+**Approved assertion/contract decisions, all preserved (exact proposals/evidence remain at the cited sections):**
+
+| IDs | Approved substance | Owner / evidence |
+|---|---|---|
+| A01–A07 | Hostile/missing/forged X-Actor no longer authenticates; real-session positive controls, real token validation and removed header metadata | D-074, §E.23–E.24 |
+| A08–A13 | CSRF CORS allowlist; missing-session catalog/Referencia/report 401 envelopes; narrow OpenAPI retirement; remaining authenticated validation/business assertions retained | D-074, §E.23–E.24 |
+| A14 | Missing-session valuation-summary 401 and zero tenant access | D-076, §E.24–E.25 |
+| A15–A17 | Genuine SZ catalog-write and operational-audit denials, with explicit OA success and central evidence; no shared-role escalation | D-076, §E.24–E.25 |
+| A18 | Local-configuration successful audit attributed to OA `admin-qa`; assigned SZ denied without mutation | D-078, §E.25–E.26 |
+| A19 | Complete OA Referencia create/edit/delete audit cycle, all original facts retained; assigned SZ write denials and no mutation | D-080, §E.26–E.27 |
+| A20 | Assigned SZ Referencia read retained; all three write denials require exact message/code/identity, unchanged business/events and central audit | D-082, §E.27–E.28 |
+| E01 | AUTHORIZATION_FAILED compatibility **only for operational identities on catalog POST and summary GET**, excluding PA; six focused guards | D-076, §E.25 |
+| E02 / A21 | Missing-transfer-permission movement POST uses PERMISSION_DENIED; original 403/payload/identity retained, 21-table no-mutation/zero-checkout/central-audit checks | D-085/D-086, accepted D-087, §E.29 |
+
+**E03 canonical conclusion and proposed correction:** Constitution §1.3 → canonical requirements with approved S01 deltas → subordinate design → implementation/evidence. S01 `spec.md` is canonical; `ears.md` is derived; requirement IDs have no independent authority above the specification. Read `spec.md` REQ-RBAC-002/006/009/011 and Annex A R14 together: catalog writes remain OA-only, while existing error semantics remain except approved differences. `ears.md:438–448` reproduces REQ-RBAC-011; `plan.md` §§3.1/4 preserves authorization/403. `openspec/openspec.yaml:344–362` explicitly requires AUTHORIZATION_FAILED when a catalog PATCH payload contains `valor_unitario`. No approved S01 exception was found for that specific literal; E01/E02 do not cover it. The existing handler in `backend/app/api/v1/catalog.py:276–278` checks field presence, but router-level `authorize` in `backend/app/security.py:90–102` rejects earlier with PERMISSION_DENIED. That is a production/code-contract discrepancy, not grounds to weaken the test. The observed E03 test is `test_valor_unitario.py::test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios`; after OA sets 3.5, genuine SZ PATCH with 2.5 returns 403/PERMISSION_DENIED. Its null iteration and final 3.500 assertion have not yet been reached.
+
+**Approved Build-mode plan, still unexecuted:** change only denial-code selection inside the existing missing-permission branch for the exact matched **PATCH `/api/v1/catalogo/{id_lista}`**, operational principal and top-level JSON-object key **`valor_unitario` present, including null**. Return existing AuthorizationError/403/AUTHORIZATION_FAILED with the genuine actor and unchanged canonical message/envelope/audit path; do not allow the request into the handler or open a tenant session. Preserve PA behavior, E01/E02, requests without that key, unrelated routes, malformed/non-object body handling, permissions, tenant/Unit checks, CSRF/Origin and immutable audit. Use public cached `Request.json()`, not a destructive body stream or new DTO dependency; the installed framework's JSON/body cache was inspected read-only. Do not extend this to `/fibra` or other routes without separate in-scope authority if a new gate appears. Expected production file: `backend/app/security.py`; focused coverage may extend `backend/tests/test_authorization_error_t20.py`, with existing business assertions unchanged. Add numeric/zero/null/mixed-field SZ/TC denials, actual actor/tenant/correlation/committed audit, no tenant checkout/no operational mutation, PA/no-field/unrelated-route controls, anonymous/CSRF/Origin checks and OA update/null no-op coverage.
+
+**Latest verified baseline, not a post-E03 result:** backend **852 PASS / 66 FAIL / 0 ERROR**, 918 nodes/no skips/no prior-pass regression; SQL **50 PASS / 0 FAIL / 0 ERROR**; MyPy **eight existing B-008 errors only**, focused **111 files clean**. Source: D-088/§E.30, exact commands/results and all 66 failing IDs are durable there. The 66 comprise **56 explicit setup/module denials + nine HTTP-observed terse denials + one E03**, in quick operators **37**, multi-origin transfers **15**, Valor Unitario **14**. All first denials use genuine SZ `qa`; 65 downstream business contexts remain unverified. The known quick-operator literal-qa mutation attribution and multi-origin retired-section-scope expectations remain unaltered, blocked in setup, not newly runtime-reproduced; reproduce and check canonical requirements before any reconciliation. B-008 remains in `test_plantilla_reporte_unidad.py` (two `_generar_especial(None)` errors) and `test_reportes_unidad.py` (six optional-worksheet errors). Temporary XML/log/scripts under `/tmp/opencode/t20_groups_*` may disappear; do not rely on them as the only recovery source.
+
+**Next intended action:** after compaction, recover `docs/constitution.md`, `.agents.md`/applicable agent instructions, Seasons S01 governance, this §E.31 plus §E.30/§C, and active S01 `spec.md`/`ears.md`/`plan.md`/`tasks.md` under the Context Reference Protocol. Verify Git again; resume the **authorized E03 correction in Build mode**, then already-authorized T20 scenario migrations. First run focused E03 plus E01/E02/PA/non-target/no-mutation/audit tests, relevant cross-module authorization regressions, full backend, SQL and MyPy; compare existing assertion ASTs/collected IDs/prior passes and record exact counts/new failure classification. Use the default disposable T6 PostgreSQL bootstrap only; never existing `p2`/`p2_test`. If approved canonical provisions materially contradict, or a new assertion/contract change outside E03 is needed, STOP with exact evidence for owner approval. T20 cannot be checked/approved without all acceptance criteria and explicit owner acceptance. No T21+, commits, branches, dependency installs or real-database changes authorized.
+
+**Checkpoint verification:** only the existing three S01 status/evidence records are edited now; no application/test change, no database-mutating test or new governance document. `git diff --check` is required before reporting. Recovery lesson retained: later explicit owner authorization supersedes a historical gate annotation; it does not imply implementation or passing verification. **STOP after reporting this checkpoint.**
+
+### E.32 S01/T20 — E03 implemented and verified; E04 gate (2026-11-10)
+
+**Authority and recovery (D-091):** owner accepted the recovery/E03 plan and authorized Build-mode execution within T20 only. Governance (Constitution §1.3, `.agents.md` hierarchy, S01 Context Reference Protocol, canonical `spec.md` REQ-RBAC-002/006/011, `plan.md` §4, `openspec/openspec.yaml:358–362`) and Git were recovered first: branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37`, 17 pre-existing unstaged paths preserved, clean index, no untracked files. No commit/branch/reset. Reviews are orchestrator-perspective only.
+
+**E03 implementation (`backend/app/security.py`, only production file changed):** in the existing missing-permission branch of `authorize`, `AUTHORIZATION_FAILED` is now also selected when **all** hold: role is not PA; route is exactly `("PATCH", "/api/v1/catalogo/{id_lista}")`; and the top-level JSON **object** contains the key `valor_unitario` (null/0 included), read via Starlette's cached `Request.json()` (`_payload_has_valor_unitario`). Unreadable, malformed, non-object bodies or any exception count as absent → unchanged `PERMISSION_DENIED`. Message, envelope, actor, 403, denial-audit path, MFA, CSRF/Origin, default deny, tenant isolation and handler flow unchanged; no tenant session is opened and the body stream is not re-consumed (FastAPI already parsed/cached it). E01 set unchanged; E02 untouched; not extended to `/fibra/...`, other routes/methods or PA.
+
+**Focused coverage (`tests/test_authorization_error_t20.py`, +19 cases):** SZ `qa` and TC `tc-qa` × five bodies (number, 0, null, mixed in either key order) → 403/AUTHORIZATION_FAILED, real actor, canonical message, zero tenant checkouts, value stays 3.500 and description unchanged, exactly one committed central denial (code, PATCH, denied, organization). Controls: same identities without the key → PERMISSION_DENIED; PATCH `/fibra/materiales/{id}` with the key, DELETE `/catalogo/{id}` and PA → PERMISSION_DENIED with zero checkouts; invalid JSON/array/string/null bodies never trigger; anonymous → 401 and missing CSRF → CSRF_FAILED with zero checkouts; OA 2.5 update 200 and null no-op 200 with value 2.500. Mutation check: disabling the new predicate fails 11 cases (10 new + the original E03 test); restored.
+
+| Exact command (from `backend/`) | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_authorization_error_t20.py tests/test_valor_unitario.py::test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios -q` | **26 PASS / 0 FAIL / 0 ERROR**, 16.32 s |
+| `.venv/bin/python -m pytest tests/test_fo_transferencias.py::test_REQ_FO_002_sin_scope_fo_403 tests/test_authorization_error_t20.py tests/test_auth_http.py tests/test_permissions_matrix.py tests/test_unit_scope_t17.py tests/test_users_permissions_t18.py tests/test_platform_audit_t19.py tests/test_catalogo_admin.py tests/test_catalogo.py tests/test_referencia.py tests/test_seguridad.py tests/test_cors.py -q` | **178 PASS / 0 FAIL / 0 ERROR**, 108.99 s (E01/E02/A15–A20/T16–T19 regressions) |
+| `.venv/bin/python -m pytest tests/ -q` (E03 only, before further migration) | **872 PASS / 65 FAIL / 0 ERROR**, 937 cases, 773.99 s; vs the 852/66/0 baseline: same 918 IDs, zero regressions, E03 recovered, +19 new passes |
+| Final, after Valor Unitario migration: `.venv/bin/python -m pytest tests/ -q --junitxml=/tmp/opencode/t20_e04_backend.xml` | **884 PASS / 53 FAIL / 0 ERROR**, 937 cases, 888.36 s |
+| `.venv/bin/python -m pytest sql_tests/ -q` | **50 PASS / 0 FAIL / 0 ERROR**, 2.88 s |
+| `.venv/bin/python -m mypy app/ tests/` | **eight known B-008 errors only** (`test_plantilla_reporte_unidad.py:241,261`; `test_reportes_unidad.py:417,420,422,423,583,584`), 176 files, zero new |
+
+All pytest invocations used disposable T6 PostgreSQL clusters/private sockets; existing `p2`/`p2_test` were never accessed. Comparison against `t20_groups_backend.xml` (852/66/0): all 918 prior IDs present, **no previously passing case regressed**, 13 recovered (E03 + 12 Valor Unitario setup cases), 19 new passing cases. Existing-assertion AST preservation (`/tmp/opencode/t20_groups_verify.py`, no args): PASS across the whole tree; `git diff --check` PASS. Logs/XML: `/tmp/opencode/t20_e03_*`, `t20_e04_*` (may disappear; durable results are here).
+
+**Valor Unitario migration (routine, setup only):** the 12 remaining setup-blocked cases now create/prepare catalog and FO stock through real OA `admin-qa`; the non-finite raw-body case uses `client_factory("admin-qa", raise_app_exceptions=False)` instead of the retired `X-Actor` header; the SQL-overflow case runs entirely as OA (its stock operations are `inv_stock.admin`); the JSON-number read case grants SZ `qa` only General+FO «Ver». All assertions unchanged. Module result: **29 PASS / 1 FAIL** (E04).
+
+#### E04 — new mandatory canonical-contract owner gate; no correction applied
+
+| Field | Exact evidence / bounded proposal |
+|---|---|
+| Test | `backend/tests/test_valor_unitario.py::test_RF_008_no_admin_en_patch_fibra_null_y_mixto_403`, assertion at line 385 |
+| Request | OA creates the material and FO stock; genuine SZ `qa` (initial permissions) sends PATCH `/api/v1/fibra/materiales/{id}` with first body `{"valor_unitario": null}` (second body `{"valor_unitario": 2.5, "descripcion": ...}` not reached). |
+| Unchanged assertions | `status_code == 403`; `error.code == "AUTHORIZATION_FAILED"`; value stays 1.000 and description unchanged (the latter two not reached). |
+| Observed | 403 reached; `assert 'PERMISSION_DENIED' == 'AUTHORIZATION_FAILED'`. Route requires `inv_stock.admin` (`permissions.py:300`), which SZ lacks, so router-level `authorize` denies before the handler. |
+| Canonical basis | `openspec/openspec.yaml:1360–1361`, PATCH `/api/v1/fibra/materiales/{material_id}` 403: «La presencia de `valor_unitario` … exige rol administrador (AUTHORIZATION_FAILED)». Same literal as E03; REQ-RBAC-011 preserves existing error semantics except approved decisions; no approved S01 exception covers this route. E03's authorization is route-specific and was deliberately not extended. The sibling test `test_RF_008_no_admin_en_patch_fibra_con_valor_403` asserts only 403 and passes. |
+| **Recommended minimal correction (not applied)** | Extend only `_VALOR_UNITARIO_GATE_ROUTE` in `security.py` to also match `("PATCH", "/api/v1/fibra/materiales/{material_id}")`, same predicate (non-PA, top-level object key present incl. null), same envelope/audit/no-mutation behavior; add the equivalent focused guards (the existing control asserting FO stays PERMISSION_DENIED would flip accordingly). Test assertions unchanged. |
+| Alternative | If the owner intends PERMISSION_DENIED here, approve the canonical exception through change control and then an exact test-only reconciliation. Neither is applied. |
+
+**Remaining first failures (52, unchanged from the 852/66/0 baseline messages):** quick operators **37**, multi-origin transfers **15** — all genuine SZ `qa` explicit module/setup denials as classified in §E.30; setup migration of those modules was intentionally **not** started because the E04 gate was reached. Previously identified candidate conflicts (literal-`qa` stock-mutation attribution; retired section-scope expectation) remain unaltered and unreproduced.
+
+**Acceptance and stop (D-092):** E03 is implemented and verified; no regression. T20 remains **`BLOCKED` `[ ]`**, incomplete/unapproved: backend 53 failures remain (E04 + 52 context-blocked), MyPy has only B-008. **STOP for explicit E04 owner decision.** T21–T33 unauthorized/not started; no commits/branches.
+
+### E.33 S01/T20 — E04 implemented and verified; E05/E06 owner gates (2026-11-10)
+
+**Authority and canonical check (D-093):** the owner conditionally approved E04 and then accepted the canonical verification and plan. Verified before editing: Constitution §1.3 (canonical OpenSpec with approved deltas outranks code/tests), `openspec/openspec.yaml:1360–1361` (PATCH `/fibra/materiales/{material_id}` → 403 «…exige rol administrador (AUTHORIZATION_FAILED)»), S01 `spec.md` REQ-RBAC-002/006/011 and Annex A R12/R14, `ears.md`, `proposal.md` and `plan.md:70` (`PATCH /fibra/*` → `inv_stock.admin`; `valor_unitario` admin-only). No S01 provision or approved decision (E01/E02/E03) contradicts or exempts this route → consistent; no conflict. Git recovered unchanged (branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37`, 17 pre-existing paths preserved; no commit/branch).
+
+**E04 implementation (`backend/app/security.py`, only production file):** `_VALOR_UNITARIO_GATE_ROUTE` became `_VALOR_UNITARIO_GATE_ROUTES`, a frozenset of exactly `("PATCH","/api/v1/catalogo/{id_lista}")` (E03) and `("PATCH","/api/v1/fibra/materiales/{material_id}")` (E04). Predicate unchanged: non-PA, permission already missing, top-level JSON object contains `valor_unitario` (null/0 included) via cached `Request.json()`; unreadable/non-object bodies → `PERMISSION_DENIED`. Envelope, 403, actor, MFA, CSRF/Origin, denial audit, tenant isolation, E01/E02, other FO routes (DELETE, POST carga-inicial) unchanged.
+
+**Tests:** the single E03 control that asserted FO PATCH stays `PERMISSION_DENIED` (`test_REQ_RBAC_011_E03_not_extended_to_other_routes_or_pa`, my own E03 test, not an original business assertion) was updated: it now proves non-extension using FO DELETE and FO POST `carga-inicial` (still `PERMISSION_DENIED`), keeping the catalog-DELETE and PA checks. Added 15 E04 cases in `tests/test_authorization_error_t20.py`: SZ/TC × five bodies (number, 0, null, two mixed orders) → 403/`AUTHORIZATION_FAILED`, real actor, canonical message, zero tenant checkouts, unchanged description/value, one committed central denial; no-key controls, PA and malformed/non-object bodies stay `PERMISSION_DENIED`; anonymous 401 / missing CSRF `CSRF_FAILED`; OA update 200, null no-op 200, mixed-field update 200. Mutation check (FO route removed): 11 failures including the original `test_RF_008_no_admin_en_patch_fibra_null_y_mixto_403`; restored. That original test now passes with assertions unchanged.
+
+**Migration after E04 (routine, assertions unchanged):**
+- `test_operadores_rapidos.py` — Sumar/Mover/idempotency/validation/range cases run as real OA `admin-qa` (R12: `inv_stock.admin`); the audit-redaction case likewise. “Agregar todo” preparation is OA, with the tested SZ assigned to the Unit by account ID and granted only `consumo.operar`; the foreign-Unit denial keeps a regular identity granted `consumo.operar` but unassigned (genuine resource denial); the “other Unit” 404 case also assigns the SZ to that Unit (as the legacy default membership did). The cross-actor idempotency replay uses a second real OA (`auth_context.account("otro-actor", role="OA")`) so the 409/no-disclosure assertions stay reachable. Assertions are AST-identical after normalizing the variable name `client`→`client_admin` in this module (the verifier normalizes only that one module).
+- `test_transferencias_multi_origen.py` — `_escenario` prepares via OA, assigns the Unit, grants SZ `qa` only `transferencias.operar`, `inv_general.ver`, `inv_fo.ver`, `unidad_inv.ver`, `reportes.ver`; retired section-scope seed removed; cancellation uses OA (R20). Assertions byte-identical to the pre-edit tree.
+- Net: 36 of 37 quick-operator cases and 14 of 15 multi-origin cases now pass; one case in each module is a gate below.
+
+| Exact command (from `backend/`) | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_authorization_error_t20.py tests/test_valor_unitario.py -q` | **70 PASS / 0 FAIL** (before the E05/E06 work) |
+| E01/E02/E03/E04 + FO + security regression (`test_fo_transferencias test_fo_unificado test_fibra test_authorization_error_t20 test_auth_http test_permissions_matrix test_unit_scope_t17 test_users_permissions_t18 test_platform_audit_t19 test_catalogo_admin test_catalogo test_referencia test_seguridad test_cors`) | **232 PASS / 0 FAIL / 0 ERROR**, 160.36 s |
+| `.venv/bin/python -m pytest tests/ -q --junitxml=/tmp/opencode/t20_e05_backend.xml` | **950 PASS / 2 FAIL / 0 ERROR**, 952 cases, 948.48 s |
+| `.venv/bin/python -m pytest tests/test_operadores_rapidos.py tests/test_transferencias_multi_origen.py -q` (re-run after a type-only edit) | **53 PASS / 2 FAIL** (E05, E06), identical |
+| `.venv/bin/python -m pytest sql_tests/ -q` | **50 PASS / 0 FAIL / 0 ERROR**, 2.78 s |
+| `.venv/bin/python -m mypy app/ tests/` | first run **12** errors = 8 B-008 + 4 `AsyncClient.context/identity` typing errors in my new setup code; fixed by using the `auth_context` fixture → **eight known B-008 errors only**, 176 files |
+
+Disposable T6 PostgreSQL clusters only; existing `p2`/`p2_test` never accessed; final process check shows no leftover temporary cluster. Comparison with the 852/66/0 baseline: all 918 prior IDs present, **no regression**, **64 recovered**, 34 new passing cases; vs. the E04-stage run (884/53/0): no regression, 15 new passes, 51 recovered. Existing-assertion AST preservation: PASS (`/tmp/opencode/t20_e05_verify.py`); `git diff --check` PASS. Logs/XML `/tmp/opencode/t20_e05_*` (may disappear; durable results here). The full-suite run preceded the final MyPy-only fixture edit; the affected modules were re-run (53/2) afterwards.
+
+#### E05 — mandatory assertion-reconciliation owner gate; nothing applied
+
+| Field | Evidence / bounded proposal |
+|---|---|
+| Test | `backend/tests/test_operadores_rapidos.py::test_REQ_P2_INV_001_sumar_cantidad_general_3_mas_50_igual_53`, assertion at line 80 |
+| Reproduction | OA `admin-qa` prepares material and General stock 3, then performs `POST /inventario/sumar-cantidad` (+50) — the route requires `inv_stock.admin` (`permissions.py:320`) which only OA holds. Everything through 200, `stock_nuevo == 53`, `reenvio_idempotente is False` and the General stock 53 passes. |
+| Unchanged assertion that fails | `assert eventos[0]["usuario"] == "qa"` → observed `'admin-qa' == 'qa'` |
+| Canonical basis | Annex A **R12** («General / FO: carga inicial, +Cantidad, Mover, ajuste de existencias»): OA only; SZ/TC have no cell. REQ-RBAC-006 default deny, REQ-RBAC-011. Authorship must be the genuine authenticated principal (cf. A18/A19, D-078/D-080). Making `qa` (SZ) the author would require granting a permission outside the SZ ceiling — not permitted. |
+| **Proposed minimal correction (not applied)** | Replace only the literal `"qa"` with `"admin-qa"` on that line (the real OA), keeping every other assertion; optionally add that SZ `qa` is denied 403 on this route with zero events. Same pattern as the approved A18/A19. |
+
+#### E06 — mandatory canonical-contract/assertion owner gate; nothing applied
+
+| Field | Evidence / bounded proposal |
+|---|---|
+| Test | `backend/tests/test_transferencias_multi_origen.py::test_REQ_TRFM_006_sin_scope_en_un_origen_403`, assertion at line 235 |
+| Reproduction | OA prepares General and FO stock and the Unit; SZ `qa` is assigned the Unit and granted `transferencias.operar` (+ read grants). The test deletes the legacy `actor_almacen_scopes` row for the FO section (retired concept) and POSTs a mixed TEAMS draft General + FO. |
+| Unchanged assertions | `status_code == 403`; `error.code == "AUTHORIZATION_FAILED"`; `GET /movimientos` returns no movements. |
+| Observed | **201 Created**: the transfer is accepted. This is the correct S01 behavior, not a defect: Q2=B / REQ-RBAC-004 / AC-RBAC-004.3 authorize SZ with the permission on an assigned Unit against the own tenant's General/FO; «section-scope concept not carried into S01». The premise (a per-section scope that can be missing) no longer exists. |
+| Canonical basis | `spec.md` REQ-RBAC-004 `[RESOLVED-Q2]`, Q2=B (line 844), AC-RBAC-004.3, AC-P09-B, R19; REQ-RBAC-010 (every narrowing/difference is an owner decision). Making the test pass would require reintroducing section scope — prohibited. |
+| Read-only probe | Throwaway probe (deleted, no repo change): the same mixed payload from the same SZ against a Unit **not assigned** to it → **403**, `AUTHORIZATION_FAILED`, message `El actor no tiene acceso a esta unidad`, actor `qa`; `GET /movimientos` → empty. |
+| **Option 1 (recommended, not applied)** | Reconcile the test to the canonical per-end authorization: keep the mixed General+FO payload, `403`, `AUTHORIZATION_FAILED` and the empty-movements assertion unchanged, and change only the arrangement — replace the retired section-scope deletion with a real OA-created Unit that is **not assigned** to `qa`. Add checks: exact message/actor, one committed central denial, unchanged stock/audit snapshots, and (separately) that the original assigned-Unit mixed payload succeeds 201 (documenting that section scope no longer exists). |
+| Option 2 | Treat the retired-scope premise as obsolete and replace the scenario by the positive 201 characterization only (drops the denial assertion). Not recommended — loses the preserved security check. |
+
+**Related disclosure (no gate raised, no change):** `test_operadores_rapidos.py::test_scope_general_sin_alcance_sobre_seccion_implicada_403` keeps its assertions (two 403s) and passes, but now because the SZ lacks `inv_stock.admin` (R12), not because of section scope (retired). Its assertions still hold and are unaltered; its section-scope premise is vestigial. The owner may wish to review it together with E06.
+
+**Acceptance and stop (D-094):** E04 verified; migration of the two remaining modules done up to the two reproduced gates. Backend 950/2/0 (both failures are unchanged assertions awaiting owner decisions), SQL 50/0/0, MyPy eight B-008 only. T20 remains **`BLOCKED` `[ ]`**, incomplete/unapproved. **STOP for explicit E05 and E06 decisions.** After they are resolved and applied, the full backend must be 0 FAIL for the mandatory T20 criterion. T21–T33 unauthorized/not started; no commits/branches.
+
+### E.34 S01/T20 — E05/E06 Option 1 applied; full backend green (2026-11-10)
+
+**Authority (D-095):** owner explicitly approved E05 and E06 Option 1 exactly as §E.33, within T20 only. Git unchanged (branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37`; 21 pre-existing modified paths preserved; no commit/branch). No production code changed in this step.
+
+**E05 (`test_operadores_rapidos.py::test_REQ_P2_INV_001_sumar_cantidad_general_3_mas_50_igual_53`):** only the expected audit actor literal changed, `"qa"` → `"admin-qa"` (the genuine authenticated OA performing +Cantidad, Annex A R12). Status, `stock_nuevo == 53`, idempotency flag, General stock 53, one `SUMA_CANTIDAD` event, amount 50, previous/new stock and the empty `AJUSTE_INVENTARIO` assertions are untouched. The optional SZ-denial addition was not made (not part of the approved minimum).
+
+**E06 (`test_transferencias_multi_origen.py::test_REQ_TRFM_006_sin_scope_en_un_origen_403`):** the retired `actor_almacen_scopes` deletion was replaced by a real OA-created Unit not assigned to SZ `qa` (`integrantes=["otro"]`; `qa` is assigned only to the scenario Unit, verified by account-ID query). The original mixed General+FO line payload, `403`, `AUTHORIZATION_FAILED` and empty `GET /movimientos` assertions are retained. Added: exact error body (`El actor no tiene acceso a esta unidad`, actor `qa`, empty `required_scope`); exact full-row snapshots of 19 operational tables (movements, details, inventories, catalog, Units, assignments, idempotency, operational audit…) identical before/after with empty movement tables; General stock 100 and FO stock 30 unchanged; exactly one committed central `denial` (actor `qa`, tenant A, target `/api/v1/movimientos`, `denied`, `{"code":"AUTHORIZATION_FAILED","method":"POST"}`, correlation equal to `X-Trace-Id`, timestamp) and none before the request. Section scope is not reintroduced.
+
+**Review of `test_scope_general_sin_alcance_sobre_seccion_implicada_403` (NOT changed; separate approval required for any change):** read-only probe (deleted afterwards, no repo change) shows SZ `extranio` receives **403 `PERMISSION_DENIED`** (actor `extranio`, message `Permiso insuficiente`) on both `POST /inventario/sumar-cantidad` and `/inventario/mover`, with **zero tenant sessions** opened, because `inv_stock.admin` (R12, OA only) is missing. Findings: (1) the test's two `403` assertions still hold and are a valid S01 security outcome — a non-OA principal cannot add or move General/FO stock (R12, REQ-RBAC-006); (2) its stated A-3 invariant and arrangement (scope over only one of two active General sections, `actor_almacen_scopes` insert, extra `secciones` row) are **vestigial**: the retired section scope plays no role, so the test no longer discriminates scope-per-section behavior and would pass identically without the arrangement; (3) it asserts no error code, actor, no-mutation or denial-audit evidence. Conclusion: it still protects the *outcome* (403) but not its original *intent*; it neither contradicts nor demonstrates the S01 per-end authorization (that is covered by E06, AC-RBAC-004.1–.3 tests and T17). **Recommendation for a future owner decision (not applied):** keep as-is, or reconcile its docstring/arrangement and add code/actor/no-mutation/audit assertions so it documents R12 explicitly.
+
+| Exact command (from `backend/`) | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_transferencias_multi_origen.py::test_REQ_TRFM_006_sin_scope_en_un_origen_403 tests/test_operadores_rapidos.py -q` | **39 PASS / 0 FAIL / 0 ERROR**, 28.45 s |
+| `.venv/bin/python -m pytest tests/ -q --junitxml=/tmp/opencode/t20_e06_backend.xml` | **952 PASS / 0 FAIL / 0 ERROR**, 952 cases, 818.25 s, zero skips/xfails |
+| `.venv/bin/python -m pytest sql_tests/ -q` | **50 PASS / 0 FAIL / 0 ERROR**, 2.19 s |
+| `.venv/bin/python -m mypy app/ tests/` | **eight known B-008 errors only** (`test_plantilla_reporte_unidad.py` ×2, `test_reportes_unidad.py` ×6), 176 files, zero new |
+
+Disposable T6 PostgreSQL clusters only; existing `p2`/`p2_test` never accessed; no leftover temporary cluster. Comparison: all 918 baseline IDs present, **no regression**, all **66** previously failing baseline cases now pass, 34 new passing cases; vs. §E.33 run (950/2/0) both gated cases now pass. Assertion-AST comparison against the pre-edit tree: exactly two test functions differ in assertions — E05 (the approved literal) and E06 (approved reconciliation); the only other function-level difference is the assertion-free helper `_scopes_fo` (retired section-scope seed, removed in an earlier group, §E.30). `git diff --check` PASS. Logs/XML `/tmp/opencode/t20_e06_*` may disappear; durable results are here.
+
+**Remaining discrepancies / acceptance status (D-096):** none in the mandatory commands except the pre-existing, documented **B-008** MyPy errors (eight; T20 mandatory-green criterion records MyPy as B-008 baseline only). The backend suite is fully green for the first time in T20. Open items for owner awareness: the vestigial-premise test above; T19's AC-P09-C lifecycle limitation (assigned to T21); T25 OpenAPI contract freeze. T20 remains **`[ ]`, incomplete/unapproved**, state `AWAITING_OWNER_APPROVAL` for acceptance review; it is not approved until the owner explicitly accepts it. **STOP at the owner-approval gate.** T21–T33 unauthorized/not started; no commits/branches.
+
+### E.35 S01/T20 — Final-audit findings F1/F2 corrected (2026-11-10)
+
+**Authority (D-097):** owner approved correction of independent-audit findings **F1 and F2 only**, within T20. Not an approval of T20; no T21+. Git unchanged: branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37`, same 21 modified paths, no commit/branch. **No production file changed** by this step (only two test modules). Orchestrator-perspective work.
+
+**F2 — `backend/tests/test_authorization_error_t20.py`:** `_denials` now returns code, method, result, organization (`::text`), actor, target, correlation id and timestamp; new helper `_assert_exact_denial` is used by the E03 and E04 denial tests (20 cases) and the four no-key `PERMISSION_DENIED` controls. It requires exactly one persisted denial with: exact code, method `PATCH`, result `denied`, organization **equal to the authenticated account's organization and to tenant A** (previously only `is not None`), actor, exact target path, nonempty correlation **equal to the response's `X-Trace-Id`**, and a timestamp. Existing assertions (403, code, actor, message, zero tenant checkouts, unchanged value/description) are unchanged. E01/E02 tests untouched.
+
+**F1 — `backend/tests/test_operadores_rapidos.py::test_scope_general_sin_alcance_sobre_seccion_implicada_403`:** *Old meaning:* a legacy per-section scope not covering every active General section must block +Cantidad/Mover (seeded `actor_almacen_scopes`, extra `secciones` row; two bare 403s). *New meaning (REQ-RBAC-002/006/009/004, Annex A R10–R12):* General/FO **read** grants never authorize stock administration. Same name and request shapes (`POST /inventario/sumar-cantidad` General +1; `POST /inventario/mover` General→FO 1). Real SZ `extranio` granted only `inv_general.ver` + `inv_fo.ver`; `/auth/me` (rotated CSRF used) proves login, account id, role SZ, tenant A, both read grants present and `inv_stock.admin` absent. Per request: 403 with exact body `{PERMISSION_DENIED, "Permiso insuficiente", actor extranio, required_scope []}`, no tenant checkout, identical full-row snapshots of 19 operational tables, General stock still 10. Two committed central denials (POST, denied, code, tenant A, actor, exact targets, correlation equal to each response's `X-Trace-Id`, timestamps). Real OA positive control: same operations return 200 (`stock_nuevo` 11; Mover 10/1). Removed only the retired section-scope setup/expectation and the second General section; no valid business assertion weakened; no new authorization requirement.
+
+**Mutation checks (disposable, production restored; `git diff` of `app/main.py` and `app/auth/permissions.py` empty afterwards):**
+
+| Mutation | Result on the 4 target groups (23 cases) |
+|---|---|
+| Denial audit with a wrong **non-null** organization | **23 FAIL** (old `is not None` check would have passed) |
+| Denial audit with a fixed wrong correlation id | **23 FAIL** |
+| Denial audit with wrong target | **23 FAIL** |
+| `inv_general.ver` also authorizes `/sumar-cantidad` | 1 FAIL (F1) |
+| `inv_fo.ver` also authorizes `/mover` | 1 FAIL (F1) |
+
+| Command (from `backend/`) | Result |
+|---|---|
+| `.venv/bin/python -m pytest tests/test_authorization_error_t20.py tests/test_operadores_rapidos.py -q` | **78 PASS / 0 FAIL / 0 ERROR**, 48.60 s |
+| `.venv/bin/python -m pytest tests/ -q --junitxml=/tmp/opencode/t20_f12_backend.xml` (includes all auth/RBAC/audit/tenant-routing/T17–T19/operational suites) | **952 PASS / 0 FAIL / 0 ERROR**, 821.43 s; same 952 IDs, **zero regressions**, zero skips |
+| `.venv/bin/python -m pytest sql_tests/ -q` | **50 PASS / 0 FAIL / 0 ERROR**, 2.50 s |
+| `.venv/bin/python -m mypy app/ tests/` | **eight B-008 errors only** (2 + 6), 176 files, zero new |
+
+Disposable T6 clusters only; `p2`/`p2_test` never accessed; no cluster left running; `git diff --check` PASS. Assertion-AST comparison to the pre-T20 base: no test removed; assertion-changed set grew by exactly the F1 test (35→36), all other differences are the previously approved ones.
+
+**Deferred verification candidates (coverage improvements, not confirmed defects; not implemented, T21/T22 scope):** `test_config_local.py::test_SEC_003…` and Referencia/`test_req_ref_010_actor_ajeno…` writes are rejected by OA-only module permission rather than by Unit membership (only the GET exercises Unit scope); `test_agregar_todo_actor_no_integrante_403` asserts only 403; E03/E04 malformed/non-object body cases accept 403 or 422; E01 parametrized contract test still checks `organization`-free audit by code only. Other limits unchanged: B-008; T19 AC-P09-C lifecycle (T21); T25 contract freeze.
+
+**Acceptance status (D-098):** F1 and F2 corrected and verified; no production defect found. T20's defined criteria (fixtures on real sessions with correct roles/grants/assignments; no test deleted or weakened; every changed assertion owner-approved; full backend and SQL green; MyPy only B-008) are met by this evidence. T20 remains **`[ ]` unchecked, `AWAITING_OWNER_APPROVAL`**; not approved. **STOP at the owner-acceptance gate.** T21+ unauthorized.
+
+### E.36 S01/T20 — Formal owner approval and session handoff (2026-11-10)
+
+**Owner approval (D-099):** the owner formally approved **T20 as `APPROVED`**, accepting the legacy-authentication test migration, the approved reconciliations A01–A21 and E01–E06, and the final independent-audit corrections F1/F2. Checkbox `[x]`. This closure edited **only governance records** (`docs/seasontasks.md`, `docs/Seasons.md`, S01 `tasks.md`); no application code or test changed.
+
+**Accepted evidence (§E.30–§E.35):** backend **952 PASS / 0 FAIL / 0 ERROR** (all 918 original IDs retained; 34 added cases), SQL **50 PASS**, MyPy **eight documented B-008 errors only**, assertion-AST comparison (no test removed; changes limited to owner-approved ones), F1/F2 verified by mutation checks; all runs on disposable T6 PostgreSQL clusters; existing `p2`/`p2_test` never accessed.
+
+**Production change retained under T20 (uncommitted):** `backend/app/security.py` only — E01 (catalog POST, summary GET), E03 (catalog PATCH) and E04 (`/fibra/materiales/{id}` PATCH with top-level `valor_unitario`) error-code compatibility for operational identities; PA excluded; everything else unchanged.
+
+**Limitations and deferred items preserved (not resolved by approval):**
+
+| Item | Owner / destination |
+|---|---|
+| B-008: eight pre-existing MyPy errors (`test_plantilla_reporte_unidad.py` ×2, `test_reportes_unidad.py` ×6) | documented; no fix authorized |
+| T19 AC-P09-C lifecycle-transition verification (no lifecycle endpoint in approved contract) | T21 |
+| Coverage improvements (not defects): Referencia/local-config **write** denials exercise OA-only module permission rather than Unit membership (only GETs exercise Unit scope); `test_agregar_todo_actor_no_integrante_403` asserts only 403; E03/E04 malformed/non-object bodies accept 403 or 422; `/auth/me` rotates CSRF (fixtures must use the new token) | T21/T22 |
+| Full matrix-driven authorization and cross-tenant isolation suites | T21 / T22 |
+| OpenAPI authentication/error-response contract freeze and snapshot diff (E01–E04 error-code decisions to be listed as approved exceptions) | T25 |
+| B-003 (OpenSpec CLI absent), B-009 (LAN HTTP environment), B-010 (real-cluster privileged provisioning), persistent `P2_MFA_ENCRYPTION_KEY`, cross-database tenant/control consistency risk | unchanged |
+| Uncommitted work: 21 modified tracked paths (HEAD `cac9a37` is the earlier T20 WIP commit); commit decision belongs to the owner | owner |
+
+**Governance state after closure:** T1–T20 `APPROVED` `[x]`; T21–T33 `PENDING`/unauthorized; next in sequence **T21 — Matrix-driven authorization suite** (dependencies T15, T16, T17, T18, T19, T6 all approved) — **not authorized**; it needs the owner's explicit instruction. No commit, reset, discard or branch was made.
+
 ## F. Decision log
 
 | ID | Date | Decision / event | Source | Effect |
 |---|---|---|---|---|
+| D-099 | 2026-11-10 | Owner formally approves **T20** `APPROVED` `[x]`, accepting the migration, A01–A21/E01–E06 and audit corrections F1/F2 (backend 952/0/0, SQL 50, MyPy eight B-008; all original cases preserved; mutation checks; no operational database touched). Administrative closure only; evidence and limitations preserved for T21/T22/T25/B-008. | Owner message; §E.36 | T1–T20 approved; T21–T33 pending/unauthorized; next in sequence T21, not authorized; no commit/branch. |
+| D-098 | 2026-11-10 | F1 (scope test replaced by SZ read-grants-do-not-authorize-stock-admin invariant with exact denial, no-mutation, correlated audit and OA control) and F2 (E03/E04 exact tenant/correlation/target/timestamp audit assertions) implemented in tests only; mutation checks fail as intended; backend 952/0/0 (0 regressions), SQL 50, MyPy eight B-008. | Orchestrator verification, §E.35 | T20 awaiting owner acceptance, `[ ]`; T21+ not started. |
+| D-097 | 2026-11-10 | Owner approves correction of independent-audit findings F1 and F2 only, within T20. | Owner message | Executed in test files only; no approval of T20, no T21+, no commit. |
+| D-096 | 2026-11-10 | E05 (actor literal → `admin-qa`) and E06 Option 1 (unassigned-Unit arrangement; original payload/403/AUTHORIZATION_FAILED/empty movements kept; exact body, 19-table no-mutation, stock unchanged, one committed denial) applied. Full backend 952 PASS/0 FAIL/0 ERROR (918 baseline IDs retained, 66 baseline failures recovered, zero regressions), SQL 50 PASS, MyPy eight B-008 only. `test_scope_general_sin_alcance…` reviewed, unchanged (passes via missing `inv_stock.admin`; section-scope premise vestigial). | Orchestrator verification, §E.34 | T20 awaiting owner acceptance review, `[ ]` unchecked/unapproved; stop at gate; T21+ not started. |
+| D-095 | 2026-11-10 | Owner explicitly approves E05 and E06 Option 1 as documented in §E.33; review (without changing) `test_scope_general_sin_alcance…`; run focused/full/SQL/MyPy. | Owner message | E05/E06 reconciliations authorized and applied within T20 only; no T21+, commits or branches. |
+| D-094 | 2026-11-10 | E04 implemented (`security.py` route set = catalog PATCH + FO material PATCH, same predicate), 15 E04 guards, E03 non-extension control updated; mutation check 11 fails. Quick-operator and multi-origin modules migrated (OA setup/assigned SZ with minimal grants, second real OA for replay). Backend 950 PASS/2 FAIL/0 ERROR (918 baseline IDs retained, zero regressions, 64 recovered, 34 new), SQL 50, MyPy eight B-008 only. New gates E05 (literal actor `qa` vs R12 OA-only +Cantidad) and E06 (retired section-scope denial, observed 201). | Orchestrator verification / owner gates, §E.33 | E04 verified. T20 BLOCKED `[ ]`; stop for E05/E06; T21+ not started. |
+| D-093 | 2026-11-10 | Owner conditionally approves E04 within T20, then accepts canonical verification/plan (openspec.yaml:1360–1361 consistent with spec/ears/plan/constitution) and authorizes Build-mode execution with stop-on-new-conflict. | Owner messages | E04 authorized/executed; no assertion reconciliation, no T21+, commits or branches. |
+| D-092 | 2026-11-10 | E03 implemented in `security.py` (exact PATCH `/catalogo/{id_lista}`, non-PA, top-level `valor_unitario` key incl. null; cached `Request.json()`), 19 focused guards; E01/E02/security regressions 178 PASS; Valor Unitario setup migrated (12 cases recovered). Final backend 884 PASS/53 FAIL/0 ERROR (same 918 IDs + 19 new, zero regressions), SQL 50 PASS, MyPy eight B-008 only. New gate E04: same canonical literal on PATCH `/fibra/materiales/{id}` (`test_RF_008_no_admin_en_patch_fibra_null_y_mixto_403`). | Orchestrator verification / new canonical-contract owner gate, §E.32 | E03 verified. T20 BLOCKED `[ ]`; stop for E04; 52 quick-operator/multi-origin context cases pending; T21+ not started. |
+| D-091 | 2026-11-10 | Owner accepts recovery and E03 plan; authorizes Build-mode E03 correction and incremental T20 migration with stop-on-new-conflict. | Owner message | E03 authorized and executed within T20 only; no assertion reconciliation, T21+, commits or branches. |
+| D-089 | 2026-11-10 | Owner authorizes narrowly scoped E03 investigation/correction within T20 if canonical contract remains binding, including null, real attribution/RBAC/isolation/audit/no mutation; add focused guards and run focused/cross/full backend, SQL and MyPy. Stop on contradictory normative authority; after E03 continue already-authorized T20 until another mandatory gate. Subsequent read-only analysis confirmed the specified code remains binding and proposed the exact conditional denial-code correction. | Owner E03 authorization preceding this checkpoint; read-only canonical analysis | E03 correction authorized, **not implemented or verified**; no general error rewrite, assertion weakening, T20 acceptance or T21+ authorization. |
+| D-090 | 2026-11-10 | Owner requests checkpoint before /compact. Git reverified at cac9a37 on feature/s01-identidad-tenant-rbac: 17 tracked unstaged modifications, clean index/no untracked files. Existing records capture A01–A20/E01/E02, E03 authority/analysis/unexecuted plan, unchanged 852/66/0 + SQL 50 + eight B-008 baseline, remaining blockers and Build-mode next action. | Current checkpoint request / Git inspection, §E.31 | Documentation-only checkpoint; no code/test execution/DB mutation/commit/branch. T20 unchecked/unapproved, E03 authorized but unimplemented/unverified; pause for compact and STOP. |
+| D-088 | 2026-11-10 | Incremental groups verified: FO 22 PASS; decimal/value-edge/ID 53 PASS; consumption/reports 46 PASS; Unit nomenclature 26 PASS; cross-security 68 PASS. Valor Unitario prefix migrated; module 16 PASS/14 FAIL, exact code conflict E03 independently reproduced (0/1/0). Final full backend 852 PASS/66 FAIL/0 ERROR; SQL 50 PASS; full MyPy eight B-008 only, focused 111 files clean. Same 918 nodes; all 750 previous passes retained, 102 additional passes; all existing assertions unchanged. All 66 first denials classified by module/route/identity/permissions/Unit context; remaining 56 explicit denials + nine terse denials + one E03. | Orchestrator verification / new canonical-contract owner gate, §E.30 | T20 BLOCKED `[ ]` at E03, incomplete/unapproved; stop before any assertion/production/contract correction. No T21+ execution; two earlier candidate conflicts remain unaltered and not yet reached. |
+| D-087 | 2026-11-10 | Owner accepts completed E02 and approves incremental T20 implementation, beginning with FO transfers/unified FO and continuing routine fixture/setup migrations with unchanged assertions. Reproduce potential quick-operator and multi-origin conflicts against canonical requirements; stop before any new assertion/normative reconciliation. | Current owner message | T20 only; routine scenario migration authorized; T20 unchecked/unapproved, T21+ unauthorized. |
+| D-085 | 2026-11-10 | Owner confirms canonical review: AUTHORIZATION_FAILED is not required for POST /movimientos and PERMISSION_DENIED is compatible with approved missing-permission semantics. Explicit Build-mode authorization for E02 Option 2/A21 in the named FO denial test only; preserve real SZ/OA setup, original 403/payload/identifiers/business assertions, prove no transfer/no mutation/attributable audit, run disposable PostgreSQL checks. | Current owner message and preceding governance review | E02 reconciliation authorized without normative or production change; T20 only, no T21+, commits or branches. |
+| D-086 | 2026-11-10 | E02 Option 2/A21 implemented in the named function; AST verifies sole approved existing assertion change and unchanged POST; 22 added identity/permission/assignment/21-table no-mutation/zero-checkout/central-audit assertions. Final focus 7 PASS, relevant regression 81 PASS; full backend 750 PASS/168 FAIL/0 ERROR, SQL 50 PASS; MyPy eight B-008 only, focused 103 files clean. All 749 prior passes retained, same 918 nodes, E02 only recovered case; all remaining failure nodes/messages identical. Initial CSRF setup mistake corrected using /auth/me's rotated token without production changes. | Orchestrator verification evidence, §E.29 | E02 resolved; current one-test scope verified/stopped. T20 remains BLOCKED `[ ]` by 168 outstanding context failures, incomplete/unapproved; no new owner gate or T21+ execution. |
+| D-083 | 2026-11-10 | Owner explicitly renewed T20 ONLY authorization, confirmed A01–A20 approved and A20 interrupted before final verification; required repository/governance recovery, disposable PostgreSQL, exact evidence and stopping at any new assertion/contract decision. | Current owner message | Resume T20 within previous scope; no task approval, commits, branches or T21+ authorization. |
+| D-084 | 2026-11-10 | Recovered clean HEAD cac9a37; verified existing A20 (8 focused PASS; 47 Referencia cases PASS in related/full suites). Six test modules migrated only in setup/fixture contexts, unchanged assertions verified by AST. Group 31 PASS, related auth/reference 139 PASS; final backend 749 PASS/169 FAIL/0 ERROR, SQL 50 PASS, MyPy exactly eight B-008 and focused 117 files clean. Same 918 nodes; all 727 recovered passing nodes retained, 22 extra passes. Remaining first causes 155 explicit denials + 13 observed terse denials + one reproduced denial-code conflict E02 on POST /movimientos. Exact options in §E.28; neither applied. | Orchestrator evidence / pending owner gate | T20 BLOCKED `[ ]`, incomplete/unapproved. Stop for E02; 168 other contexts pending; T21+ not started. |
 | D-082 | 2026-11-09 | Owner explicitly approved A20 exactly as §E.27: canonical `Permiso insuficiente` with 403/PERMISSION_DENIED, real principal on all three writes, authorized read and original business assertions preserved, no mutations and durable central denial audit. Continue T20 real-session/scoped scenario migration; further assertion/security-contract changes owner-gated. | Owner message | A20 authorized; T20 remains BLOCKED `[ ]` pending all acceptance criteria and explicit approval; T21+ unauthorized. |
 | D-080 | 2026-11-09 | Owner explicitly approved A19 exactly as §E.26: actual OA `admin-qa` attribution, all Referencia business facts preserved, assigned SZ `qa` write denials with unchanged operational data and central audit evidence. Continue remaining real-session/scoped T20 migration and run focused/full backend, SQL and MyPy checks; stop at further assertion owner gates. | Owner message | A19 authorized; T20 stays BLOCKED `[ ]` pending acceptance and explicit approval; T21+ unauthorized. |
 | D-081 | 2026-11-09 | A19 implemented and verified; all 18 original business assertions retained with approved actor replacement. Assigned `qa` POST/PATCH/DELETE denied 403 without row/business/event changes and with three genuine central denial records. Referencia setup migrated explicitly to OA where R26 requires it, with actual SZ read/denial contexts retained. Focused 7 PASS; module 46 PASS/1 FAIL at new unchanged message gate A20. Full backend 726 PASS/192 FAIL/0 errors; SQL 50 PASS; MyPy eight B-008 only, focused 111 files clean. Same 918 nodes, all prior 682 passes retained; 44 additional existing cases pass. Full classification and exact A20 proposal in §E.27; no production change. | Orchestrator evidence / pending owner gate | T20 BLOCKED `[ ]`, incomplete/unapproved; stop for A20 decision; 191 other context scenarios remain; no T21+ execution. |
@@ -1142,11 +1629,27 @@ Remaining failing modules/counts: `test_ajuste_desde_material` 6; `test_auditori
 
 ### F.2 Current owner gate
 
+**Latest (D-099, §E.36): T20 APPROVED/closed.** No pending owner decision on T20. Next gate: explicit owner authorization naming **T21** (not given). Supersedes every T20 gate text below.
+
+**Latest (D-097/D-098, §E.35):** audit findings F1/F2 corrected and verified (backend 952/0/0, SQL 50, MyPy eight B-008). T20 awaits the owner's explicit acceptance; `[ ]` unchecked; T21+ unauthorized.
+
+**Latest (D-095/D-096, §E.34):** E05/E06 APPLIED; backend **952/0/0**, SQL 50, MyPy eight B-008. Supersedes the E05/E06 gate below. T20 acceptance criteria are met by evidence and await the owner's explicit approval; `[ ]` remains unchecked. One optional owner decision: the vestigial `test_scope_general_sin_alcance…` (unchanged). T21+ unauthorized.
+
+**Latest (D-093/D-094, §E.33):** E04 IMPLEMENTED and VERIFIED; supersedes the E04 gate below. Current gates are **E05** (`test_REQ_P2_INV_001…`, actor literal `qa` vs OA-only +Cantidad, proposal: `admin-qa`) and **E06** (`test_REQ_TRFM_006…`, retired section scope, observed 201; proposal Option 1: unassigned-Unit arrangement). Backend 950/2/0, SQL 50, MyPy eight B-008. T20 `[ ]` incomplete/unapproved; T21+ unauthorized.
+
+**Latest (D-091/D-092, §E.32):** E03 IMPLEMENTED and VERIFIED; supersedes the pre-compact override below. Current gate is **E04** (PATCH `/fibra/materiales/{id}` canonical `AUTHORIZATION_FAILED`); stop awaiting the owner. Backend 884/53/0, SQL 50, MyPy eight B-008. T20 `[ ]` incomplete/unapproved; T21+ unauthorized.
+
+**Pre-compact override (D-089/D-090):** the numbered account below is historical. E02 accepted/resolved; E03's bounded correction is now authorized but **NOT IMPLEMENTED/NOT VERIFIED**, paused for compact. Read §E.31 first; after governance/Git recovery resume E03 in Build mode, then authorized T20 migration. T20 remains `[ ]`, incomplete/unapproved with the unchanged 852/66/0 baseline, SQL 50/0/0 and eight B-008 errors. New normative conflicts/assertion changes remain gated; T21+ unauthorized.
+
 1. Checkpoint B approved (D-032); T1 approved/closed (D-033); T2 approved/closed (D-035); T3 approved/closed (D-038); T4 approved/closed (D-040); T5 approved/closed (D-042); T7 approved/closed (D-046); T6 approved/closed (D-048). T1–T7 are closed in dependency order (T7 was approved before T6 ran). T8 was authorized alone (D-049), executed, verified and approved/closed (D-050). T9 was authorized alone (D-050), executed, verified and approved/closed (D-052). T10 was authorized alone (D-052), executed, verified and approved/closed (D-054). T11 was authorized alone (placeholder `T[N]` clarified as T11), executed, verified and approved/closed (D-056). T12 was authorized alone (D-056), executed, verified and approved/closed (D-058). T13 was authorized alone (D-058), executed, verified and approved/closed (D-060). T14 was authorized alone (D-060), executed, verified and approved/closed (D-062). T15 was authorized alone (D-062), executed, verified and approved/closed (D-064). T16 was authorized alone (D-064), executed, verified, corrected for F1–F6, independently revalidated and approved/closed (D-066, `[x]`). T17 was explicitly authorized alone on 2026-11-08 after its dependencies T16 and T7 were approved; it was executed, verified and approved/closed with transfer-read option A (D-068, `[x]`). T18 was explicitly authorized alone after the owner clarified the `T[N]` placeholder as T18; its dependencies T16/T17 are approved, it was executed, verified and approved/closed (D-070, `[x]`). T19 was explicitly authorized alone on 2026-11-09 (`T19 — Platform and Audit API only`); its dependencies T11/T16 are approved; it was executed, verified and is `AWAITING_OWNER_APPROVAL` (D-071, `[ ]`). No later task authorized.
 2. T19 is the only task awaiting owner action. T20’s declared dependencies (T16, T17, T6) are approved, so T20 is gated only by the owner’s express authorization and its own fixture/assertion migration plan (existing assertion changes require owner approval). No automatic progression; approval of T19 does not authorize T20 or any later task.
 3. Pending owner/environment actions: configure a persistent, securely managed `P2_MFA_ENCRYPTION_KEY` before durable MFA enrollments in the local deployment (development ephemeral keys are not suitable for persistent installations); update the untracked local `backend/.env` with `P2_ENV=development` and an HTTPS (or removed) LAN origin (B-009); for real-cluster role creation/provisioning (T8 real application/T23/T24/T26), provide an operator-controlled privileged procedure (B-010) without granting permanent CREATEDB/CREATEROLE to application runtime roles, and confirm that revoking PUBLIC CONNECT/TEMP on `p2`/control breaks no other role. Optional, not requested: commit of the T11-T16 files; installation of the OpenSpec CLI (needed by T32 for `openspec validate`).
 
 ## G. NEXT SESSION RESUME CONTEXT
+
+**CURRENT HANDOFF (D-099, 2026-11-10): T1–T20 APPROVED `[x]`; T21–T33 PENDING, unauthorized; NEXT IN SEQUENCE = T21 (Matrix-driven authorization suite), awaiting the owner's explicit authorization.** Git: branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37b98146bbf47b8439c8a453bf73d09a003`, 21 unstaged modified tracked paths (`backend/app/security.py`, 16 test modules under `backend/tests/`, three governance records), index clean, no untracked files. Last verified: backend 952/0/0, SQL 50/0/0, MyPy eight B-008. Read first: §E.36 (limitations table), then `tasks.md` T21 and the Context Reference Protocol. Test-fixture facts for T21: real accounts via `tests/helpers/authenticated.py` (`qa` SZ initial permissions, `admin-qa` OA, `tc-qa` TC, `pa-qa` PA, `intruso` SZ); explicit `auth_context.grant/assign_unit`; use disposable T6 clusters only. Everything below this paragraph is historical.
+
+**Historical block retained below. Current handoff (D-089/D-090):** **§E.31 is the compaction checkpoint**, with approved decisions, Git/file inventory, canonical analysis and verification plan. Branch `feature/s01-identidad-tenant-rbac`, HEAD `cac9a37b98146bbf47b8439c8a453bf73d09a003`; all 17 unstaged modified paths preserved, index clean/no untracked files. **E03 authorized, NOT IMPLEMENTED/NOT VERIFIED**; resume its bounded correction in Build mode after recovering governance. Last verified baseline remains backend 852/66/0, SQL 50/0/0, eight B-008 errors; 65 other contexts plus E03, no new tests this checkpoint. T20 `[ ]` incomplete/unapproved; E01/E02 retained; new gates require approval; T21+ unauthorized. No commits/branches/real-DB changes. Earlier retained block is history.
 
 ```text
 SEASON: S01 — Identity, Tenant, Authentication & RBAC (S02–S06 NOT_STARTED)

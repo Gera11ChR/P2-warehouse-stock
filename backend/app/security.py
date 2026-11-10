@@ -45,6 +45,30 @@ _LEGACY_PERMISSION_ERROR_ROUTES = frozenset({
 })
 
 
+# T20/E03+E04: openspec.yaml documents AUTHORIZATION_FAILED for a catalog
+# PATCH (E03) and an FO material PATCH (E04, lines 1360-1361) whose payload
+# explicitly contains `valor_unitario` (null included). Only these exact
+# routes, only for operational identities already denied.
+_VALOR_UNITARIO_GATE_ROUTES = frozenset({
+    ("PATCH", "/api/v1/catalogo/{id_lista}"),
+    ("PATCH", "/api/v1/fibra/materiales/{material_id}"),
+})
+
+
+async def _payload_has_valor_unitario(request: Request) -> bool:
+    """True if the top-level JSON object explicitly has `valor_unitario`.
+
+    Uses Starlette's cached `Request.json()` (FastAPI has already read and
+    cached the body before dependencies run); the stream is not consumed
+    again. Any unreadable/non-object payload counts as absent.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        return False
+    return isinstance(body, dict) and "valor_unitario" in body
+
+
 @dataclass(frozen=True)
 class ActorContext:
     actor_id: str
@@ -92,11 +116,16 @@ async def authorize(
         or ((method, path) in ROUTES_REQUIRE_ALL_PERMISSIONS
             and not required <= principal.permissions)
     ):
+        legacy_code = principal.role != ROLE_PA and (
+            (method, path) in _LEGACY_PERMISSION_ERROR_ROUTES
+            or (
+                (method, path) in _VALOR_UNITARIO_GATE_ROUTES
+                and await _payload_has_valor_unitario(request)
+            )
+        )
         raise AuthorizationError(
             "Permiso insuficiente",
-            code=("AUTHORIZATION_FAILED"
-                  if (principal.role != ROLE_PA
-                      and (method, path) in _LEGACY_PERMISSION_ERROR_ROUTES)
+            code=("AUTHORIZATION_FAILED" if legacy_code
                   else "PERMISSION_DENIED"),
             actor=principal.login,
         )

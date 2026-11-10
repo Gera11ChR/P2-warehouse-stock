@@ -60,21 +60,24 @@ async def test_REQ_UNI_006_inventario_unidad_inexistente(
     assert _mensaje(resp) == "Unidad no encontrada"
 
 
-async def test_REQ_UNI_006_patch_unidad_inexistente(client: AsyncClient) -> None:
+async def test_REQ_UNI_006_patch_unidad_inexistente(client_admin: AsyncClient) -> None:
+    client = client_admin  # R16: authorized Unit administration reaches 404.
     resp = await client.patch("/api/v1/equipos/9999", json={"nombre": "X"})
     assert resp.status_code == 404
     assert _mensaje(resp) == "Unidad no encontrada"
 
 
-async def test_REQ_UNI_006_delete_unidad_inexistente(client: AsyncClient) -> None:
+async def test_REQ_UNI_006_delete_unidad_inexistente(client_admin: AsyncClient) -> None:
+    client = client_admin
     resp = await client.delete("/api/v1/equipos/9999")
     assert resp.status_code == 404
     assert _mensaje(resp) == "Unidad no encontrada"
 
 
 async def test_REQ_UNI_006_config_local_unidad_inexistente(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin  # R18: local configuration is OA-only.
     resp = await client.patch(
         "/api/v1/equipos/9999/inventario/1", json={"stock_minimo_local": 3}
     )
@@ -83,8 +86,9 @@ async def test_REQ_UNI_006_config_local_unidad_inexistente(
 
 
 async def test_REQ_UNI_006_seguimiento_unidad_inexistente(
-    client: AsyncClient,
+    client: AsyncClient, auth_context,
 ) -> None:
+    auth_context.grant("qa", "consumo.operar")
     resp = await client.post(
         "/api/v1/equipos/9999/seguimientos",
         json={"items": [{"material_id": 1, "cantidad_tomada": 1}]},
@@ -94,9 +98,10 @@ async def test_REQ_UNI_006_seguimiento_unidad_inexistente(
 
 
 async def test_REQ_UNI_006_transferencia_unidad_destino_inexistente(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
-    material = await crear_material(client, descripcion="Mat UNI")
+    material = await crear_material(client_admin, descripcion="Mat UNI")
+    auth_context.grant("qa", "transferencias.operar")
     resp = await client.post(
         "/api/v1/movimientos",
         json={
@@ -111,9 +116,10 @@ async def test_REQ_UNI_006_transferencia_unidad_destino_inexistente(
 
 
 async def test_REQ_UNI_006_devolucion_unidad_origen_inexistente(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
-    material = await crear_material(client, descripcion="Mat UNI 2")
+    material = await crear_material(client_admin, descripcion="Mat UNI 2")
+    auth_context.grant("qa", "transferencias.operar")
     resp = await client.post(
         "/api/v1/movimientos",
         json={
@@ -128,9 +134,9 @@ async def test_REQ_UNI_006_devolucion_unidad_origen_inexistente(
 
 
 async def test_REQ_UNI_006_acceso_denegado_a_unidad_403(
-    client: AsyncClient, client_factory
+    client_admin: AsyncClient, client_factory
 ) -> None:
-    equipo = await crear_equipo(client, nombre="Unidad ajena", integrantes=["otro"])
+    equipo = await crear_equipo(client_admin, nombre="Unidad ajena", integrantes=["otro"])
     ajeno = client_factory("ajeno")
     async with ajeno:
         resp = await ajeno.get(f"/api/v1/equipos/{equipo['equipo_id']}/inventario")
@@ -142,18 +148,27 @@ async def test_REQ_UNI_006_acceso_denegado_a_unidad_403(
 # ── REQ-UNI-007: errores de funciones almacenadas (end-to-end) ────────────
 
 
-async def _unidad_con_stock(client: AsyncClient, cantidad: int) -> tuple[dict, dict]:
-    material = await crear_material(client, descripcion="Mat stock UNI")
-    equipo = await crear_equipo(client, nombre="Unidad stock")
-    await carga_inicial(client, material_id=material["id_lista"], cantidad=100)
-    b = await borrador_teams(
-        client,
-        almacen_id=1,
-        equipo_id=equipo["equipo_id"],
-        material_id=material["id_lista"],
-        cantidad=cantidad,
-    )
-    await procesar(client, b["id"])
+async def _unidad_con_stock(
+    client: AsyncClient, cantidad: int, *, action: str = "consumo.operar",
+) -> tuple[dict, dict]:
+    from tests.helpers.authenticated import AuthenticatedClient
+
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(admin, descripcion="Mat stock UNI")
+        equipo = await crear_equipo(admin, nombre="Unidad stock")
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=100)
+        b = await borrador_teams(
+            admin,
+            almacen_id=1,
+            equipo_id=equipo["equipo_id"],
+            material_id=material["id_lista"],
+            cantidad=cantidad,
+        )
+        await procesar(admin, b["id"])
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+    client.context.grant(client.identity.login, action)
     return material, equipo
 
 
@@ -193,7 +208,7 @@ async def test_REQ_UNI_007_seguimiento_abierto_duplicado_409(
 
 
 async def test_REQ_UNI_007_devolucion_sin_stock_400(client: AsyncClient) -> None:
-    material, equipo = await _unidad_con_stock(client, 10)
+    material, equipo = await _unidad_con_stock(client, 10, action="transferencias.operar")
     b1 = await borrador_devol(
         client,
         equipo_id=equipo["equipo_id"],
@@ -219,8 +234,9 @@ async def test_REQ_UNI_007_devolucion_sin_stock_400(client: AsyncClient) -> None
 
 
 async def test_REQ_UNI_007_cancelacion_revertir_sin_stock_400(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin  # R20: keep the original cancellation error check.
     material = await crear_material(client, descripcion="Mat cancel UNI")
     equipo = await crear_equipo(client, nombre="Unidad cancel")
     await carga_inicial(client, material_id=material["id_lista"], cantidad=50)
@@ -336,8 +352,9 @@ async def test_REQ_UNI_007_mapeo_conserva_codigo_http(
 
 
 async def test_REQ_UNI_008_get_unidad_devuelve_descripcion_e_integrantes(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     sin_desc = await crear_equipo(client, nombre="Sin descripcion")
     resp = await client.get(f"/api/v1/equipos/{sin_desc['equipo_id']}")
     assert resp.status_code == 200

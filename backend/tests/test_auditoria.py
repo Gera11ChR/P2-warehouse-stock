@@ -41,7 +41,8 @@ async def test_auditoria_sin_endpoint_de_mutacion(
     assert resp.status_code == 405
 
 
-async def test_filtros(client: AsyncClient) -> None:
+async def test_filtros(client_admin: AsyncClient) -> None:
+    client = client_admin  # R28: operational audit reads are OA-only.
     material = await crear_material(client, descripcion="Audit Filtros")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=50
@@ -67,7 +68,8 @@ async def test_filtros(client: AsyncClient) -> None:
     assert resp.json()["eventos"] == []
 
 
-async def test_limit_maximo_500(client: AsyncClient, session) -> None:
+async def test_limit_maximo_500(client_admin: AsyncClient, session) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Audit Limit")
     await carga_inicial(
         client, material_id=material["id_lista"], cantidad=10
@@ -79,7 +81,8 @@ async def test_limit_maximo_500(client: AsyncClient, session) -> None:
     assert 1 <= len(eventos) <= 500
 
 
-async def test_evento_teams_con_metadatos(client: AsyncClient, session) -> None:
+async def test_evento_teams_con_metadatos(client_admin: AsyncClient, session) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Audit TEAMS")
     equipo = await crear_equipo(client, nombre="Equipo Audit")
     await carga_inicial(
@@ -111,11 +114,12 @@ async def test_evento_teams_con_metadatos(client: AsyncClient, session) -> None:
 
 
 async def test_payload_evento_con_datos_legibles_material(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-API-008: el payload del evento resuelve via LEFT JOIN la
     `descripcion`, `codigo`, `categoria` y `estado_activo` del material
     (sin depender del ID Lista visible)."""
+    client = client_admin
     material = await crear_material(
         client, descripcion="Legible", codigo="LEG-001", nueva_categoria="Redes"
     )
@@ -137,9 +141,10 @@ async def test_payload_evento_con_datos_legibles_material(
     assert evento["estado_activo"] is True
 
 
-async def test_filtro_descripcion_ilike(client: AsyncClient) -> None:
+async def test_filtro_descripcion_ilike(client_admin: AsyncClient) -> None:
     """REQ-UI-006: el filtro ?descripcion= aplica ILIKE sobre la descripción
     del material (parámetro legible en lugar del deprecado ID Lista)."""
+    client = client_admin
     m1 = await crear_material(
         client, descripcion="Switch Industrial", codigo="F-1"
     )
@@ -162,11 +167,12 @@ async def test_filtro_descripcion_ilike(client: AsyncClient) -> None:
 
 
 async def test_material_soft_deleted_sigue_visible_en_auditoria(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
     """REQ-API-008 + Constitution 2.4 (ledger inmutable): tras el soft-delete
     del material, sus eventos históricos permanecen visibles y legibles con
     `estado_activo=false` (etiqueta [Inactivo] del frontend)."""
+    client = client_admin
     material = await crear_material(
         client, descripcion="Eliminado después", codigo="DEL-001"
     )

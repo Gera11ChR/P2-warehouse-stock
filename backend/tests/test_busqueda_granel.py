@@ -32,11 +32,11 @@ async def _listar(client: AsyncClient, **params) -> dict:
 
 
 async def test_rango_ordinal_determinista(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """REQ-API-006: desde_numero_lista=2 & hasta_numero_lista=3 →
     start_index=2, len=2 y orden determinista (descripcion ASC, id_lista ASC)."""
-    await _poblar_catalogo(client)
+    await _poblar_catalogo(client_admin)  # R14 setup; catalog reads stay SZ.
 
     payload = await _listar(
         client, desde_numero_lista=2, hasta_numero_lista=3
@@ -47,10 +47,10 @@ async def test_rango_ordinal_determinista(
     assert len(payload["materiales"]) == 2
 
 
-async def test_solo_hasta_numero_lista_limita(client: AsyncClient) -> None:
+async def test_solo_hasta_numero_lista_limita(client: AsyncClient, client_admin: AsyncClient) -> None:
     """REQ-API-006: solo hasta_numero_lista=2 → las 2 primeras filas
     (desde implícito = 1: OFFSET 0, LIMIT 2)."""
-    await _poblar_catalogo(client)
+    await _poblar_catalogo(client_admin)
 
     payload = await _listar(client, hasta_numero_lista=2)
     descripciones = [m["descripcion"] for m in payload["materiales"]]
@@ -59,10 +59,10 @@ async def test_solo_hasta_numero_lista_limita(client: AsyncClient) -> None:
     assert payload["start_index"] == 1
 
 
-async def test_solo_desde_numero_lista_desplaza(client: AsyncClient) -> None:
+async def test_solo_desde_numero_lista_desplaza(client: AsyncClient, client_admin: AsyncClient) -> None:
     """REQ-API-006: solo desde_numero_lista=4 → OFFSET 3 desde el orden
     determinista y start_index=4."""
-    await _poblar_catalogo(client)
+    await _poblar_catalogo(client_admin)
 
     payload = await _listar(client, desde_numero_lista=4)
     descripciones = [m["descripcion"] for m in payload["materiales"]]
@@ -70,8 +70,8 @@ async def test_solo_desde_numero_lista_desplaza(client: AsyncClient) -> None:
     assert payload["start_index"] == 4
 
 
-async def test_rango_invertido_422(client: AsyncClient) -> None:
-    await _poblar_catalogo(client)
+async def test_rango_invertido_422(client: AsyncClient, client_admin: AsyncClient) -> None:
+    await _poblar_catalogo(client_admin)
     resp = await client.get(
         "/api/v1/catalogo",
         params={"desde_numero_lista": 4, "hasta_numero_lista": 2},
@@ -79,19 +79,19 @@ async def test_rango_invertido_422(client: AsyncClient) -> None:
     assert resp.status_code == 422
 
 
-async def test_desde_numero_lista_cero_422(client: AsyncClient) -> None:
-    await _poblar_catalogo(client)
+async def test_desde_numero_lista_cero_422(client: AsyncClient, client_admin: AsyncClient) -> None:
+    await _poblar_catalogo(client_admin)
     resp = await client.get(
         "/api/v1/catalogo", params={"desde_numero_lista": 0}
     )
     assert resp.status_code == 422
 
 
-async def test_rango_descripcion_lexicografico(client: AsyncClient) -> None:
+async def test_rango_descripcion_lexicografico(client: AsyncClient, client_admin: AsyncClient) -> None:
     """REQ-API-007: desde_descripcion/hasta_descripcion aplican un rango
     lexicográfico determinista sobre la descripción (inclusivo; "Gamma" >
     "G", por lo que queda fuera del rango [B, G])."""
-    await _poblar_catalogo(client)
+    await _poblar_catalogo(client_admin)
 
     payload = await _listar(
         client, desde_descripcion="B", hasta_descripcion="G"
@@ -103,11 +103,11 @@ async def test_rango_descripcion_lexicografico(client: AsyncClient) -> None:
 
 
 async def test_filtro_descripcion_antes_de_offset(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """REQ-API-006/007: el filtro por descripción aplica ANTES del
     OFFSET/LIMIT ordinal (el paginado opera sobre el subconjunto filtrado)."""
-    await _poblar_catalogo(client)
+    await _poblar_catalogo(client_admin)
 
     # Subconjunto filtrado (orden ASC): Beta, Delta, Epsilon, Gamma
     payload = await _listar(
@@ -123,11 +123,11 @@ async def test_filtro_descripcion_antes_de_offset(
 
 
 async def test_sin_rangos_ordinales_comportamiento_historico(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """Sin parámetros ordinales se conserva el orden por id_lista ASC y
     start_index=1 (comportamiento histórico del listado)."""
-    materiales = await _poblar_catalogo(client)
+    materiales = await _poblar_catalogo(client_admin)
     payload = await _listar(client)
     assert payload["start_index"] == 1
     ids = [m["id_lista"] for m in payload["materiales"]]

@@ -17,7 +17,9 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
+from app.auth.permissions import Permission
 from app.models import ActaReporte, AuditoriaEvento
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_teams,
     carga_inicial,
@@ -35,25 +37,33 @@ GENERAL = 1
 
 
 async def _escenario(client: AsyncClient, session) -> dict[str, Any]:
-    """Material G (General 100), F (FO 50) y U (FO 30) + unidad."""
-    fo = await seccion_fo(client)
-    from sqlalchemy import text
+    """Material G (General 100), F (FO 50) y U (FO 30) + unidad.
 
-    await session.execute(
-        text(
-            "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-            "VALUES ('qa', :i) ON CONFLICT DO NOTHING"
-        ),
-        {"i": fo["almacen_id"]},
+    La preparación (catálogo, stock, Unidad) la hace una OA real. El actor
+    probado queda asignado a la Unidad por account_id y recibe sólo las
+    acciones/lecturas de transferencia que el escenario ejerce; el alcance
+    por sección retirado (REQ-RBAC-004) ya no se siembra."""
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        fo = await seccion_fo(admin)
+        g = await crear_material(admin, descripcion="Mat General TRFM")
+        f = await crear_material(admin, descripcion="Mat FO TRFM")
+        u = await crear_material(admin, descripcion="Mat FO TRFM 2")
+        await carga_inicial(admin, material_id=g["id_lista"], cantidad=100)
+        await fibra_carga_inicial(admin, material_id=f["id_lista"], cantidad=50)
+        await fibra_carga_inicial(admin, material_id=u["id_lista"], cantidad=30)
+        eq = await crear_equipo(admin, nombre="Unidad TRFM")
+    login = client.identity.login
+    client.context.assign_unit(login, eq["equipo_id"])
+    client.context.grant(
+        login,
+        Permission.TRANSFERENCIAS_OPERAR,
+        Permission.INV_GENERAL_VER,
+        Permission.INV_FO_VER,
+        Permission.UNIDAD_INV_VER,
+        Permission.REPORTES_VER,
     )
-    await session.commit()
-    g = await crear_material(client, descripcion="Mat General TRFM")
-    f = await crear_material(client, descripcion="Mat FO TRFM")
-    u = await crear_material(client, descripcion="Mat FO TRFM 2")
-    await carga_inicial(client, material_id=g["id_lista"], cantidad=100)
-    await fibra_carga_inicial(client, material_id=f["id_lista"], cantidad=50)
-    await fibra_carga_inicial(client, material_id=u["id_lista"], cantidad=30)
-    eq = await crear_equipo(client, nombre="Unidad TRFM")
     return {"g": g, "f": f, "u": u, "eq": eq, "fo": fo["almacen_id"]}
 
 
@@ -209,22 +219,78 @@ async def test_REQ_TRFM_014_devol_con_origen_por_linea_422(client, session) -> N
 # ── RF-6: scope por cada origen ───────────────────────────────────────────
 
 
-async def test_REQ_TRFM_006_sin_scope_en_un_origen_403(client, session) -> None:
+async def test_REQ_TRFM_006_sin_scope_en_un_origen_403(
+    client, session, auth_context, tenant_access_spy
+) -> None:
+    """E06 (D-095): el alcance por sección está retirado (Q2=B,
+    REQ-RBAC-004); el extremo sin autorización es ahora una Unidad NO
+    asignada a la cuenta autenticada. Payload original (mixto General+FO),
+    403 y AUTHORIZATION_FAILED sin movimientos ni mutaciones."""
     from sqlalchemy import text
 
     e = await _escenario(client, session)
-    await session.execute(
-        text("DELETE FROM actor_almacen_scopes WHERE actor_id='qa' AND almacen_id=:i"),
-        {"i": e["fo"]},
-    )
-    await session.commit()
+    async with AuthenticatedClient(auth_context, "admin-qa") as admin:
+        ajena = await crear_equipo(admin, nombre="Unidad ajena TRFM", integrantes=["otro"])
+    async with session.begin():
+        asignadas = (await session.execute(
+            text("SELECT equipo_id FROM equipos_integrantes WHERE account_id=:a"),
+            {"a": auth_context.accounts["qa"].id},
+        )).scalars().all()
+    assert asignadas == [e["eq"]["equipo_id"]]
+    assert ajena["equipo_id"] not in asignadas
+
+    async def snapshot() -> dict[str, list[str]]:
+        tables = (
+            "secciones", "categorias", "ums", "catalogo_materiales", "equipos",
+            "equipos_integrantes", "equipo_material_config", "referencia_materiales",
+            "inventario_almacen", "inventario_fibra", "inventario_equipos",
+            "movimientos_cabecera", "movimientos_detalle", "seguimientos",
+            "seguimiento_items", "actas_reportes", "actividades_reportes",
+            "operaciones_idempotencia", "auditoria_eventos",
+        )
+        result: dict[str, list[str]] = {}
+        async with session.begin():
+            for table in tables:
+                result[table] = list((await session.execute(text(
+                    f"SELECT row_to_json(t)::text FROM {table} t "
+                    "ORDER BY row_to_json(t)::text"
+                ))).scalars().all())
+        return result
+
+    before = await snapshot()
+    assert before["movimientos_cabecera"] == before["movimientos_detalle"] == []
+    assert auth_context.execute(
+        "SELECT id FROM security_audit WHERE event='denial'"
+    ) == []
     resp = await client.post(
         "/api/v1/movimientos",
-        json=_teams(e["eq"], [_linea(e["g"], 1, GENERAL), _linea(e["u"], 1, e["fo"])]),
+        json=_teams(ajena, [_linea(e["g"], 1, GENERAL), _linea(e["u"], 1, e["fo"])]),
     )
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "AUTHORIZATION_FAILED"
+    assert resp.json()["error"] == {
+        "code": "AUTHORIZATION_FAILED",
+        "message": "El actor no tiene acceso a esta unidad",
+        "actor": "qa",
+        "required_scope": [],
+    }
     assert (await client.get("/api/v1/movimientos")).json()["movimientos"] == []
+    assert await snapshot() == before
+    assert await _stock_g(client, e["g"]) == 100
+    assert await _stock_fo(client, e["u"]) == 30
+
+    denials = auth_context.execute(
+        "SELECT actor, result, organization_id::text, target, details, "
+        "correlation_id, at FROM security_audit WHERE event='denial' ORDER BY id"
+    )
+    assert len(denials) == 1
+    actor, result, organization_id, target, details, correlation_id, at = denials[0]
+    assert (actor, result, organization_id, target) == (
+        "qa", "denied", auth_context.organizations["a"], "/api/v1/movimientos",
+    )
+    assert details == {"code": "AUTHORIZATION_FAILED", "method": "POST"}
+    assert correlation_id and correlation_id == resp.headers["X-Trace-Id"]
+    assert at is not None
 
 
 # ── RF-7/RF-10: confirmación mixta atómica + auditoría por línea ──────────
@@ -394,12 +460,12 @@ async def test_REQ_TRFM_011_acta_unica_con_todas_las_lineas_y_origenes(
 
 
 async def test_REQ_TRFM_012_cancelar_mixto_restituye_cada_origen(
-    client, session
+    client, client_admin, session
 ) -> None:
     e = await _escenario(client, session)
     b = await _mixto(client, e)
     await procesar(client, b["id"])
-    resp = await client.post(
+    resp = await client_admin.post(
         f"/api/v1/movimientos/{b['id']}/cancelar", json={"motivo": "Prueba"}
     )
     assert resp.status_code == 200, resp.text
