@@ -1,5 +1,7 @@
 # Proposal — S01: Identity, Tenant, Authentication & RBAC (central control DB + database-per-tenant)
 
+> **Current amendment (2026-11-11, owner D-101):** §11 records the approved T21A governance correction. T1–T20 remain APPROVED; T21 remains `AWAITING_OWNER_APPROVAL`, AC-P09-C partial; T21A and T22–T33 are PENDING and unauthorized. Earlier implementation-state summaries below are historical. The approved restricted lifecycle contract is planned, not implemented.
+
 **Change ID:** `2026-11-s01-identidad-tenant-rbac` · **Season:** S01 of S01–S06 · **SDD phase:** 3–6 approved at Checkpoints A/B; 7 active
 **Status:** `IMPLEMENTING` — Checkpoints A/B CLOSED/APPROVED (2026-11-04). T1 baseline approved/closed by owner message "Apruebo T1" (D-033); execution stopped, no subsequent task authorized.
 **Implementation authority:** owner message "Apruebo Checkpoint B. Autorizo iniciar T1" (D-032 in `docs/seasontasks.md`) authorized only the T1 baseline run. This proposal and constitutional ratification grant no blanket authorization; T2–T33 require express individual authorization.
@@ -215,3 +217,13 @@ At the start of this revision (`main` @ `c9b74ae`): ` D docs/Design Observation.
 | `tasks.md` | **Breakdown approved — Checkpoint B; T1 `[x]` approved (D-033), T2–T33 `[ ]` pending** |
 
 **Checkpoints A/B: CLOSED — APPROVED by the owner on 2026-11-04.** T1 baseline approved/closed (D-033). Execution stopped; no subsequent task is authorized.
+
+## 11. Owner-approved T21A governance recovery (2026-11-11, D-101)
+
+The owner accepted the read-only architectural assessment and authorized documentation amendments only. Approved R01, REQ-PROV-004 and AC-P09-C already require PA lifecycle administration, but plan §4 and T19 omitted a state-change command. T19 remains APPROVED under D-072 with its original implementation/evidence; T21 remains `AWAITING_OWNER_APPROVAL` and AC-P09-C partial. This amendment assigns the residual implementation and verification to **T21A — Organization Lifecycle State-Change API and AC-P09-C Completion**, without changing T22–T33 numbering or unrelated S01 scope.
+
+Accepted decisions: restricted `PATCH /api/v1/plataforma/organizaciones/{organizacion_id}/estado`, existing `plataforma.admin`, MFA and CSRF/Origin, only `ACTIVE ⇄ SUSPENDED`, central atomic state/audit update, and the explicitly approved `409 ORGANIZATION_STATE_CONFLICT` contract (`plan.md` §§3.7.1/4.1). Suspension denies subsequent operational access without mass session revocation; reactivation admits only independently valid, unexpired, unrevoked and currently authorized sessions. Already-authorized operations may finish; no immediate cancellation or instantaneous checked-out connection disposal is promised. These observable clarifications are recorded against existing IDs in `spec.md` §9.4 and mirrored in `ears.md`; no requirement body, identifier, matrix cell or baseline count is replaced.
+
+One narrow dependency exception permits future **separately authorized** T21A execution using T21's completed partial evidence before T21 approval. It does not approve T21 or start T21A. T22 requires both tasks APPROVED and separate authorization; T25 explicitly includes T21A. Runtime privilege verification must use the real control runtime role; fixture-owner/broad-DML success is insufficient. No new state, application permission, table, schema migration, privileged web credential or frontend workflow is required. Existing provisioning/CLI boundaries, offline-first behavior and operational records are preserved. The unresolved numeric P13 pool-release bound stays visible, without inventing a timed guarantee.
+
+Effective documentation set: this proposal, `spec.md` clarification addendum, derived `ears.md` addendum, `plan.md`, `tasks.md`, `docs/Seasons.md` and `docs/seasontasks.md`. Approval source: owner message **“S01 — Owner Approval: T21A Governance Amendment”**, recorded as D-101. Designated implementation/review responsibilities and acceptance checks are in T21A; no independent specialist approval or implementation result is implied. No code/tests/DB/migration/commit/branch is authorized in this amendment turn. **STOP for explicit T21A implementation authorization.**

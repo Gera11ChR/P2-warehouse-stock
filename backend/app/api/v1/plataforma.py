@@ -6,9 +6,9 @@ runner compartido sobre el mismo servicio que el CLI), REQ-RBAC-009.3
 (auditoría central autorizada) y REQ-RBAC-012 (la plataforma no accede a
 datos operativos ni abre sesiones de tenant).
 
-El proceso web solo INSERTA/SELECCIONA en `provisioning_requests` y en el
-registro de organizaciones; nunca ejecuta el aprovisionamiento ni maneja
-credenciales privilegiadas.
+El proceso web inserta/consulta solicitudes y, en T21A, cambia únicamente
+estado/timestamp de organizaciones; nunca ejecuta el aprovisionamiento ni
+maneja credenciales privilegiadas.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.principal import Principal, get_principal
 from app.control.audit import SecurityEventKind, write_security_event
 from app.control.engine import get_control_session
+from app.control.organizations import change_organization_state
 from app.control.queries import list_events
 from app.errors import BusinessRuleError
 from app.provisioning.service import (
@@ -35,15 +36,20 @@ from app.schemas.plataforma import (
     AuditEventOut,
     OrganizationDetailOut,
     OrganizationSummaryOut,
+    OrganizationStateChange,
     PlatformOrganizationsOut,
     ProvisioningRequestCreate,
     ProvisioningRequestOut,
 )
+from app.telemetry import emit_log
+from app.tenancy.errors import TenantUnavailable
+from app.tenancy.resolver import TenantResolver, get_tenant_resolver
 
 router = APIRouter(prefix="/plataforma", tags=["plataforma"])
 
 ControlDep = Annotated[AsyncSession, Depends(get_control_session)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+ResolverDep = Annotated[TenantResolver, Depends(get_tenant_resolver)]
 
 _ORGANIZATION_COLUMNS = (
     "id::text, slug, display_name, state, failed_step, "
@@ -292,6 +298,44 @@ async def consultar_organizacion(
     data = _organization_out(organization).model_dump()
     data["requests"] = [_request_out(row) for row in requests]
     return data
+
+
+@router.patch(
+    "/organizaciones/{organizacion_id}/estado",
+    response_model=OrganizationSummaryOut,
+)
+async def cambiar_estado_organizacion(
+    organizacion_id: str,
+    payload: OrganizationStateChange,
+    control: ControlDep,
+    principal: PrincipalDep,
+    resolver: ResolverDep,
+) -> OrganizationSummaryOut:
+    """Suspende/reactiva con PA+MFA+CSRF; solo control, sin acceso operativo."""
+    row = await change_organization_state(
+        control, organization_id=organizacion_id,
+        target_state=payload.state, actor=principal.login,
+    )
+    try:
+        await resolver.cache.evict(str(row["id"]))
+    except Exception as exc:
+        # El estado y su evidencia ya están confirmados. No fingir rollback.
+        emit_log("tenant_cache_invalidation_failed", target=str(row["id"]))
+        try:
+            await write_security_event(
+                control, event=SecurityEventKind.ORGANIZATION,
+                actor=principal.login, organization_id=str(row["id"]),
+                target=str(row["id"]), result="cleanup_failed",
+                details={"action": "state_change_cache_cleanup", "committed_state": payload.state},
+            )
+            await control.commit()
+        except Exception:
+            await control.rollback()
+            emit_log("security_audit_unavailable", target=str(row["id"]))
+        raise TenantUnavailable(
+            "Servicio no disponible", code="SERVICE_UNAVAILABLE",
+        ) from exc
+    return _organization_out(row)
 
 
 @router.get("/auditoria", response_model=list[AuditEventOut])

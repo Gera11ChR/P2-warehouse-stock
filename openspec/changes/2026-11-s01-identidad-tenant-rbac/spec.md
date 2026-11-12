@@ -861,6 +861,15 @@ Status `RESOLVED` = behavior decision of the owner. When these decisions were re
 | X6 | Host operator may observe CLI sessions | Accepted by the owner: the CLI operator is a privileged infrastructure identity (plan: hidden password prompt, TOTP secret shown once and never logged) |
 | X7 | Narrowing versus today's access (REQ-RBAC-010) | Each narrowing is an owner decision (Q1–Q4); the access-parity report stays mandatory. Legacy actors with section scopes (`actor_almacen_scopes`) need an owner-supplied actor→role list at cutover; unlisted actors get no access |
 
+### 9.4 Owner-approved lifecycle clarification — T21A (2026-11-11, D-101)
+
+These EARS clarifications interpret existing requirements; their identifiers, original requirement bodies, lifecycle, matrix and acceptance-scenario IDs remain unchanged. The explicit owner approval is recorded in `docs/seasontasks.md` D-101; API mechanics belong in `plan.md` §§3.7.1/4.1. No implementation is authorized by this clarification.
+
+- **REQ-PROV-004 / REQ-AUTHN-004/006:** WHILE an organization is SUSPENDED, the system SHALL deny subsequent operational requests without automatically revoking all existing sessions or pausing/extending their approved lifetimes. WHEN the organization is reactivated, the system SHALL permit access only to sessions that independently remain valid, unexpired and unrevoked and satisfy current account, permission and resource authorization; the system SHALL NOT restore a previously revoked or expired session. Existing logout, account deactivation, membership revocation and recovery semantics remain unchanged.
+- **REQ-PROV-004 / REQ-ROUTE-002/003:** WHEN suspension commits, the system SHALL deny subsequent operational authorization against the current central organization state before any tenant database checkout; operations already authorized before that commit MAY finish under their existing transactional guarantees. The system SHALL NOT represent suspension or pool disposal as immediate cancellation of in-flight transactions or guaranteed instantaneous disposal of checked-out connections.
+
+R01 and the existing lifecycle authorize only `ACTIVE → SUSPENDED` and `SUSPENDED → ACTIVE` through the new PA state-change command. First-OA activation remains exclusively local CLI. T21 remains `AWAITING_OWNER_APPROVAL` with AC-P09-C partial; the T21A-only execution-dependency exception is defined in `tasks.md`, not an approval of T21 or an implementation authorization. The absent numeric P13 pool-release bound remains visible in `plan.md` §3.6; this clarification does not invent a timed guarantee.
+
 ## 10. Completion definition (ready for owner approval of the season)
 
 Database-per-tenant topology provisioned and test-verified; central authentication and routing operational; per-database migrations and recovery evidenced; API/UI integrated after contract freeze; isolation tests and unchanged-module regressions passing; `X-Actor` withdrawn as identity source; no unresolved constitutional issue. Submitting this evidence does not complete S01; only explicit owner acceptance does (Seasons.md §10.1).
@@ -1054,3 +1063,7 @@ Owner-approved simplification. No target counts were imposed; merges were made o
 Owner approval of the simplified specification (v3.0) and of the permission matrix Annex A-v4 (`P09`); Checkpoint A closed. Only status wording changed: the marker `[OWNER-P09]` in the text of REQ-AUTHN-009, REQ-RBAC-001, REQ-RBAC-002, REQ-RBAC-006 and REQ-RBAC-010 became `[RESOLVED-P09]`, and REQ-RBAC-002 now says "approved by the owner on 2026-11-04" instead of "PROPOSED, not approved". No obligation, condition, identifier or scenario changed. The six matrix scenarios `AC-P09-A..F` stay in §12.4 (not merged into §5) so that the approved baseline of 59 active requirements and its scenarios stays untouched; `tasks.md` maps them to tests.
 
 **Counts (computed by script, v3.0):** requirement identifiers emitted **83**; active **59**; reserved-inactive **24** (21 merged, 2 deferred, 1 retired); active acceptance scenarios **113**. No count was a target.
+
+### 14.4 D-101 clarification addendum — T21A (2026-11-11)
+
+Owner-approved §9.4 makes suspension/session and in-flight semantics explicit against existing IDs. No §5 requirement body, scenario, identifier or Annex A-v4 cell changes; baseline counts and the requirement-text synchronization digest remain unchanged. `ears.md` mirrors the two clarification clauses separately. The implementation omission, restricted technical API contract and task exception are recorded in `proposal.md` §11, `plan.md` and `tasks.md`; T21A implementation remains unauthorized.

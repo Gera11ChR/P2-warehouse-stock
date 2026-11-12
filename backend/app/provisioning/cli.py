@@ -376,6 +376,50 @@ def _run_control_migrations(
     return revision
 
 
+def _grant_control_runtime_access(
+    conn: psycopg.Connection[Any], role: str, database: str,
+) -> None:
+    """ACL mínima de autenticación/routing y del prerrequisito T21A.
+
+    Enrollment/recovery CLI, administración de cuentas/permisos y runner
+    no reciben nuevas escrituras. No hay grants sobre secuencias: el writer
+    usa el DEFAULT IDENTITY de security_audit, no nextval/setval explícito.
+    El llamador confirma grants y evidencia de bootstrap juntos.
+    """
+    runtime = sql.Identifier(role)
+    conn.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
+        sql.Identifier(database), runtime,
+    ))
+    conn.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(runtime))
+    statements = (
+        "GRANT SELECT (id, slug, display_name, db_name, db_host, db_port, "
+        "runtime_role, state, failed_step, created_at, updated_at) "
+        "ON TABLE public.organizations TO {}",
+        "GRANT UPDATE (state, updated_at) ON TABLE public.organizations TO {}",
+        "GRANT SELECT (id, login, display_name, role, organization_id, active, "
+        "password_hash, totp_secret_enc, totp_last_step) ON TABLE public.accounts TO {}",
+        "GRANT UPDATE (password_hash, updated_at, totp_last_step) "
+        "ON TABLE public.accounts TO {}",
+        "GRANT SELECT (account_id, permission) ON TABLE public.account_permissions TO {}",
+        "GRANT SELECT (token_hash, account_id, csrf_hash, persistent, created_at, "
+        "last_seen_at, expires_at, revoked_at, elevated_until, totp_failures) "
+        "ON TABLE public.sessions TO {}",
+        "GRANT INSERT (token_hash, account_id, csrf_hash, persistent, created_at, "
+        "last_seen_at, expires_at) ON TABLE public.sessions TO {}",
+        "GRANT UPDATE (last_seen_at, csrf_hash, revoked_at, elevated_until, totp_failures) "
+        "ON TABLE public.sessions TO {}",
+        "GRANT SELECT (id, slug, display_name, first_oa_login, first_oa_name, "
+        "requested_by, status, result, created_at, updated_at) "
+        "ON TABLE public.provisioning_requests TO {}",
+        "GRANT INSERT (slug, display_name, first_oa_login, first_oa_name, requested_by, status) "
+        "ON TABLE public.provisioning_requests TO {}",
+        "GRANT INSERT, SELECT ON TABLE public.security_audit TO {}",
+        "REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.security_audit FROM {}",
+    )
+    for statement in statements:
+        conn.execute(sql.SQL(statement).format(runtime))
+
+
 def init_control(
     *,
     admin_url: str,
@@ -437,20 +481,13 @@ def init_control(
             pass
         raise CliError(_safe_message(exc)) from exc
 
-    with psycopg.connect(
-        _native_url(target), autocommit=True
-    ) as conn:
-        # La cadena 0001 ya concede esto cuando el rol existe; repetirlo
-        # mantiene `init-control` idempotente si la migración se aplicó
-        # antes de crear el rol.
+    with psycopg.connect(_native_url(target)) as conn:
+        # Idempotente para instalaciones nuevas y bases ya migradas. Las
+        # ACL y la auditoría de éxito se confirman en la misma transacción.
         conn.execute(
             "REVOKE ALL ON security_audit FROM PUBLIC"
         )
-        conn.execute(
-            sql.SQL(
-                "GRANT INSERT, SELECT ON security_audit TO {}"
-            ).format(sql.Identifier(control_runtime_role))
-        )
+        _grant_control_runtime_access(conn, control_runtime_role, database)
         _audit(
             conn,
             event=SecurityEventKind.PROVISIONING,

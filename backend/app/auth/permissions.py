@@ -358,6 +358,10 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
         "GET",
         "/api/v1/plataforma/organizaciones/{organizacion_id}",
     ): frozenset({Permission.PLATAFORMA_ADMIN}),
+    (
+        "PATCH",
+        "/api/v1/plataforma/organizaciones/{organizacion_id}/estado",
+    ): frozenset({Permission.PLATAFORMA_ADMIN}),
     ("GET", "/api/v1/reportes/actividades"): frozenset(
         {Permission.REPORTES_VER}
     ),
@@ -420,6 +424,7 @@ ROUTE_MFA = frozenset(
         ("PATCH", "/api/v1/usuarios/{account_id}"),
         ("PUT", "/api/v1/permisos/{account_id}"),
         ("POST", "/api/v1/plataforma/organizaciones"),
+        ("PATCH", "/api/v1/plataforma/organizaciones/{organizacion_id}/estado"),
         ("GET", "/api/v1/plataforma/auditoria"),
     }
 )

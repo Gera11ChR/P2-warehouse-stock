@@ -8,7 +8,7 @@ expone credenciales ni datos operativos de ningún tenant.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,6 +45,12 @@ class OrganizationSummaryOut(BaseModel):
     updated_at: datetime
 
 
+class OrganizationStateChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    state: Literal["ACTIVE", "SUSPENDED"]
+
+
 class OrganizationDetailOut(OrganizationSummaryOut):
     requests: list[ProvisioningRequestOut]
 
@@ -70,6 +76,7 @@ __all__ = [
     "AuditEventOut",
     "OrganizationDetailOut",
     "OrganizationSummaryOut",
+    "OrganizationStateChange",
     "PlatformOrganizationsOut",
     "ProvisioningRequestCreate",
     "ProvisioningRequestOut",

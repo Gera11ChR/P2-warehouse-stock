@@ -32,8 +32,11 @@ from app.auth.sessions import (
     validate_session,
 )
 from app.control.engine import get_control_session
+from app.control.audit import SecurityEventKind, write_security_event
 from app.errors import AuthorizationError
+from app.telemetry import emit_log
 from app.tenancy.errors import TenantRoutingError, TenantUnavailable
+from app.tenancy.resolver import TenantResolver, get_tenant_resolver
 
 
 @dataclass(frozen=True)
@@ -192,6 +195,7 @@ def _principal_from_session(
 async def get_principal(
     request: Request,
     control: Annotated[AsyncSession, Depends(get_control_session)],
+    resolver: Annotated[TenantResolver, Depends(get_tenant_resolver)],
 ) -> Principal:
     """Dependencia única de identidad para rutas protegidas.
 
@@ -203,6 +207,7 @@ async def get_principal(
     if not token:
         raise _session_required()
 
+    session: SessionPrincipal | None = None
     try:
         session = await validate_session(control, token, touch=True)
         if request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
@@ -220,7 +225,54 @@ async def get_principal(
             organization_id=session.organization_id,
         )
         await control.commit()
-    except (AuthenticationError, AuthorizationError, CsrfError):
+    except AuthorizationError as exc:
+        if exc.code != "TENANT_NOT_ACTIVE" or session is None:
+            raise
+        # El rechazo temprano no pasa por el resolver ni por el handler con
+        # principal. Revertir el touch: una denegación no extiende la sesión.
+        await control.rollback()
+        cleanup_failed = False
+        try:
+            if session.organization_id is not None:
+                await resolver.cache.evict(session.organization_id)
+        except Exception:
+            cleanup_failed = True
+            emit_log("tenant_cache_invalidation_failed", target=session.organization_id)
+        try:
+            await write_security_event(
+                control, event=SecurityEventKind.DENIAL, actor=session.login,
+                organization_id=session.organization_id, target=request.url.path,
+                result="denied", details={"code": exc.code, "method": request.method,
+                                          "cache_cleanup_failed": cleanup_failed},
+            )
+            await control.commit()
+        except Exception as audit_error:
+            await control.rollback()
+            raise TenantUnavailable(
+                "Servicio no disponible", code="SERVICE_UNAVAILABLE",
+            ) from audit_error
+        if cleanup_failed:
+            raise TenantUnavailable("Servicio no disponible", code="SERVICE_UNAVAILABLE")
+        raise
+    except CsrfError as exc:
+        # T21A: una intención sensible rechazada con sesión ya validada
+        # conserva evidencia, sin ampliar el tratamiento de otras rutas.
+        if (session is not None and request.method == "PATCH"
+                and request.url.path.startswith("/api/v1/plataforma/organizaciones/")
+                and request.url.path.endswith("/estado")):
+            await control.rollback()
+            try:
+                await write_security_event(
+                    control, event=SecurityEventKind.DENIAL, actor=session.login,
+                    organization_id=session.organization_id, target=request.url.path,
+                    result="denied", details={"code": exc.code, "method": request.method},
+                )
+                await control.commit()
+            except Exception as audit_error:
+                await control.rollback()
+                raise TenantUnavailable("Servicio no disponible", code="SERVICE_UNAVAILABLE") from audit_error
+        raise
+    except AuthenticationError:
         raise
     except TenantRoutingError:
         raise

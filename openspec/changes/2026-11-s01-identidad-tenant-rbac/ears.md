@@ -33,6 +33,13 @@ Reserved-inactive identifiers (never reused): `REQ-TENANT-001` MERGED, `REQ-TENA
 
 **Synchronization digest** (SHA-256 over the concatenated `id` + verbatim normative text of all 83 requirements, in `spec.md` order): `3e0b04631227bda7c1985a905fc0301a73cb2b67d0ffd1299094111abdef50da`. Recompute from `spec.md` after any requirement change; a mismatch means this file is stale.
 
+## D-101 derived clarification addendum (2026-11-11)
+
+**Canonical source:** `spec.md` §9.4, owner-approved T21A clarification. The two clauses below are copied verbatim; they interpret existing IDs and add no requirement or scenario identifier. The original 83 requirement entries, counts and their synchronization digest are unchanged. Planned verification is T21A's lifecycle/session/concurrency suite and AC-P09-C completion; no implementation or new test result is claimed.
+
+- **REQ-PROV-004 / REQ-AUTHN-004/006:** WHILE an organization is SUSPENDED, the system SHALL deny subsequent operational requests without automatically revoking all existing sessions or pausing/extending their approved lifetimes. WHEN the organization is reactivated, the system SHALL permit access only to sessions that independently remain valid, unexpired and unrevoked and satisfy current account, permission and resource authorization; the system SHALL NOT restore a previously revoked or expired session. Existing logout, account deactivation, membership revocation and recovery semantics remain unchanged.
+- **REQ-PROV-004 / REQ-ROUTE-002/003:** WHEN suspension commits, the system SHALL deny subsequent operational authorization against the current central organization state before any tenant database checkout; operations already authorized before that commit MAY finish under their existing transactional guarantees. The system SHALL NOT represent suspension or pool disposal as immediate cancellation of in-flight transactions or guaranteed instantaneous disposal of checked-out connections.
+
 ## 2. Domain TENANT — Tenant boundary and ownership
 
 ### REQ-TENANT-001 — MERGED into REQ-TENANT-002 — Control database content
