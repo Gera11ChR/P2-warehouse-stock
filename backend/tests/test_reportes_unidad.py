@@ -12,7 +12,7 @@ validación, aislamiento, precedencia, límite de líneas y cabeceras.
 import io
 import re
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -409,7 +409,7 @@ async def test_api_json_y_xlsx_mismas_lineas_mismo_orden(
 
     resp = await client.get(f"{ruta}?equipo_id={eid}&formato=xlsx")
     assert resp.status_code == 200, resp.text
-    ws = load_workbook(io.BytesIO(resp.content)).active
+    ws = cast(Worksheet, load_workbook(io.BytesIO(resp.content)).active)
     filas = []
     for i in range(len(lineas)):
         fila = 10 + i
@@ -579,7 +579,7 @@ async def test_api_fecha_del_documento_usa_reportes_tz(
 
     resp = await client.get(f"{RUTA_INV}?equipo_id={eid}&formato=xlsx")
     assert resp.status_code == 200, resp.text
-    ws = load_workbook(io.BytesIO(resp.content)).active
+    ws = cast(Worksheet, load_workbook(io.BytesIO(resp.content)).active)
     assert ws["A6"].value.startswith("FECHA: ")
     dia = int(ws["A6"].value.split(" / ")[0].split(": ")[1])
     assert dia in {antes.day, despues.day}

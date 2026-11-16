@@ -229,7 +229,7 @@ def test_celda_maliciosa_se_escribe_como_texto_no_como_formula(
         assert b"<f>" not in z.read("xl/worksheets/sheet1.xml")
 
 
-def _generar_especial(descripcion: str, u_m: str) -> tuple[bytes, Worksheet]:
+def _generar_especial(descripcion: str, u_m: str | None) -> tuple[bytes, Worksheet]:
     lineas = [LineaReporte(Decimal(1), descripcion, u_m)]
     data = pru.generar_reporte_unidad(
         tipo="inventario", fecha=date(2026, 10, 28), lineas=lineas
