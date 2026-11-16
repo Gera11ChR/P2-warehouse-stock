@@ -1,0 +1,32 @@
+{
+  "decision_id": "D-115",
+  "approved_by": "project owner",
+  "date": "2026-11-16",
+  "authority": "OWNER DECISION — T25 / OpenAPI Contract Exception; explicit approval and T25-only continuation",
+  "scope": "Only removal of the automatically generated 422 HTTPValidationError response from the seven GET operations listed below. No other contract or behavior changes authorized.",
+  "method": "get",
+  "status_code": "422",
+  "kind": "remove",
+  "paths": [
+    "/api/v1/catalogo/categorias",
+    "/api/v1/catalogo/um",
+    "/api/v1/equipos",
+    "/api/v1/fibra",
+    "/api/v1/inventario/resumen-general",
+    "/api/v1/inventario/secciones",
+    "/api/v1/inventario/secciones/transferibles"
+  ],
+  "historical_response": {
+    "description": "Validation Error",
+    "content": {
+      "application/json": {
+        "schema": {
+          "$ref": "#/components/schemas/HTTPValidationError"
+        }
+      }
+    }
+  },
+  "rationale": "The sole validated input was the retired mandatory X-Actor header. These operations now have no validated request parameters requiring the automatic 422. Paths, methods, operationIds and successful 200 response schemas are unchanged. Authentication remains session-only.",
+  "task_approval": false,
+  "authorizes_t26_or_frontend": false
+}

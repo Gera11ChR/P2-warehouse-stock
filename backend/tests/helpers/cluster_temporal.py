@@ -65,7 +65,7 @@ def cluster_temporal() -> Iterator[dict[str, str]]:
             "-l",
             str(base / "postgres.log"),
             "-o",
-            f"-k {sock} -c listen_addresses=''",
+            f"-k {sock} -c listen_addresses='' -c unix_socket_permissions=0700",
             "-w",
             "start",
         ],

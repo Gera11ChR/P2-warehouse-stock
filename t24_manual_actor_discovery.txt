@@ -1,0 +1,20 @@
+(
+  set -euo pipefail
+  script="/home/gerar/P2/t24_manual_actor_discovery.py"
+
+  /usr/bin/python3 -B - "$script" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+
+expected = "4a40c32f486553a763d816785d0295c66fc6c4c9077ec1ec016672ebc433104b"
+actual = hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest()
+if actual != expected:
+    raise SystemExit("STOP: prepared operator-procedure hash mismatch.")
+print("PASS: prepared operator-procedure hash matches.")
+PY
+
+  sudo -u postgres /usr/bin/env -i \
+    PATH=/usr/lib/postgresql/18/bin:/usr/bin:/bin \
+    /usr/bin/python3 -B - < "$script"
+)

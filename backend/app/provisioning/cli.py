@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import json
 import os
 import re
 import subprocess
@@ -44,6 +45,13 @@ from app.auth.totp import (
 )
 from app.config import CONTROL_DATABASE_URL
 from app.control.audit import SecurityEventKind, write_security_event_sync
+from app.provisioning.adopt import (
+    ActorReconciliationHalt,
+    AdoptionRequest,
+    adopt_tenant,
+    load_policy,
+    load_rehearsal_targets,
+)
 from app.provisioning.migrate import run_migrations
 from app.provisioning.runner import RunnerReport, run_pending_requests
 from app.provisioning.service import (
@@ -1104,6 +1112,35 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CONTROL_RUNTIME_ROLE,
     )
 
+    adopt_parser = subparsers.add_parser(
+        "adopt-tenant",
+        help="registra una base existente como tenant y reconcilia actores",
+    )
+    adopt_parser.add_argument(
+        "--admin-url",
+        required=True,
+        help="URL explícita a la copia aislada (sin fallback de entorno)",
+    )
+    adopt_parser.add_argument("--control-url", required=True)
+    adopt_parser.add_argument("--rehearsal-targets", required=True,
+                              help="identidades autorizadas de tenant/control aislados (JSON)")
+    adopt_parser.add_argument("--slug", required=True)
+    adopt_parser.add_argument("--display-name", required=True)
+    adopt_parser.add_argument("--database", required=True)
+    adopt_parser.add_argument("--owner-role", default="p2admin")
+    adopt_parser.add_argument("--runtime-role", default="dms_p2_rt")
+    adopt_parser.add_argument(
+        "--policy",
+        required=True,
+        help="archivo JSON local de la política de actores del propietario",
+    )
+    adopt_parser.add_argument("--first-oa-login")
+    adopt_parser.add_argument("--first-oa-name")
+    adopt_parser.add_argument(
+        "--control-runtime-role",
+        default=DEFAULT_CONTROL_RUNTIME_ROLE,
+    )
+
     runner_parser = subparsers.add_parser(
         "run-requests",
         help="ejecuta solicitudes PENDING insertadas por el panel",
@@ -1214,6 +1251,45 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Tenant {provisioned.slug}: {provisioned.state} "
                 f"({provisioned.database}, revisión {provisioned.revision})"
             )
+        elif args.command == "adopt-tenant":
+            try:
+                adopted = adopt_tenant(
+                    AdoptionRequest(
+                        slug=args.slug,
+                        display_name=args.display_name,
+                        database=args.database,
+                        owner_role=args.owner_role,
+                        runtime_role=args.runtime_role,
+                        first_oa_login=args.first_oa_login,
+                        first_oa_name=args.first_oa_name,
+                        requested_by=f"adopt-tenant:{_operator(None)}",
+                    ),
+                    admin_url=args.admin_url,
+                    policy=load_policy(args.policy),
+                    control_url=args.control_url,
+                    control_runtime_role=args.control_runtime_role,
+                    rehearsal_targets=load_rehearsal_targets(args.rehearsal_targets),
+                )
+            except ActorReconciliationHalt as halt:
+                for reason in halt.reasons:
+                    print(f"HALT: {reason}", file=sys.stderr)
+                raise CliError(str(halt)) from None
+            io.write(
+                f"Tenant {adopted.slug}: {adopted.state} "
+                f"({adopted.database}, revisión {adopted.revision}); "
+                f"primer OA: {adopted.first_oa}"
+            )
+            totals = adopted.actors["totals"]
+            io.write(
+                "Actores: "
+                + ", ".join(f"{k}={v}" for k, v in totals.items())
+            )
+            for actor in adopted.actors["actors"]:
+                io.write(
+                    f"  {json.dumps(actor['legacy_actor'], ensure_ascii=True)}"
+                    f" -> {actor['status']}"
+                    f" (rol previsto: {actor['intended_role'] or '-'})"
+                )
         elif args.command == "run-requests":
             if not args.admin_url:
                 raise CliError(
