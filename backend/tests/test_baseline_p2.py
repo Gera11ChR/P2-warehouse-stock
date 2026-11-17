@@ -275,3 +275,28 @@ def test_cli_compare_exit_codes_and_files_are_private(tmp_path: Path, capsys: py
 
 def test_baseline_does_not_import_the_application() -> None:
     assert "from app" not in SCRIPT.read_text() and "import app" not in SCRIPT.read_text()
+
+
+PER_ELEMENT = ("CHECK (((tipo)::text = ANY (ARRAY[('GENERAL'::character varying)::text, "
+               "('FO'::character varying)::text])))")
+
+
+def test_pg_restore_per_element_cast_rendering_is_an_explicit_semantic_equivalence() -> None:
+    after = after_0031()
+    after["constraints"][0]["definition"] = PER_ELEMENT
+    result = b.compare(baseline(), after)
+    assert result["passed"] and result["semantic_check_equivalences"][0]["constraint"] == "ck_secciones_tipo"
+    assert not b.compare(baseline(), after, strict=True)["passed"]  # strict sigue rechazando 0031
+
+
+@pytest.mark.parametrize("definition", [
+    PER_ELEMENT.replace("'FO'", "'XX'"),                      # dominio no aprobado
+    PER_ELEMENT.replace("(tipo)", "(estado)"),                # otra columna
+    PER_ELEMENT.replace("('FO'::character varying)::text", "('FO'::character varying)"),  # forma mixta
+    PER_ELEMENT.replace("= ANY", "<> ALL"),                   # semántica distinta
+    PER_ELEMENT.replace("'GENERAL'::character varying)::text,", "'GENERAL'::character varying)::text, ('FO'::character varying)::text,"),
+])
+def test_per_element_rendering_rejects_other_domains_columns_and_operators(definition: str) -> None:
+    after = after_0031()
+    after["constraints"][0]["definition"] = definition
+    assert not b.compare(baseline(), after)["passed"]

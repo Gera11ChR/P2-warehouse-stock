@@ -8,7 +8,7 @@ plataforma no tiene organización ni contexto operativo.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Annotated
 
@@ -60,6 +60,7 @@ class Principal:
     elevated_until: datetime | None
     session_token: str
     mfa_enrolled: bool
+    account_admin_capability: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -283,6 +284,9 @@ async def get_principal(
         ) from exc
 
     principal = _principal_from_session(session, fields, token=token)
+    from app.auth.account_capability import COOKIE_NAME
+
+    principal = replace(principal, account_admin_capability=request.cookies.get(COOKIE_NAME))
     # Las denegaciones de autorización también pueden ocurrir dentro de los
     # handlers, después de esta dependencia. La auditoría solo usa identidad,
     # organización y metadatos de la solicitud, nunca el token de sesión.

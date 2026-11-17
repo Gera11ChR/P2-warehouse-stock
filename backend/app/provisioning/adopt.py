@@ -25,12 +25,14 @@ Reglas de la política de reconciliación aprobada por el propietario:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import ModuleType
 from typing import Any, Callable, Mapping
 from uuid import uuid4
 
@@ -39,6 +41,7 @@ from psycopg import sql
 
 from sqlalchemy.engine import make_url
 from app.control.audit import SecurityEventKind, write_security_event_sync
+from app.provisioning import production_target as pt
 from app.provisioning.service import (
     DEFAULT_CONTROL_RUNTIME_ROLE,
     STEP_ACTIVATION,
@@ -149,7 +152,7 @@ def _validate_target(target: RehearsalTarget) -> None:
             raise AdoptionError("unauthorized rehearsal target path")
 
 
-def _checked_url(url: str | None, target: RehearsalTarget) -> str:
+def _checked_url(url: str | None, target: RehearsalTarget | pt.ProductionTarget) -> str:
     """Reject libpq overrides instead of attempting to sanitize ambiguous DSNs."""
     try:
         parsed = make_url(url or "")
@@ -160,7 +163,8 @@ def _checked_url(url: str | None, target: RehearsalTarget) -> str:
             raise ValueError()
         return parsed.set(drivername="postgresql").render_as_string(hide_password=False)
     except Exception:
-        raise AdoptionError("explicit URL does not match the authorized rehearsal target") from None
+        kind = "production" if isinstance(target, pt.ProductionTarget) else "rehearsal"
+        raise AdoptionError(f"explicit URL does not match the authorized {kind} target") from None
 
 
 def validate_rehearsal_targets(
@@ -182,20 +186,16 @@ def validate_rehearsal_targets(
     return _checked_url(admin_url, t), _checked_url(control_url, c)
 
 
-_TARGET_IDENTITY_SQL = """SELECT json_build_object(
- 'database',current_database(),
- 'database_oid',(SELECT oid::bigint FROM pg_database WHERE datname=current_database()),
- 'system_identifier',(SELECT system_identifier::text FROM pg_control_system()),
- 'data_directory',current_setting('data_directory'),
- 'socket',current_setting('unix_socket_directories'), 'port',current_setting('port')::int,
- 'user',session_user, 'current_user',current_user,
- 'listener',current_setting('listen_addresses'),
- 'socket_permissions',current_setting('unix_socket_permissions'),
- 'in_recovery',pg_is_in_recovery(),
- 'version',current_setting('server_version_num')::int)"""
+_TARGET_IDENTITY_SQL = pt.IDENTITY_SQL
 
 
-def _pin_connection(conn: Any, target: RehearsalTarget) -> None:
+def _pin_connection(conn: Any, target: RehearsalTarget | pt.ProductionTarget) -> None:
+    if isinstance(target, pt.ProductionTarget):
+        try:
+            pt.verify_identity(conn, target)
+        except pt.ProductionTargetError as exc:
+            raise AdoptionError(str(exc)) from None
+        return
     with conn.transaction(force_rollback=True):
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         conn.execute("SET LOCAL search_path=pg_catalog")
@@ -211,7 +211,8 @@ def _pin_connection(conn: Any, target: RehearsalTarget) -> None:
             raise AdoptionError("rehearsal database identity pin failed; no writes authorized")
 
 
-def _pin_targets(admin_url: str, control_url: str, targets: RehearsalTargets) -> None:
+def _pin_targets(admin_url: str, control_url: str,
+                 targets: RehearsalTargets | pt.ProductionTargets) -> None:
     for url, target in ((admin_url, targets.tenant), (control_url, targets.control)):
         with psycopg.connect(url, autocommit=True, connect_timeout=5,
                              options="-c default_transaction_read_only=on") as conn:
@@ -597,6 +598,15 @@ class AdoptionResult:
     revision: str
     first_oa: str
     actors: dict[str, Any]
+    verification: dict[str, Any] | None = None
+
+
+class CutoverVerificationFailed(AdoptionError):
+    """La comparación posterior contra el baseline previo encontró diferencias no documentadas."""
+
+    def __init__(self, differences: list[str]) -> None:
+        super().__init__("post-cutover baseline comparison failed")
+        self.differences = differences
 
 
 def validate_adoption_request(request: AdoptionRequest) -> None:
@@ -657,8 +667,13 @@ def _register(
     *,
     admin_url: str,
     correlation_id: str,
+    registry_endpoint: tuple[str, int] | None = None,
 ) -> tuple[str, str]:
-    """Devuelve (organization_id, estado). Crea o reanuda el registro."""
+    """Devuelve (organization_id, estado). Crea o reanuda el registro.
+
+    ``registry_endpoint`` (host, puerto) es el punto operativo del rol runtime;
+    sin él (ensayo) se copia el de la URL administrativa.
+    """
     row = control.execute(
         "SELECT id::text, state, display_name, db_name, runtime_role, db_host, db_port "
         "FROM organizations WHERE slug = %s",
@@ -671,7 +686,7 @@ def _register(
     if other is not None:
         raise AdoptionError("la base ya está registrada con otro slug")
     if row is None:
-        host, port = _host_and_port(admin_url)
+        host, port = registry_endpoint or _host_and_port(admin_url)
         inserted = control.execute(
             "INSERT INTO organizations (slug, display_name, db_name, "
             "db_host, db_port, runtime_role, state) "
@@ -692,9 +707,9 @@ def _register(
             raise AdoptionError(
                 "el slug ya está registrado con otra base, rol o nombre"
             )
-        host, port = _host_and_port(admin_url)
+        host, port = registry_endpoint or _host_and_port(admin_url)
         if (str(row[5]), int(row[6])) != (host, port):
-            raise AdoptionError("registered endpoint differs from the authorized rehearsal target")
+            raise AdoptionError("registered endpoint differs from the authorized target")
         if state == "SUSPENDED":
             raise AdoptionError("el tenant está SUSPENDED; no se readopta")
         action = "resume"
@@ -718,6 +733,90 @@ def _register(
     return organization_id, state
 
 
+# ---------------------------------------------------------------------------
+# Producción (T26, solo preparación): salvaguardas previas a cualquier escritura
+# ---------------------------------------------------------------------------
+
+# Cuentas sintéticas de la repetición T24: jamás son identidades de producción.
+SYNTHETIC_LOGIN_PREFIXES = ("t24.",)
+
+
+def _load_baseline_module() -> ModuleType:
+    path = Path(__file__).resolve().parents[2] / "scripts" / "baseline_p2.py"
+    spec = importlib.util.spec_from_file_location("baseline_p2", path)
+    if spec is None or spec.loader is None:
+        raise AdoptionError("baseline module unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _capture_production_baseline(admin_url: str, target: pt.ProductionTarget) -> dict[str, Any]:
+    """Baseline de solo lectura: el pin y la captura usan transacciones separadas (F3)."""
+    module = _load_baseline_module()
+    try:
+        with psycopg.connect(admin_url, autocommit=True, connect_timeout=5,
+                             options="-c default_transaction_read_only=on") as conn:
+            _pin_connection(conn, target)
+            captured: dict[str, Any] = module.capture(conn, expect_database=target.database)
+            return captured
+    except SystemExit:
+        raise AdoptionError("production baseline capture refused the connected database") from None
+
+
+def _load_expected_baseline(path: str | None) -> dict[str, Any]:
+    profile = pt.PRODUCTION_PROFILE
+    if not path:
+        raise AdoptionError("a pre-cutover baseline file is required for production")
+    try:
+        document = json.loads(pt.read_regular_file(path, private=True).decode("utf-8"))
+    except (pt.ProductionTargetError, ValueError):
+        raise AdoptionError("invalid pre-cutover baseline file") from None
+    if (not isinstance(document, dict) or document.get("format") != 1
+            or document.get("database") != profile.database
+            or document.get("revision") != profile.legacy_revision):
+        raise AdoptionError("pre-cutover baseline does not describe the legacy database")
+    return document
+
+
+def validate_production_inputs(
+    request: AdoptionRequest, *, admin_url: str, control_url: str | None,
+    policy: tuple[PolicyEntry, ...], targets: pt.ProductionTargets | None,
+    control_runtime_role: str | None, confirmation: str | None,
+) -> tuple[str, str]:
+    """Todas las comprobaciones sin conexión; devuelve las URL validadas (tenant, control)."""
+    profile = pt.PRODUCTION_PROFILE
+    try:
+        pt.reject_environment_overrides()
+        validated = pt.validate_production_targets(targets)
+    except pt.ProductionTargetError as exc:
+        raise AdoptionError(str(exc)) from None
+    if (request.slug, request.display_name, request.database, request.owner_role,
+            request.runtime_role) != (profile.slug, profile.display_name, profile.database,
+                                      profile.owner_role, profile.runtime_role):
+        raise AdoptionError("adoption request does not match the production profile")
+    if control_runtime_role != profile.control_runtime_role:
+        raise AdoptionError("control runtime role does not match the production profile")
+    if not (request.first_oa_login and request.first_oa_login.strip()
+            and request.first_oa_name and request.first_oa_name.strip()):
+        raise AdoptionError("production cutover requires the first Organization Administrator")
+    if not policy:
+        raise AdoptionError("production cutover requires the owner-approved actor policy")
+    logins = [e.account_login for e in policy if e.account_login] + [request.first_oa_login]
+    if any(login.strip().lower().startswith(SYNTHETIC_LOGIN_PREFIXES) for login in logins):
+        raise AdoptionError("synthetic rehearsal accounts cannot be production identities")
+    if confirmation != pt.confirmation_token(validated):
+        raise AdoptionError("production confirmation does not match the target identity")
+    for url in (admin_url, control_url):
+        try:
+            if make_url(url or "").password is not None:
+                raise ValueError()
+        except Exception:
+            raise AdoptionError("production URLs must be explicit and must not embed secrets") from None
+    return (_checked_url(admin_url, validated.tenant),
+            _checked_url(control_url, validated.control))
+
+
 def adopt_tenant(
     request: AdoptionRequest,
     *,
@@ -727,6 +826,9 @@ def adopt_tenant(
     control_runtime_role: str | None = DEFAULT_CONTROL_RUNTIME_ROLE,
     correlation_id: str | None = None,
     rehearsal_targets: RehearsalTargets | None = None,
+    production_targets: pt.ProductionTargets | None = None,
+    production_confirmation: str | None = None,
+    baseline_file: str | None = None,
 ) -> AdoptionResult:
     """Registra la base existente como tenant y reconcilia sus actores.
 
@@ -736,13 +838,39 @@ def adopt_tenant(
     reconciliación de actores (por ejemplo, tras crear cuentas).
     """
     validate_adoption_request(request)
-    admin_url, control_target = validate_rehearsal_targets(
-        request, admin_url, control_url, rehearsal_targets
-    )
-    assert rehearsal_targets is not None
+    if (rehearsal_targets is None) == (production_targets is None):
+        raise AdoptionError("exactly one of rehearsal or production targets is required")
+    active_targets: RehearsalTargets | pt.ProductionTargets
+    registry_endpoint: tuple[str, int] | None = None
+    pre_baseline: dict[str, Any] | None = None
+    if production_targets is not None:
+        admin_url, control_target = validate_production_inputs(
+            request, admin_url=admin_url, control_url=control_url, policy=policy,
+            targets=production_targets, control_runtime_role=control_runtime_role,
+            confirmation=production_confirmation,
+        )
+        pre_baseline = _load_expected_baseline(baseline_file)
+        active_targets = production_targets
+        registry_endpoint = (production_targets.runtime_endpoint.host,
+                             production_targets.runtime_endpoint.port)
+    else:
+        admin_url, control_target = validate_rehearsal_targets(
+            request, admin_url, control_url, rehearsal_targets
+        )
+        assert rehearsal_targets is not None
+        active_targets = rehearsal_targets
     # Both identities and the existing tenant are checked BEFORE registry/audit writes.
-    _pin_targets(admin_url, control_target, rehearsal_targets)
+    _pin_targets(admin_url, control_target, active_targets)
     _preflight(admin_url, request)
+    if production_targets is not None and pre_baseline is not None:
+        # Strict pre-write equality; a resumed run (already 0031) may differ only
+        # by the documented additive changes.
+        current = _capture_production_baseline(admin_url, production_targets.tenant)
+        module = _load_baseline_module()
+        gate = module.compare(pre_baseline, current,
+                              strict=current.get("revision") == pre_baseline.get("revision"))
+        if not gate["passed"]:
+            raise CutoverVerificationFailed(list(gate["differences"]))
     correlation = correlation_id or uuid4().hex
     control_database = _control_database_name(control_target)
     ids = _Identifiers(
@@ -752,9 +880,10 @@ def adopt_tenant(
     )
 
     with psycopg.connect(_native_url(control_target), autocommit=True) as control:
-        _pin_connection(control, rehearsal_targets.control)
+        _pin_connection(control, active_targets.control)
         organization_id, state = _register(
-            control, request, admin_url=admin_url, correlation_id=correlation
+            control, request, admin_url=admin_url, correlation_id=correlation,
+            registry_endpoint=registry_endpoint,
         )
 
         def audit_failure(step: str, exc: BaseException) -> None:
@@ -781,7 +910,7 @@ def adopt_tenant(
             name: str, func: Callable[[], Mapping[str, Any]]
         ) -> Mapping[str, Any]:
             try:
-                _pin_targets(admin_url, control_target, rehearsal_targets)
+                _pin_targets(admin_url, control_target, active_targets)
                 details = func()
                 _audit(
                     control,
@@ -843,7 +972,7 @@ def adopt_tenant(
 
         tenant_url = _url_for_database(admin_url, request.database, "postgresql")
         with psycopg.connect(tenant_url, autocommit=True) as tenant:
-            _pin_connection(tenant, rehearsal_targets.tenant)
+            _pin_connection(tenant, active_targets.tenant)
             actors: dict[str, Any] = {}
 
             def reconcile() -> Mapping[str, Any]:
@@ -896,6 +1025,16 @@ def adopt_tenant(
         elif state != "PROVISIONING":
             first_oa = "existing"
 
+    verification: dict[str, Any] | None = None
+    if production_targets is not None and pre_baseline is not None:
+        # Post-migration: only the documented 0030->0031 additive changes may differ.
+        after = _capture_production_baseline(admin_url, production_targets.tenant)
+        outcome = _load_baseline_module().compare(pre_baseline, after, strict=False)
+        if not outcome["passed"]:
+            raise CutoverVerificationFailed(list(outcome["differences"]))
+        verification = {"passed": True,
+                        "documented_additive_changes": list(outcome["documented_additive_changes"]),
+                        "semantic_check_equivalences": list(outcome["semantic_check_equivalences"])}
     return AdoptionResult(
         organization_id=organization_id,
         slug=request.slug,
@@ -904,4 +1043,5 @@ def adopt_tenant(
         revision=revision,
         first_oa=first_oa,
         actors=actors,
+        verification=verification,
     )

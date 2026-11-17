@@ -19,7 +19,7 @@ from app.config import CONTROL_DATABASE_URL
 
 
 def crear_engine(url: str | None = None) -> AsyncEngine:
-    return create_async_engine(url or CONTROL_DATABASE_URL)
+    return create_async_engine(url or CONTROL_DATABASE_URL, hide_parameters=True)
 
 
 def crear_sessionmaker(

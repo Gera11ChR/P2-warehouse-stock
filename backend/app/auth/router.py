@@ -184,12 +184,18 @@ async def logout(
         httponly=True,
         samesite="strict",
     )
+    from app.auth.account_capability import COOKIE_NAME, COOKIE_PATH
+
+    result.delete_cookie(COOKIE_NAME, path=COOKIE_PATH, secure=_secure_cookie(request),
+                         httponly=True, samesite="strict")
     return result
 
 
 @router.post("/totp/verify", response_model=TotpVerifyResponse)
 async def totp_verify(
     payload: TotpVerifyRequest,
+    request: Request,
+    response: Response,
     principal: PrincipalDep,
     control: ControlDep,
 ) -> TotpVerifyResponse:
@@ -205,6 +211,18 @@ async def totp_verify(
         await control.commit()
         raise
     await control.commit()
+    if principal.role == "OA" and principal.organization_id is not None:
+        from app.auth.account_capability import COOKIE_NAME, COOKIE_PATH, issue_capability
+
+        response.set_cookie(
+            key=COOKIE_NAME,
+            value=issue_capability(account_id=principal.account_id,
+                                   organization_id=principal.organization_id,
+                                   session_token=principal.session_token,
+                                   expires_at=elevation.elevated_until),
+            httponly=True, secure=_secure_cookie(request), samesite="strict",
+            path=COOKIE_PATH, max_age=elevation.ttl_seconds,
+        )
     return TotpVerifyResponse(
         elevated_until=elevation.elevated_until,
         ttl_seconds=elevation.ttl_seconds,

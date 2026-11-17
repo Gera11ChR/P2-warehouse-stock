@@ -48,10 +48,12 @@ from app.control.audit import SecurityEventKind, write_security_event_sync
 from app.provisioning.adopt import (
     ActorReconciliationHalt,
     AdoptionRequest,
+    CutoverVerificationFailed,
     adopt_tenant,
     load_policy,
     load_rehearsal_targets,
 )
+from app.provisioning.production_target import load_production_targets
 from app.provisioning.migrate import run_migrations
 from app.provisioning.runner import RunnerReport, run_pending_requests
 from app.provisioning.service import (
@@ -389,8 +391,9 @@ def _grant_control_runtime_access(
 ) -> None:
     """ACL mínima de autenticación/routing y del prerrequisito T21A.
 
-    Enrollment/recovery CLI, administración de cuentas/permisos y runner
-    no reciben nuevas escrituras. No hay grants sobre secuencias: el writer
+    Enrollment/recovery CLI y runner no reciben nuevas escrituras. Cuentas/
+    permisos no reciben DML directo: usan el gate firmado instalado al final.
+    No hay grants sobre secuencias: el writer
     usa el DEFAULT IDENTITY de security_audit, no nextval/setval explícito.
     El llamador confirma grants y evidencia de bootstrap juntos.
     """
@@ -426,6 +429,9 @@ def _grant_control_runtime_access(
     )
     for statement in statements:
         conn.execute(sql.SQL(statement).format(runtime))
+    from app.provisioning.account_admin import install_account_admin
+
+    install_account_admin(conn, role)
 
 
 def init_control(
@@ -1122,8 +1128,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="URL explícita a la copia aislada (sin fallback de entorno)",
     )
     adopt_parser.add_argument("--control-url", required=True)
-    adopt_parser.add_argument("--rehearsal-targets", required=True,
-                              help="identidades autorizadas de tenant/control aislados (JSON)")
+    target_group = adopt_parser.add_mutually_exclusive_group(required=True)
+    target_group.add_argument(
+        "--rehearsal-targets",
+        help="identidades autorizadas de tenant/control aislados (JSON)")
+    target_group.add_argument(
+        "--production-targets",
+        help="identidades atestiguadas del p2 real (JSON, sin secretos); "
+             "requiere --confirm-production-cutover y --baseline-file")
+    adopt_parser.add_argument(
+        "--confirm-production-cutover",
+        help="solo producción: exactamente p2@<system_identifier>@<oid>")
+    adopt_parser.add_argument(
+        "--baseline-file",
+        help="solo producción: baseline previo privado generado por el preflight")
     adopt_parser.add_argument("--slug", required=True)
     adopt_parser.add_argument("--display-name", required=True)
     adopt_parser.add_argument("--database", required=True)
@@ -1252,6 +1270,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"({provisioned.database}, revisión {provisioned.revision})"
             )
         elif args.command == "adopt-tenant":
+            if args.production_targets is None and (
+                args.confirm_production_cutover or args.baseline_file
+            ):
+                raise CliError(
+                    "--confirm-production-cutover/--baseline-file solo aplican a --production-targets"
+                )
             try:
                 adopted = adopt_tenant(
                     AdoptionRequest(
@@ -1268,8 +1292,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                     policy=load_policy(args.policy),
                     control_url=args.control_url,
                     control_runtime_role=args.control_runtime_role,
-                    rehearsal_targets=load_rehearsal_targets(args.rehearsal_targets),
+                    rehearsal_targets=(
+                        load_rehearsal_targets(args.rehearsal_targets)
+                        if args.rehearsal_targets else None
+                    ),
+                    production_targets=(
+                        load_production_targets(args.production_targets)
+                        if args.production_targets else None
+                    ),
+                    production_confirmation=args.confirm_production_cutover,
+                    baseline_file=args.baseline_file,
                 )
+            except CutoverVerificationFailed as failed:
+                for difference in failed.differences:
+                    print(f"DIFFERENCE: {difference}", file=sys.stderr)
+                raise CliError(str(failed)) from None
             except ActorReconciliationHalt as halt:
                 for reason in halt.reasons:
                     print(f"HALT: {reason}", file=sys.stderr)
@@ -1284,6 +1321,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "Actores: "
                 + ", ".join(f"{k}={v}" for k, v in totals.items())
             )
+            verification = getattr(adopted, "verification", None)
+            if verification is not None:
+                io.write(
+                    "Verificación posterior contra el baseline: PASS "
+                    f"({len(verification['documented_additive_changes'])} "
+                    "cambios aditivos documentados)"
+                )
             for actor in adopted.actors["actors"]:
                 io.write(
                     f"  {json.dumps(actor['legacy_actor'], ensure_ascii=True)}"

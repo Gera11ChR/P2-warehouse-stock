@@ -1,6 +1,8 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
+> **Current S01 checkpoint (2026-11-17):** T26 actual local cutover and bounded account-runtime correction executed, verified and **owner-approved** (D-118, checkbox `[x]`); real `p2` is 0031, DMS-Telecom ACTIVE, ten approved provisional accounts operational through the loopback S01 API. T24/T25 approvals and frozen artifacts preserved; T27 not started and not authorized. Actual evidence: `docs/seasontasks.md` §§E.66–E.68. Task approval does not by itself accept S01 or authorize progression; earlier snapshots below retain their historical meaning.
+
 > **Document type:** Operational roadmap and execution ledger (not a constitutional amendment, canonical requirement specification, or substitute for an OpenSpec change).
 >
 > **Version:** 1.0 — Initial planning draft  

@@ -74,10 +74,15 @@ SEMANTIC_CHECKS: dict[str, tuple[str, frozenset[str]]] = {
 }
 
 _LITERAL = re.compile(r"'((?:''|[^'])*)'")
+# Dos representaciones equivalentes del mismo `IN (...)`: cast único `ARRAY[..]::text[]`
+# y cast por elemento `ARRAY[('L'::varchar)::text, ..]` (re-despliegue de pg_restore).
 _SHAPE = re.compile(
     r"CHECK([a-z_][a-z0-9_]*)::text=ANYARRAY\["
     r"('L'::(?:charactervarying|text)(?:,'L'::(?:charactervarying|text))*)\]"
     r"::text\[\]")
+_SHAPE_PER_ELEMENT = re.compile(
+    r"CHECK([a-z_][a-z0-9_]*)::text=ANYARRAY\["
+    r"('L'::(?:charactervarying|text)::text(?:,'L'::(?:charactervarying|text)::text)*)\]")
 
 _SETTINGS = (
     "SET LOCAL search_path = pg_catalog",
@@ -169,7 +174,7 @@ def _quote(name: str) -> str:
 def signature(definition: str) -> tuple[str, tuple[str, ...]] | None:
     """Forma semántica del único `varchar/text IN (...)` aprobado, o None."""
     skeleton = re.sub(r"[()\s]", "", _LITERAL.sub("'L'", definition))
-    match = _SHAPE.fullmatch(skeleton)
+    match = _SHAPE.fullmatch(skeleton) or _SHAPE_PER_ELEMENT.fullmatch(skeleton)
     values = [v.replace("''", "'") for v in _LITERAL.findall(definition)]
     if match is None or len(values) != len(set(values)):
         return None

@@ -18,11 +18,13 @@ reglas anti-escalada E1–E9 de `spec.md` §12.3:
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Iterable, Mapping
 from uuid import UUID
 
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.passwords import hash_password
@@ -38,10 +40,50 @@ from app.auth.principal import Principal
 from app.control.audit import SecurityEventKind, write_security_event
 from app.errors import AuthorizationError, BusinessRuleError
 from app.models import Equipo, EquipoIntegrante
+from app.telemetry import current_trace_id
 
 _CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
 _MANAGEABLE_ROLES = frozenset({ROLE_OA, ROLE_SZ, ROLE_TC})
 _CONFIGURABLE_ROLES = (ROLE_SZ, ROLE_TC)
+
+
+async def _restricted_control(control: AsyncSession) -> bool:
+    """Maintenance/owner callers keep their existing interface; runtime gets no DML."""
+    if "restricted_account_admin" not in control.info:
+        owner = (await control.execute(text(
+            "SELECT current_user=pg_get_userbyid(datdba) OR "
+            "(SELECT rolsuper FROM pg_roles WHERE rolname=current_user) "
+            "FROM pg_database WHERE datname=current_database()"
+        ))).scalar_one()
+        control.info["restricted_account_admin"] = not bool(owner)
+    return bool(control.info["restricted_account_admin"])
+
+
+async def _runtime_write(control: AsyncSession, principal: Principal,
+                         operation: str, payload: dict[str, Any]) -> str | None:
+    from app.auth.account_capability import matches_session
+
+    if not matches_session(principal.account_admin_capability, account_id=principal.account_id,
+                            organization_id=principal.organization_id, session_token=principal.session_token):
+        raise AuthorizationError("Administración de cuenta no autorizada",
+                                 code="PERMISSION_DENIED", actor=principal.login)
+    payload["correlation_id"] = current_trace_id()
+    try:
+        result = (await control.execute(text(
+            "SELECT public.manage_organization_account(:capability,:operation,"
+            "CAST(:payload AS jsonb))::text"
+        ), {"capability": principal.account_admin_capability, "operation": operation,
+            "payload": json.dumps(payload)})).scalar_one_or_none()
+        return str(result) if result is not None else None
+    except DBAPIError as exc:
+        # Never expose SQL parameters (capability, hashes) through error output.
+        if getattr(exc.orig, "sqlstate", None) == "42501":
+            raise AuthorizationError("Administración de cuenta no autorizada",
+                                     code="PERMISSION_DENIED", actor=principal.login) from None
+        from app.tenancy.errors import TenantUnavailable
+
+        raise TenantUnavailable("Administración de cuentas no disponible",
+                                code="CONTROL_UNAVAILABLE") from None
 
 
 def _clean_login(login: str) -> str:
@@ -435,25 +477,28 @@ async def create_user(
             status_code=422,
         ) from exc
 
-    inserted = (
-        await control.execute(
-            text(
-                "INSERT INTO accounts "
-                "(login, display_name, role, organization_id, active, "
-                "password_hash) VALUES "
-                "(:login, :display_name, :role, :organization_id, :active, "
-                ":password_hash) ON CONFLICT DO NOTHING RETURNING id::text"
-            ),
-            {
-                "login": login,
-                "display_name": display_name,
-                "role": role,
-                "organization_id": principal.organization_id,
-                "active": bool(payload.get("active", True)),
-                "password_hash": password_hash,
-            },
-        )
-    ).scalar_one_or_none()
+    restricted = await _restricted_control(control)
+    if restricted:
+        inserted = await _runtime_write(control, principal, "create", {
+            "login": login, "display_name": display_name, "role": role,
+            "active": bool(payload.get("active", True)), "password_hash": password_hash,
+            "unit_ids": list(payload.get("unit_ids") or []),
+        })
+    else:
+        inserted = (
+            await control.execute(
+                text(
+                    "INSERT INTO accounts "
+                    "(login, display_name, role, organization_id, active, "
+                    "password_hash) VALUES "
+                    "(:login, :display_name, :role, :organization_id, :active, "
+                    ":password_hash) ON CONFLICT DO NOTHING RETURNING id::text"
+                ),
+                {"login": login, "display_name": display_name, "role": role,
+                 "organization_id": principal.organization_id,
+                 "active": bool(payload.get("active", True)), "password_hash": password_hash},
+            )
+        ).scalar_one_or_none()
     if inserted is None:
         await _audit_identity(
             control,
@@ -479,17 +524,12 @@ async def create_user(
         account_id=str(inserted),
         organization_id=principal.organization_id,
     )
-    await _audit_identity(
-        control,
-        principal=principal,
-        target=str(inserted),
-        result="success",
-        details={
-            "action": "create",
-            "before": None,
-            "after": _before_after(row, units=desired_units),
-        },
-    )
+    if not restricted:
+        await _audit_identity(
+            control, principal=principal, target=str(inserted), result="success",
+            details={"action": "create", "before": None,
+                     "after": _before_after(row, units=desired_units)},
+        )
     await _replace_units(
         tenant,
         account_id=str(inserted),
@@ -498,6 +538,10 @@ async def create_user(
     )
     grants: set[str] = set()
     units = await _units_by_account(tenant, [str(inserted)])
+    if restricted and desired_units:
+        await _audit_identity(control, principal=principal, target=str(inserted), result="success",
+            details={"action": "unit_assignment", "before": {"unit_ids": []},
+                     "after": {"unit_ids": [u["equipo_id"] for u in units.get(str(inserted), [])]}})
     return _serialize(
         row, units=units.get(str(inserted), []), grants=grants
     )
@@ -518,15 +562,16 @@ async def update_user(
         )
     _assert_not_self(principal, account_id)
 
+    restricted = await _restricted_control(control)
+
     # Serializa las decisiones sobre OA de la organización para que dos
     # desactivaciones concurrentes no puedan dejar el tenant sin OA activo.
-    await control.execute(
-        text(
-            "SELECT id FROM accounts WHERE organization_id = :organization_id "
-            "AND role = 'OA' AND active FOR UPDATE"
-        ),
-        {"organization_id": principal.organization_id},
-    )
+    if not restricted:
+        await control.execute(
+            text("SELECT id FROM accounts WHERE organization_id = :organization_id "
+                 "AND role = 'OA' AND active FOR UPDATE"),
+            {"organization_id": principal.organization_id},
+        )
     row = await _load_account(
         control,
         account_id=account_id,
@@ -588,32 +633,35 @@ async def update_user(
         grants=old_grants,
     )
 
-    await control.execute(
-        text(
-            "UPDATE accounts SET display_name = :display_name, role = :role, "
-            "active = :active, updated_at = now() WHERE id = :account_id"
-        ),
-        {
-            "display_name": new_display_name,
-            "role": new_role,
-            "active": new_active,
-            "account_id": account_id,
-        },
-    )
+    if restricted:
+        await _runtime_write(control, principal, "update", {
+            "account_id": account_id, "display_name": new_display_name,
+            "role": new_role, "active": new_active,
+            "unit_ids": list(payload["unit_ids"]) if payload.get("unit_ids") is not None
+                        else [u["equipo_id"] for u in old_units.get(account_id, [])],
+        })
+    else:
+        await control.execute(
+            text("UPDATE accounts SET display_name = :display_name, role = :role, "
+                 "active = :active, updated_at = now() WHERE id = :account_id"),
+            {"display_name": new_display_name, "role": new_role,
+             "active": new_active, "account_id": account_id},
+        )
 
     # Los grants configurables solo existen para SZ/TC y nunca por encima
     # de su techo; un cambio de rol elimina los que dejan de ser válidos.
     removed_grants: set[str] = set()
     if new_role == ROLE_OA:
         removed_grants = set(old_grants)
-        await control.execute(
-            text("DELETE FROM account_permissions WHERE account_id = :id"),
-            {"id": account_id},
-        )
+        if not restricted:
+            await control.execute(
+                text("DELETE FROM account_permissions WHERE account_id = :id"),
+                {"id": account_id},
+            )
     elif new_role in _CONFIGURABLE_ROLES:
         allowed = _configurable(new_role)
         removed_grants = set(old_grants) - allowed
-        if removed_grants:
+        if removed_grants and not restricted:
             await control.execute(
                 text(
                     "DELETE FROM account_permissions "
@@ -622,7 +670,7 @@ async def update_user(
                 {"id": account_id, "perms": sorted(removed_grants)},
             )
 
-    if bool(row["active"]) and not new_active:
+    if bool(row["active"]) and not new_active and not restricted:
         from app.auth.sessions import revoke_account_sessions
 
         await revoke_account_sessions(
@@ -661,13 +709,9 @@ async def update_user(
         details["removed_grants"] = sorted(removed_grants)
     if bool(row["active"]) and not new_active:
         details["sessions_revoked"] = True
-    await _audit_identity(
-        control,
-        principal=principal,
-        target=account_id,
-        result="success",
-        details=details,
-    )
+    if not restricted:
+        await _audit_identity(control, principal=principal, target=account_id,
+                              result="success", details=details)
 
     if payload.get("unit_ids") is not None:
         await _replace_units(
@@ -677,6 +721,13 @@ async def update_user(
             unit_ids=desired_units,
         )
     units = await _units_by_account(tenant, [account_id])
+    if restricted and payload.get("unit_ids") is not None:
+        previous_units = sorted(int(u["equipo_id"]) for u in old_units.get(account_id, []))
+        actual_units = sorted(int(u["equipo_id"]) for u in units.get(account_id, []))
+        if previous_units != actual_units:
+            await _audit_identity(control, principal=principal, target=account_id, result="success",
+                details={"action": "unit_assignment", "before": {"unit_ids": previous_units},
+                         "after": {"unit_ids": actual_units}})
     return _serialize(
         updated, units=units.get(account_id, []), grants=grants
     )
@@ -784,36 +835,28 @@ async def replace_permissions(
         "grants": sorted(old_grants),
         "permissions": sorted(effective_permissions(role, old_grants)),
     }
-    await control.execute(
-        text("DELETE FROM account_permissions WHERE account_id = :id"),
-        {"id": account_id},
-    )
-    for permission in sorted(requested):
-        await control.execute(
-            text(
-                "INSERT INTO account_permissions (account_id, permission) "
-                "VALUES (:id, :permission)"
-            ),
-            {"id": account_id, "permission": permission},
-        )
+    restricted = await _restricted_control(control)
+    if restricted:
+        await _runtime_write(control, principal, "permissions", {
+            "account_id": account_id, "permissions": sorted(requested)})
+    else:
+        await control.execute(text("DELETE FROM account_permissions WHERE account_id = :id"),
+                              {"id": account_id})
+        for permission in sorted(requested):
+            await control.execute(text(
+                "INSERT INTO account_permissions (account_id, permission) VALUES (:id, :permission)"
+            ), {"id": account_id, "permission": permission})
     after = {
         "role": role,
         "grants": sorted(requested),
         "permissions": sorted(effective_permissions(role, requested)),
     }
-    await _audit_permission(
-        control,
-        principal=principal,
-        target=account_id,
-        result="success",
-        details={
-            "action": "replace",
-            "account_login": str(row["login"]),
-            "before": before,
-            "after": after,
-            "changed": before != after,
-        },
-    )
+    if not restricted:
+        await _audit_permission(
+            control, principal=principal, target=account_id, result="success",
+            details={"action": "replace", "account_login": str(row["login"]),
+                     "before": before, "after": after, "changed": before != after},
+        )
     return {
         "account_id": account_id,
         "login": str(row["login"]),
