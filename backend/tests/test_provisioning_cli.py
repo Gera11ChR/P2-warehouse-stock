@@ -11,7 +11,7 @@ al terminar el módulo; `p2` y `p2_test` no participan.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -21,12 +21,14 @@ import pytest
 from cryptography.fernet import Fernet, MultiFernet
 from sqlalchemy.engine import make_url
 
+import app.auth.totp as totp_module
 from app.auth.passwords import verify_password
 from app.auth.tokens import hash_opaque_token
 from app.config import MFA_ENCRYPTION_KEYS
 from app.provisioning.cli import (
     CliError,
     CliIO,
+    _enroll_totp,
     activate_org_admin,
     create_platform_admin,
     init_control,
@@ -42,10 +44,12 @@ pytestmark = pytest.mark.critical
 
 _CONTROL_DATABASE = "dms_ctl_t12"
 _CONTROL_URL = "dms_ctl_t12"
+_CONTROL_CLOCK_DATABASE = "dms_ctl_t12_clock"
 _CONTROL_RUNTIME_ROLE = "dms_control_rt"
 _TENANT_SLUG = "t12ten"
 _TENANT_OA_LOGIN = "oa.t12"
 _PA_LOGIN = "pa.t12"
+_PA_CLOCK_LOGIN = "pa.reloj"
 
 _OLD_PA_PASSWORD = "PaPassword-T12!"
 _OLD_PA_SECRET = "JBSWY3DPEHPK3PXP"
@@ -53,6 +57,15 @@ _NEW_PA_PASSWORD = "NewPaPassword-T12!"
 _NEW_PA_SECRET = "MFRGGZDFMZTWQ2LK"
 _OA_PASSWORD = "OaPassword-T12!"
 _OA_SECRET = "KRSXG5CTMVRXEZLU"
+_PA_CLOCK_PASSWORD = "PaRelojPassword-T12!"
+_PA_CLOCK_SECRET = "GEZDGNBVGY3TQOJQ"
+_CLOCK_PASSWORD_1 = "ClockRecovery1!"
+_CLOCK_PASSWORD_2 = "ClockRecovery2!"
+_CLOCK_PASSWORD_3 = "ClockRecovery3!"
+_CLOCK_SECRET_1 = "JBSWY3DPEHPK3PXP"
+_CLOCK_SECRET_2 = "MFRGGZDFMZTWQ2LK"
+_CLOCK_SECRET_3 = "KRSXG5CTMVRXEZLU"
+_CLOCK_SECRET_4 = "GEZDGNBVGY3TQOJQ"
 
 
 def _native(url: str) -> str:
@@ -289,6 +302,75 @@ def tenant_pendiente(
         correlation_id="corr-t12-tenant",
     )
     return {"result": result, "org": _org(entorno["control_url"], _TENANT_SLUG)}
+
+
+@pytest.fixture(scope="module")
+def entorno_reloj(entorno: dict[str, Any]) -> dict[str, Any]:
+    control_url = (
+        f"postgresql+psycopg://p2admin@/{_CONTROL_CLOCK_DATABASE}"
+        f"?host={entorno['sock']}"
+    )
+    init_control(
+        admin_url=entorno["admin_url"],
+        control_url=control_url,
+        control_runtime_role=_CONTROL_RUNTIME_ROLE,
+        os_user="operador-t12",
+    )
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    create_platform_admin(
+        login=_PA_CLOCK_LOGIN,
+        display_name="PA Reloj",
+        control_url=control_url,
+        io=_io(
+            secrets=(
+                _PA_CLOCK_PASSWORD,
+                _PA_CLOCK_PASSWORD,
+                _code(_PA_CLOCK_SECRET, now),
+            ),
+        ),
+        os_user="operador-t12",
+        now=now,
+        totp_secret_factory=lambda: _PA_CLOCK_SECRET,
+    )
+    return {
+        "control_url": control_url,
+        "login": _PA_CLOCK_LOGIN,
+        "password": _PA_CLOCK_PASSWORD,
+        "secret": _PA_CLOCK_SECRET,
+        "now": now,
+    }
+
+
+def _parchear_reloj(
+    monkeypatch: pytest.MonkeyPatch, clock: dict[str, datetime]
+) -> None:
+    monkeypatch.setattr(totp_module, "_utcnow", lambda: clock["now"])
+
+
+def _insertar_sesion(
+    control_url: str, account_id: str, token: str
+) -> None:
+    _sql(
+        control_url,
+        "INSERT INTO sessions "
+        "(token_hash, account_id, csrf_hash, persistent, expires_at) "
+        "VALUES (%s, %s, %s, false, now() + interval '1 hour')",
+        (
+            hash_opaque_token(token),
+            account_id,
+            hash_opaque_token(token + ":csrf"),
+        ),
+    )
+
+
+def _sesion_revocada(control_url: str, token: str) -> bool:
+    rows = _sql(
+        control_url,
+        "SELECT revoked_at IS NOT NULL FROM sessions "
+        "WHERE token_hash = %s",
+        (hash_opaque_token(token),),
+    )
+    return bool(rows and rows[0][0])
 
 
 def test_REQ_AUTHN_011_1_init_control_y_sin_identidades_demo(
@@ -542,6 +624,233 @@ def test_REQ_AUTHN_011_1_y_014_2_credenciales_pa_y_recuperacion(
         _NEW_PA_PASSWORD,
         _NEW_PA_SECRET,
     )
+
+
+def test_recover_admin_acepta_totp_vigente_inmediato(
+    entorno_reloj: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Caso A: un código vigente se acepta en la recuperación inmediata."""
+    control_url = entorno_reloj["control_url"]
+    login = entorno_reloj["login"]
+    antes = _account(control_url, login)
+    _insertar_sesion(control_url, antes["id"], "clock-inmediato")
+
+    confirmacion = datetime.now(timezone.utc).replace(microsecond=0)
+    _parchear_reloj(monkeypatch, {"now": confirmacion})
+    password = _CLOCK_PASSWORD_1
+    secret = _CLOCK_SECRET_1
+
+    resultado = recover_admin(
+        login=login,
+        control_url=control_url,
+        io=_io(
+            prompts=(login,),
+            secrets=(password, password, _code(secret, confirmacion)),
+        ),
+        os_user="operador-t12",
+        now=None,
+        totp_secret_factory=lambda: secret,
+    )
+
+    assert resultado.account_id == antes["id"]
+    assert resultado.revoked_sessions >= 1
+    despues = _account(control_url, login)
+    assert despues["id"] == antes["id"]
+    assert despues["role"] == "PA"
+    assert despues["organization_id"] is None
+    assert despues["active"] is True
+    assert verify_password(password, despues["password_hash"])
+    assert _decrypt(despues["totp_secret_enc"]) == secret
+    assert despues["totp_last_step"] == int(
+        confirmacion.timestamp()
+    ) // 30
+    assert _sesion_revocada(control_url, "clock-inmediato")
+
+    auditoria = _audit_rows(control_url, "recover-admin")
+    assert any(
+        row[0] == "operador-t12"
+        and row[1] == "success"
+        and row[2] == login
+        for row in auditoria
+    )
+
+
+def test_recover_admin_acepta_totp_tras_demora(
+    entorno_reloj: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Caso B: acepta un código vigente para el momento real de confirmación
+    aunque el operador tarde varios minutos en configurar el autenticador."""
+    control_url = entorno_reloj["control_url"]
+    login = entorno_reloj["login"]
+    antes = _account(control_url, login)
+    _insertar_sesion(control_url, antes["id"], "clock-demora")
+
+    inicio = datetime.now(timezone.utc).replace(microsecond=0)
+    confirmacion = inicio + timedelta(minutes=3)
+    clock = {"now": inicio}
+    _parchear_reloj(monkeypatch, clock)
+    password = _CLOCK_PASSWORD_2
+    secret = _CLOCK_SECRET_2
+    secretos = iter((password, password))
+
+    def prompt_secret(_prompt: str) -> str:
+        try:
+            return next(secretos)
+        except StopIteration:
+            clock["now"] = confirmacion
+            return _code(secret, confirmacion)
+
+    resultado = recover_admin(
+        login=login,
+        control_url=control_url,
+        io=CliIO(
+            prompt=lambda _prompt: login,
+            prompt_secret=prompt_secret,
+            write=lambda _line: None,
+        ),
+        os_user="operador-t12",
+        now=None,
+        totp_secret_factory=lambda: secret,
+    )
+
+    assert resultado.account_id == antes["id"]
+    assert resultado.revoked_sessions >= 1
+    despues = _account(control_url, login)
+    assert verify_password(password, despues["password_hash"])
+    assert _decrypt(despues["totp_secret_enc"]) == secret
+    assert despues["active"] is True
+    assert despues["totp_last_step"] == int(
+        confirmacion.timestamp()
+    ) // 30
+    assert _sesion_revocada(control_url, "clock-demora")
+
+
+def test_recover_admin_rechaza_totp_caducado(
+    entorno_reloj: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Caso C: un código fuera de la ventana se rechaza sin cambios."""
+    control_url = entorno_reloj["control_url"]
+    login = entorno_reloj["login"]
+    antes = _account(control_url, login)
+    _insertar_sesion(control_url, antes["id"], "clock-caducado")
+
+    confirmacion = datetime.now(timezone.utc).replace(microsecond=0)
+    _parchear_reloj(monkeypatch, {"now": confirmacion})
+    password = _CLOCK_PASSWORD_3
+    secret = _CLOCK_SECRET_3
+    codigo_caducado = _code(secret, confirmacion + timedelta(seconds=90))
+
+    with pytest.raises(CliError):
+        recover_admin(
+            login=login,
+            control_url=control_url,
+            io=_io(
+                prompts=(login,),
+                secrets=(password, password, codigo_caducado),
+            ),
+            os_user="operador-t12",
+            now=None,
+            totp_secret_factory=lambda: secret,
+        )
+
+    despues = _account(control_url, login)
+    for campo in (
+        "id",
+        "role",
+        "organization_id",
+        "active",
+        "password_hash",
+        "totp_secret_enc",
+        "totp_last_step",
+    ):
+        assert despues[campo] == antes[campo]
+    assert not _sesion_revocada(control_url, "clock-caducado")
+
+    auditoria = _audit_rows(control_url, "recover-admin")
+    assert any(
+        row[0] == "operador-t12"
+        and row[1] == "denied"
+        and row[2] == login
+        and '"reason": "invalid_input"' in row[3]
+        for row in auditoria
+    )
+
+
+def test_recover_admin_rechaza_password_corta(
+    entorno_reloj: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Caso D: la política de contraseña sigue vigente y no hay cambios."""
+    control_url = entorno_reloj["control_url"]
+    login = entorno_reloj["login"]
+    antes = _account(control_url, login)
+    _insertar_sesion(control_url, antes["id"], "clock-password")
+
+    confirmacion = datetime.now(timezone.utc).replace(microsecond=0)
+    _parchear_reloj(monkeypatch, {"now": confirmacion})
+
+    with pytest.raises(CliError):
+        recover_admin(
+            login=login,
+            control_url=control_url,
+            io=_io(prompts=(login,), secrets=("corta", "corta")),
+            os_user="operador-t12",
+            now=None,
+            totp_secret_factory=lambda: _CLOCK_SECRET_1,
+        )
+
+    despues = _account(control_url, login)
+    for campo in (
+        "id",
+        "role",
+        "organization_id",
+        "active",
+        "password_hash",
+        "totp_secret_enc",
+        "totp_last_step",
+    ):
+        assert despues[campo] == antes[campo]
+    assert not _sesion_revocada(control_url, "clock-password")
+
+    auditoria = _audit_rows(control_url, "recover-admin")
+    assert any(
+        row[0] == "operador-t12"
+        and row[1] == "denied"
+        and row[2] == login
+        and '"reason": "invalid_input"' in row[3]
+        for row in auditoria
+    )
+
+
+def test_enroll_totp_preserva_now_inyectado_y_rechaza_codigo_incorrecto() -> None:
+    """Caso E: el reloj inyectado sigue siendo determinista y los códigos
+    incorrectos se rechazan sin alterar el contrato."""
+    fixed = datetime.now(timezone.utc).replace(microsecond=0)
+    secret = _CLOCK_SECRET_4
+    salida: list[str] = []
+
+    secret_enc, paso = _enroll_totp(
+        _io(secrets=(_code(secret, fixed),), outputs=salida),
+        "oa.reloj",
+        now=fixed,
+        secret_factory=lambda: secret,
+    )
+
+    assert paso == int(fixed.timestamp()) // 30
+    assert _decrypt(secret_enc) == secret
+    assert sum(line.count(secret) for line in salida) == 1
+
+    validos = {
+        pyotp.TOTP(secret).at(fixed + timedelta(seconds=offset * 30))
+        for offset in (-1, 0, 1)
+    }
+    incorrecto = "000000" if "000000" not in validos else "111111"
+    with pytest.raises(CliError):
+        _enroll_totp(
+            _io(secrets=(incorrecto,)),
+            "oa.reloj",
+            now=fixed,
+            secret_factory=lambda: secret,
+        )
 
 
 def test_REQ_PROV_011_3_y_4_activacion_y_no_sobrescritura(

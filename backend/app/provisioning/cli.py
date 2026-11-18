@@ -278,7 +278,7 @@ def _enroll_totp(
     io: CliIO,
     login: str,
     *,
-    now: datetime,
+    now: datetime | None,
     secret_factory: Callable[[], str],
 ) -> tuple[str, int]:
     secret = secret_factory()
@@ -874,7 +874,6 @@ def recover_admin(
     target = control_url or CONTROL_DATABASE_URL
     operator = _operator(os_user)
     stream = io or CliIO()
-    current = now or datetime.now(timezone.utc)
     factory = totp_secret_factory or new_totp_secret
     login_clean = _validate_login(login)
 
@@ -932,7 +931,7 @@ def recover_admin(
         secret_enc, step = _enroll_totp(
             stream,
             login_clean,
-            now=current,
+            now=now,
             secret_factory=factory,
         )
     except CliError:
