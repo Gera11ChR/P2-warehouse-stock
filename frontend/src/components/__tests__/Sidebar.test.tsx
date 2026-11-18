@@ -46,3 +46,30 @@ describe('Sidebar — marca corporativa', () => {
     expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'reportes' }))
   })
 })
+
+// T28 (REQ-UI-004): entradas según los permisos de /auth/me.
+describe('Sidebar — entradas por permisos', () => {
+  it('sin permisos explícitos conserva las seis entradas operativas y ninguna de S01', () => {
+    render(<Sidebar current={{ page: 'seccion-general' }} onNavigate={vi.fn()} />)
+    expect(screen.getAllByRole('button')).toHaveLength(6)
+    expect(screen.queryByRole('button', { name: 'Usuarios' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Panel de plataforma' })).not.toBeInTheDocument()
+  })
+
+  it('con permisos explícitos oculta lo no permitido y navega a lo permitido', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    render(
+      <Sidebar
+        current={{ page: 'reportes' }}
+        onNavigate={onNavigate}
+        permissions={['reportes.ver', 'usuarios.admin']}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /Sección General/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Permisos' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Usuarios' }))
+    expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'usuarios' }))
+    expect(screen.getByRole('button', { name: /Reportes/ })).toHaveAttribute('aria-current', 'page')
+  })
+})
