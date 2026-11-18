@@ -27,6 +27,7 @@ from app.auth.permissions import ceiling_for_role
 from app.auth.totp import encrypt_totp_secret
 from app.control.engine import get_control_session
 from app.main import app
+from app.provisioning.account_admin import install_account_admin
 from app.provisioning.grants import apply_tenant_runtime_grants
 from app.tenancy.cache import TenantEngineCache
 from app.tenancy.resolver import TenantResolver, get_tenant_resolver
@@ -100,6 +101,10 @@ class AuthContext:
                          "TO dms_test_control_rt")
             conn.execute("REVOKE ALL ON security_audit FROM dms_test_control_rt")
             conn.execute("GRANT SELECT, INSERT ON security_audit TO dms_test_control_rt")
+            # The runtime role is not the database owner, so the application takes the
+            # restricted account-administration path (T26). Install the approved
+            # production gate, exactly as init_control does, instead of broad table DML.
+            install_account_admin(conn, "dms_test_control_rt")
             for key, database, role, native in (
                 ("a", "p2_test", "dms_suite_a_rt", self.info["legacy_native_url"]),
                 ("b", "dms_t_b_test", "dms_suite_b_rt", self.info["tenant_b_native_url"]),

@@ -199,7 +199,11 @@ async def world(lifecycle_cluster: dict[str, Any], tmp_path: Path) -> AsyncItera
     info = lifecycle_cluster
     world = _World(info, uuid4().hex[:16], tmp_path)
     with psycopg.connect(info["admin_url"], autocommit=True) as admin:
-        for database, template in ((world.control_db, "dms_ctl_test"),
+        # The control clone starts from the pristine approved control template, not
+        # from the bootstrapped dms_ctl_test: the T26 account-admin installer binds its
+        # capability-key file to the database OID, so a clone of an already
+        # bootstrapped control database would carry another database's key reference.
+        for database, template in ((world.control_db, "dms_ctl_tpl"),
                                    (world.databases["a"], "dms_t_a_test"),
                                    (world.databases["b"], "dms_t_b_test")):
             admin.execute(sql.SQL("CREATE DATABASE {} TEMPLATE {}").format(
