@@ -21,7 +21,7 @@ interface Operation {
   parameters?: { name: string; in: string; schema: Schema }[]
   responses: Record<string, { content?: Record<string, { schema: Schema }> }>
 }
-const snapshot = JSON.parse(readFileSync(resolve(process.cwd(), '../openspec/changes/2026-11-s01-identidad-tenant-rbac/openapi.snapshot.json'), 'utf8')) as { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, Schema> } }
+const snapshot = JSON.parse(readFileSync(resolve(process.cwd(), '../hashrelation/s01/t25/openapi.snapshot.json'), 'utf8')) as { paths: Record<string, Record<string, Operation>>; components: { schemas: Record<string, Schema> } }
 function matches(value: unknown, schema: Schema): boolean {
   if (schema.$ref) return matches(value, snapshot.components.schemas[schema.$ref.split('/').at(-1)!])
   if (schema.anyOf) return schema.anyOf.some(s => matches(value, s))

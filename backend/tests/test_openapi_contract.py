@@ -15,7 +15,7 @@ import pytest
 
 pytestmark = pytest.mark.critical
 REPO = Path(__file__).resolve().parents[2]
-ROOT = REPO / 'openspec/changes/2026-11-s01-identidad-tenant-rbac'
+ROOT = REPO / 'hashrelation/s01/t25'
 SPEC = importlib.util.spec_from_file_location('s01_contract_diff', ROOT / 't25.diff-evidence.py')
 assert SPEC is not None and SPEC.loader is not None
 DIFF = importlib.util.module_from_spec(SPEC)
