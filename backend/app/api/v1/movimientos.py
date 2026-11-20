@@ -12,7 +12,12 @@ from app.schemas.movimiento import (
     ProcesadoOut,
     ProcesarRequest,
 )
-from app.security import ActorContext, assert_authenticated, get_current_actor
+from app.security import (
+    ActorContext,
+    assert_authenticated,
+    equipos_visibles,
+    get_current_actor,
+)
 from app.services import movimientos as movimientos_svc
 from app.services import transaccional
 
@@ -41,21 +46,36 @@ async def crear_borrador(
 @router.get("", response_model=MovimientoListOut)
 async def list_movimientos(
     session: SessionDep,
-    _actor: ActorDep,
+    actor_ctx: ActorDep,
     estado: str | None = None,
     tipo_movimiento: str | None = None,
 ) -> MovimientoListOut:
+    solo_equipos = (
+        None
+        if actor_ctx.es_admin
+        else await equipos_visibles(actor_ctx, session)
+    )
     movimientos = await movimientos_svc.listar(
-        session, estado=estado, tipo_movimiento=tipo_movimiento
+        session,
+        estado=estado,
+        tipo_movimiento=tipo_movimiento,
+        solo_equipos=solo_equipos,
     )
     return MovimientoListOut(movimientos=movimientos)
 
 
 @router.get("/{movimiento_id}", response_model=MovimientoOut)
 async def obtener_movimiento(
-    movimiento_id: int, session: SessionDep, _actor: ActorDep
+    movimiento_id: int, session: SessionDep, actor_ctx: ActorDep
 ) -> MovimientoOut:
-    return await movimientos_svc.obtener(session, movimiento_id)
+    solo_equipos = (
+        None
+        if actor_ctx.es_admin
+        else await equipos_visibles(actor_ctx, session)
+    )
+    return await movimientos_svc.obtener(
+        session, movimiento_id, solo_equipos=solo_equipos
+    )
 
 
 @router.patch("/{movimiento_id}", response_model=MovimientoOut)
@@ -86,7 +106,10 @@ async def eliminar_borrador(
     assert_authenticated(actor_ctx)
     async with session.begin():
         await movimientos_svc.eliminar_borrador(
-            session, movimiento_id, actor=actor_ctx.actor_id
+            session,
+            movimiento_id,
+            actor=actor_ctx.actor_id,
+            actor_ctx=actor_ctx,
         )
     response.status_code = 204
     return response
@@ -104,6 +127,9 @@ async def procesar(
     incrementa destino, audita y confirma atómicamente dentro de PostgreSQL."""
     assert_authenticated(actor_ctx)
     async with session.begin():
+        await movimientos_svc.assert_movimiento_access(
+            session, payload.movimiento_id, actor_ctx
+        )
         await transaccional.procesar_movimiento(
             session,
             movimiento_id=payload.movimiento_id,

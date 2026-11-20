@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 from httpx import ASGITransport, AsyncClient
 from openpyxl import load_workbook
 from sqlalchemy import text
+from app.auth.permissions import Permission
 
 from tests.helpers.fabrica import (
     borrador_teams,
@@ -246,20 +247,21 @@ async def test_req_rep_002_json_lista_ordenada_y_total(
     ) == 2
 
 
-async def test_req_rep_002_filtros_and(client: AsyncClient, session) -> None:
+async def test_req_rep_002_filtros_and(client: AsyncClient, session, client_admin: AsyncClient, auth_context) -> None:
     """REQ-REP-002: los filtros se combinan con semántica AND —equipo_id +
     desde + hasta, equipo_id + actividad_id— y una actividad que no cumple
     otro filtro queda fuera (cada consulta se contrasta con SQL directo)."""
     material, equipo_a = await _material_con_stock_en_equipo(client)
-    equipo_b = await crear_equipo(client, nombre="Unidad B Filtros")
+    equipo_b = await crear_equipo(client_admin, nombre="Unidad B Filtros")
     b = await borrador_teams(
-        client,
+        client_admin,
         almacen_id=1,
         equipo_id=equipo_b["equipo_id"],
         material_id=material["id_lista"],
         cantidad=20,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
+    auth_context.assign_unit("qa", equipo_b["equipo_id"])
 
     s_a1 = await _seguimiento_cerrado(
         client, equipo_a["equipo_id"], material["id_lista"], consumida=1
@@ -343,10 +345,11 @@ async def test_req_rep_002_filtros_and(client: AsyncClient, session) -> None:
     )
 
 
-async def test_req_rep_002_json_404_no_aplica(client: AsyncClient, session) -> None:
+async def test_req_rep_002_json_404_no_aplica(client: AsyncClient, session, client_admin: AsyncClient, auth_context) -> None:
     """REQ-REP-002/010: json sin resultados responde 200 {items: [], total: 0}
     (nunca 404); xlsx sin resultados responde 404 canónico. BD sin cambios."""
-    equipo = await crear_equipo(client, nombre="Unidad Vacia")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Vacia")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
     assert await _contar(session, "SELECT count(*) FROM actividades_reportes") == 0
 
     resp = await client.get(
@@ -469,7 +472,7 @@ async def test_req_rep_003_unidad_inactiva_incluida(
     assert act.status_code == 201
 
     # Baja de la Unidad (soft delete: is_active = false).
-    resp = await client.delete(f"/api/v1/equipos/{equipo['equipo_id']}")
+    resp = await client_admin.delete(f"/api/v1/equipos/{equipo['equipo_id']}")
     assert resp.status_code == 204, resp.text
     async with session.begin():
         activa = (
@@ -493,14 +496,15 @@ async def test_req_rep_003_unidad_inactiva_incluida(
 
 
 async def test_req_rep_004_dia_inclusivo_y_bordes_zona(
-    client: AsyncClient, session
+    client: AsyncClient, session, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-REP-004: desde/hasta son días calendario completos de la zona de
     negocio (UTC-6 constante) con ambos extremos inclusivos e independientes.
     Borde: 05:30Z = 23:30 local del 19-oct; 06:30Z = 00:30 local del 20-oct.
     Cubre también el caso de solo-desde y solo-hasta."""
-    equipo = await crear_equipo(client, nombre="Unidad Bordes")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Bordes")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     fecha_19 = datetime(2026, 10, 20, 5, 30, tzinfo=UTC)  # 23:30 local 19-oct
     fecha_20 = datetime(2026, 10, 20, 6, 30, tzinfo=UTC)  # 00:30 local 20-oct
     seg19 = await _insertar_seguimiento_sql(session, eid)
@@ -554,11 +558,12 @@ async def test_req_rep_004_dia_inclusivo_y_bordes_zona(
 
 
 async def test_req_rep_004_extremos_de_fecha_sin_500(
-    client: AsyncClient, session
+    client: AsyncClient, session, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-REP-004 (F-04): desde=0001-01-01 y hasta=9999-12-31 responden 200
     (el «+ 1 día» se calcula en SQL, sin desbordar en Python)."""
-    equipo = await crear_equipo(client, nombre="Unidad Extremos")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Extremos")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
     seg = await _insertar_seguimiento_sql(session, equipo["equipo_id"])
     await _insertar_actividad_sql(
         session, equipo_id=equipo["equipo_id"], folio_num=1,
@@ -664,20 +669,20 @@ async def test_req_rep_005_por_operacion(client: AsyncClient, session) -> None:
 # ---------------------------------------------------------------- REQ-REP-008
 
 
-async def test_req_rep_008_desborde_via_api(client: AsyncClient, session) -> None:
+async def test_req_rep_008_desborde_via_api(client: AsyncClient, session, client_admin: AsyncClient, auth_context) -> None:
     """REQ-REP-008: desborde real vía API (11 materiales, 5 actividades de
     500 caracteres y comentario de ~2000 con saltos) ⇒ xlsx 200 con las
     filas insertadas, celdas combinadas y texto íntegro; BD intacta tras la
     descarga."""
     materiales = [
-        await crear_material(client, descripcion=f"Material Desborde {i:02d}")
+        await crear_material(client_admin, descripcion=f"Material Desborde {i:02d}")
         for i in range(1, 12)
     ]
-    equipo = await crear_equipo(client, nombre="Unidad Desborde")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Desborde")
     eid = equipo["equipo_id"]
     for m in materiales:
-        await carga_inicial(client, material_id=m["id_lista"], cantidad=100)
-    mov = await client.post(
+        await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=100)
+    mov = await client_admin.post(
         "/api/v1/movimientos",
         json={
             "tipo_movimiento": "TEAMS",
@@ -687,7 +692,9 @@ async def test_req_rep_008_desborde_via_api(client: AsyncClient, session) -> Non
         },
     )
     assert mov.status_code == 201, mov.text
-    await procesar(client, mov.json()["id"])
+    await procesar(client_admin, mov.json()["id"])
+    auth_context.assign_unit("qa", eid)
+    auth_context.grant("qa", Permission.CONSUMO_OPERAR, Permission.ACTIVIDADES_CREAR)
 
     resp = await client.post(
         f"/api/v1/equipos/{eid}/seguimientos",
@@ -751,18 +758,18 @@ async def test_req_rep_008_desborde_via_api(client: AsyncClient, session) -> Non
 
 
 async def test_req_rep_009_xlsx_descargable_y_hojas(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session, auth_context,
 ) -> None:
     """REQ-REP-009/007: xlsx 200 con media type XLSX, adjunto con nombre
     `reporte-actividades-R0001.xlsx`, una hoja titulada con el folio,
     cabecera y materiales del snapshot (valor unitario congelado) y logo."""
-    m1 = await crear_material(client, descripcion="Material A Xlsx")
-    m2 = await crear_material(client, descripcion="Material B Xlsx")
-    equipo = await crear_equipo(client, nombre="Unidad Xlsx")
+    m1 = await crear_material(client_admin, descripcion="Material A Xlsx")
+    m2 = await crear_material(client_admin, descripcion="Material B Xlsx")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Xlsx")
     eid = equipo["equipo_id"]
-    await carga_inicial(client, material_id=m1["id_lista"], cantidad=100)
-    await carga_inicial(client, material_id=m2["id_lista"], cantidad=100)
-    mov = await client.post(
+    await carga_inicial(client_admin, material_id=m1["id_lista"], cantidad=100)
+    await carga_inicial(client_admin, material_id=m2["id_lista"], cantidad=100)
+    mov = await client_admin.post(
         "/api/v1/movimientos",
         json={
             "tipo_movimiento": "TEAMS",
@@ -775,7 +782,9 @@ async def test_req_rep_009_xlsx_descargable_y_hojas(
         },
     )
     assert mov.status_code == 201, mov.text
-    await procesar(client, mov.json()["id"])
+    await procesar(client_admin, mov.json()["id"])
+    auth_context.assign_unit("qa", eid)
+    auth_context.grant("qa", Permission.CONSUMO_OPERAR, Permission.ACTIVIDADES_CREAR)
     assert (
         await patch_material(client_admin, m1["id_lista"], valor_unitario=12.34)
     ).status_code == 200
@@ -860,12 +869,13 @@ async def test_req_rep_009_xlsx_descargable_y_hojas(
     assert await _conteo_bd(session, equipo_id=eid) == 1
 
 
-async def test_req_rep_009_101_folios_422(client: AsyncClient, session) -> None:
+async def test_req_rep_009_101_folios_422(client: AsyncClient, session, client_admin: AsyncClient, auth_context) -> None:
     """REQ-REP-009: más de 100 folios en xlsx ⇒ 422 LIMITE_HOJAS_EXCEDIDO con
     coordinates y sin generar libro; el json lista las 101 en orden de fecha
     descendente; BD con 101 filas."""
-    equipo = await crear_equipo(client, nombre="Unidad Masiva")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Masiva")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     base = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
     async with session.begin():
         seguimientos = (
@@ -913,13 +923,14 @@ async def test_req_rep_009_101_folios_422(client: AsyncClient, session) -> None:
 
 
 async def test_req_rep_009_100_hojas_tiempo_y_tamano(
-    client: AsyncClient, session
+    client: AsyncClient, session, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-REP-009/NF: libro de 100 hojas ⇒ 200, >100 KB, abre con openpyxl
     con 100 hojas tituladas R0001..R0100 y una imagen de logo por hoja. Se
     mide tiempo y tamaño (evidencia T6, sin asertos frágiles de tiempo)."""
-    equipo = await crear_equipo(client, nombre="Unidad Cien")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Cien")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     base = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
     async with session.begin():
         seguimientos = (
@@ -964,13 +975,14 @@ async def test_req_rep_009_100_hojas_tiempo_y_tamano(
 # ---------------------------------------------------------------- REQ-REP-010
 
 
-async def test_req_rep_010_limite_filas_422(client: AsyncClient, session) -> None:
+async def test_req_rep_010_limite_filas_422(client: AsyncClient, session, client_admin: AsyncClient, auth_context) -> None:
     """REQ-REP-010: una actividad con 10 001 materiales (10 002 filas
     inyectadas) ⇒ xlsx 422 LIMITE_FILAS_EXCEDIDO; el json sigue devolviendo
     la actividad (el tope aplica solo al libro). Una sola hoja: no se rompe
     el tope de hojas."""
-    equipo = await crear_equipo(client, nombre="Unidad Filas")
+    equipo = await crear_equipo(client_admin, nombre="Unidad Filas")
     eid = equipo["equipo_id"]
+    auth_context.assign_unit("qa", eid)
     seg = await _insertar_seguimiento_sql(session, eid)
     await _insertar_actividad_sql(
         session,
@@ -1046,10 +1058,9 @@ async def test_req_rep_010_formulas_y_nombre_en_descarga(
 
 
 async def test_req_rep_011_validaciones_422(client: AsyncClient, session) -> None:
-    """REQ-REP-011: formato inválido (literal_error), parámetro no declarado
-    (extra_forbidden), identificadores <= 0 (greater_than), fecha inválida y
-    X-Actor ausente responden 422 sin tocar datos; con actor válido y sin
-    datos, 200 vacío."""
+    """REQ-REP-011 / A13: authenticated invalid format/extra fields/IDs/dates
+    yield 422; no session yields 401. All preserve business data. A genuine
+    session with no visible records receives the existing empty 200 result."""
     casos: list[tuple[dict, str]] = [
         ({"formato": "zip"}, "literal_error"),
         ({"acta_id": 1}, "extra_forbidden"),
@@ -1065,18 +1076,15 @@ async def test_req_rep_011_validaciones_422(client: AsyncClient, session) -> Non
     resp = await client.get(RUTA, params={"desde": "2026-99-99"})
     assert resp.status_code == 422, resp.text
 
-    # X-Actor ausente: 422 de validación del header, sin consultar BD.
+    # A13: no session is an authentication denial, not header validation.
     from app.main import app
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as sin_header:
         resp = await sin_header.get(RUTA, params={"formato": "json"})
-    assert resp.status_code == 422, resp.text
-    detalle = resp.json()["detail"]
-    assert any(
-        e["loc"][0] == "header" and str(e["loc"][1]).lower() == "x-actor"
-        for e in detalle
-    ), detalle
+    assert resp.status_code == 401, resp.text
+    assert set(resp.json()) == {"error"}
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
     # BD: cero filas y cero eventos (ninguno de los rechazos escribió nada).
     assert await _contar(session, "SELECT count(*) FROM actividades_reportes") == 0

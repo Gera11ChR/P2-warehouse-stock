@@ -24,6 +24,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
 from tests.helpers.fabrica import (
     ajustar_stock,
     carga_inicial,
@@ -71,7 +72,7 @@ async def test_RF_002_persistencia_exacta_12_345(
 ) -> None:
     """RF-2: asignar 12.345 persiste y devuelve EXACTAMENTE 12.345 (número
     JSON, no string)."""
-    m = await crear_material(client, descripcion="Cable valorado")
+    m = await crear_material(client_admin, descripcion="Cable valorado")
     resp = await patch_material(
         client_admin, m["id_lista"], valor_unitario=12.345
     )
@@ -90,7 +91,7 @@ async def test_RF_002_valor_fuera_de_rango_422_sin_cambios(
 ) -> None:
     """RF-2: negativo, más de 3 decimales o mayor que 999 999 999.999 →
     422 y el Valor Unitario previo NO cambia."""
-    m = await crear_material(client, descripcion=f"Material rango {valor}")
+    m = await crear_material(client_admin, descripcion=f"Material rango {valor}")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=valor)
     assert resp.status_code == 422, resp.text
     assert await _valor_db(session, m["id_lista"]) == Decimal("1.000")
@@ -98,11 +99,11 @@ async def test_RF_002_valor_fuera_de_rango_422_sin_cambios(
 
 
 async def test_RF_002_check_en_bd_defensa_en_profundidad(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-2/E4: el CHECK `ck_catalogo_valor_unitario_non_negative` de la BD
     rechaza un valor negativo aunque se intente saltar la API."""
-    m = await crear_material(client, descripcion="Material CHECK")
+    m = await crear_material(client_admin, descripcion="Material CHECK")
     with pytest.raises(IntegrityError):
         await session.execute(
             text(
@@ -120,12 +121,12 @@ async def test_RF_002_check_en_bd_defensa_en_profundidad(
 
 
 async def test_RF_003_default_1_000_en_todo_el_catalogo(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session
 ) -> None:
     """RF-3: todo material nuevo nace con Valor Unitario 1.000 (default de
     PostgreSQL) y la API lo devuelve como número JSON."""
-    m1 = await crear_material(client, descripcion="Default A")
-    m2 = await crear_material(client, descripcion="Default B", codigo="DEF-2")
+    m1 = await crear_material(client_admin, descripcion="Default A")
+    m2 = await crear_material(client_admin, descripcion="Default B", codigo="DEF-2")
     resp = await client.get("/api/v1/catalogo")
     valores = {
         f["id_lista"]: f["valor_unitario"]
@@ -138,14 +139,14 @@ async def test_RF_003_default_1_000_en_todo_el_catalogo(
 
 
 async def test_RF_003_edicion_decimal_visible_en_las_tres_tablas(
-    client: AsyncClient, client_admin: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-3/C-2: al guardar 2.5 en Modificar Material, las tres tablas
     (Inventario General, Inventario FO, por Unidad) muestran 2.5 tras
     refrescar; en Unidad es solo lectura (viene del catálogo por JOIN)."""
-    m = await crear_material(client, descripcion="Material 2.5")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=4)
-    await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=10)
+    m = await crear_material(client_admin, descripcion="Material 2.5")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=4)
+    await fibra_carga_inicial(client_admin, material_id=m["id_lista"], cantidad=10)
     # Unidad con stock (vía TEAMS) para que la fila aparezca en su inventario.
     from tests.helpers.fabrica import (
         borrador_teams,
@@ -153,15 +154,17 @@ async def test_RF_003_edicion_decimal_visible_en_las_tres_tablas(
         procesar,
     )
 
-    equipo = await crear_equipo(client, nombre="Unidad valor")
+    equipo = await crear_equipo(client_admin, nombre="Unidad valor")
     b = await borrador_teams(
-        client,
+        client_admin,
         almacen_id=1,
         equipo_id=equipo["equipo_id"],
         material_id=m["id_lista"],
         cantidad=1,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
 
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=2.5)
     assert resp.status_code == 200, resp.text
@@ -189,16 +192,17 @@ async def test_RF_003_edicion_decimal_visible_en_las_tres_tablas(
 
 
 async def test_RF_004_caso_exacto_spec_general_4x2_5_fo_10x1_25_22_500(
-    client: AsyncClient, client_admin: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-4 (caso exacto de spec): A (General) stock 4 valor 2.5 y B (FO)
     stock 10 valor 1.25 → Valor Total = 22.500 con moneda MXN."""
-    a = await crear_material(client, descripcion="Material A")
-    b = await crear_material(client, descripcion="Material B")
-    await carga_inicial(client, material_id=a["id_lista"], cantidad=4)
-    await fibra_carga_inicial(client, material_id=b["id_lista"], cantidad=10)
+    a = await crear_material(client_admin, descripcion="Material A")
+    b = await crear_material(client_admin, descripcion="Material B")
+    await carga_inicial(client_admin, material_id=a["id_lista"], cantidad=4)
+    await fibra_carga_inicial(client_admin, material_id=b["id_lista"], cantidad=10)
     await patch_material(client_admin, a["id_lista"], valor_unitario=2.5)
     await patch_material(client_admin, b["id_lista"], valor_unitario=1.25)
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
 
     resp = await client.get(RESUMEN)
     assert resp.status_code == 200, resp.text
@@ -208,9 +212,10 @@ async def test_RF_004_caso_exacto_spec_general_4x2_5_fo_10x1_25_22_500(
 
 
 async def test_RF_004_inventario_vacio_devuelve_0(
-    client: AsyncClient,
+    client: AsyncClient, auth_context,
 ) -> None:
     """RF-4: sin existencias el Valor Total es 0 (nunca null ni error)."""
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
     resp = await client.get(RESUMEN)
     assert resp.status_code == 200, resp.text
     assert resp.json()["valor_total"] == 0
@@ -218,31 +223,33 @@ async def test_RF_004_inventario_vacio_devuelve_0(
 
 
 async def test_RF_004_material_inactivo_excluido(
-    client: AsyncClient, client_admin: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-4: un material con stock que pasa a inactivo deja de contar en el
     Valor Total."""
-    m = await crear_material(client, descripcion="Material a desactivar")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=5)
+    m = await crear_material(client_admin, descripcion="Material a desactivar")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=5)
     await patch_material(client_admin, m["id_lista"], valor_unitario=10)
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
     assert (await client.get(RESUMEN)).json()["valor_total"] == 50
 
-    resp = await client.delete(f"/api/v1/catalogo/{m['id_lista']}")
+    resp = await client_admin.delete(f"/api/v1/catalogo/{m['id_lista']}")
     assert resp.status_code == 204
     assert (await client.get(RESUMEN)).json()["valor_total"] == 0
 
 
 async def test_RF_004_refleja_cambios_de_stock_y_de_valor(
-    client: AsyncClient, client_admin: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-4: el siguiente cálculo refleja el estado persistido — cambios de
     stock (ajuste) y de Valor Unitario actualizan el Valor Total (sin caché)."""
-    m = await crear_material(client, descripcion="Material dinámico")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=10)
+    m = await crear_material(client_admin, descripcion="Material dinámico")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=10)
     await patch_material(client_admin, m["id_lista"], valor_unitario=2)
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
     assert (await client.get(RESUMEN)).json()["valor_total"] == 20
 
-    await ajustar_stock(client, almacen_id=1, material_id=m["id_lista"], nuevo_stock=7)
+    await ajustar_stock(client_admin, almacen_id=1, material_id=m["id_lista"], nuevo_stock=7)
     assert (await client.get(RESUMEN)).json()["valor_total"] == 14
 
     await patch_material(client_admin, m["id_lista"], valor_unitario=0.5)
@@ -250,18 +257,19 @@ async def test_RF_004_refleja_cambios_de_stock_y_de_valor(
 
 
 async def test_RF_004_E9_valores_grandes_sin_truncar_ni_error(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session, auth_context,
 ) -> None:
     """RF-4/E9: stock grande × valor grande → el Valor Total no se trunca
     ni falla (aritmética NUMERIC exacta en PostgreSQL; el API devuelve un
     número JSON y la BD conserva el valor exacto)."""
-    m = await crear_material(client, descripcion="Material gigante")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=999999999.999)
+    m = await crear_material(client_admin, descripcion="Material gigante")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=999999999.999)
     resp = await patch_material(
         client_admin, m["id_lista"], valor_unitario=999999999.999
     )
     assert resp.status_code == 200, resp.text
 
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
     resp = await client.get(RESUMEN)
     assert resp.status_code == 200, resp.text
     body = resp.json()
@@ -289,7 +297,7 @@ async def test_RF_007_evento_material_modificado_con_anterior_y_nuevo(
 ) -> None:
     """RF-7: al cambiar 1.000 → 2.500 se emite un evento MATERIAL_MODIFICADO
     inmutable con actor, material y valores anterior/nuevo."""
-    m = await crear_material(client, descripcion="Material auditado")
+    m = await crear_material(client_admin, descripcion="Material auditado")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=2.5)
     assert resp.status_code == 200, resp.text
 
@@ -306,7 +314,7 @@ async def test_RF_007_sin_evento_si_el_valor_no_cambia(
 ) -> None:
     """RF-7: una edición que NO modifica el Valor Unitario no emite evento
     de valor (comparación IS DISTINCT FROM: 1.0 == 1.000)."""
-    m = await crear_material(client, descripcion="Material sin cambio")
+    m = await crear_material(client_admin, descripcion="Material sin cambio")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=1.0)
     assert resp.status_code == 200, resp.text
     assert await _eventos_valor(session, m["id_lista"]) == []
@@ -319,7 +327,7 @@ async def test_RF_008_campo_extra_422(
     client: AsyncClient, client_admin: AsyncClient
 ) -> None:
     """RF-8: una propiedad no declarada en el PATCH de material → 422."""
-    m = await crear_material(client, descripcion="Material extra")
+    m = await crear_material(client_admin, descripcion="Material extra")
     resp = await patch_material(
         client_admin, m["id_lista"], descripcion="ok", tipo="GENERAL"
     )
@@ -332,7 +340,7 @@ async def test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios(
     """RF-8: un actor NO administrador que envía `valor_unitario` recibe 403
     (gate por PRESENCIA del campo, incl. null explícito) y el valor en BD no
     cambia — aunque el admin ya lo hubiera cambiado antes."""
-    m = await crear_material(client, descripcion="Material RBAC")
+    m = await crear_material(client_admin, descripcion="Material RBAC")
     await patch_material(client_admin, m["id_lista"], valor_unitario=3.5)
 
     for payload in ({"valor_unitario": 2.5}, {"valor_unitario": None}):
@@ -343,12 +351,12 @@ async def test_RF_008_no_admin_con_valor_403_y_valor_sin_cambios(
 
 
 async def test_RF_008_no_admin_en_patch_fibra_con_valor_403(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session
 ) -> None:
     """RF-8: el gate RBAC también aplica en PATCH /fibra/materiales/{id}
     (presencia de valor_unitario → 403 para no administradores)."""
-    m = await crear_material(client, descripcion="Material FO RBAC")
-    await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=5)
+    m = await crear_material(client_admin, descripcion="Material FO RBAC")
+    await fibra_carga_inicial(client_admin, material_id=m["id_lista"], cantidad=5)
     resp = await client.patch(
         f"/api/v1/fibra/materiales/{m['id_lista']}",
         json={"valor_unitario": 2.5},
@@ -358,14 +366,14 @@ async def test_RF_008_no_admin_en_patch_fibra_con_valor_403(
 
 
 async def test_RF_008_no_admin_en_patch_fibra_null_y_mixto_403(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session
 ) -> None:
     """RF-8 (dictamen @sec-ops T7, L-3): en PATCH /fibra/materiales/{id} la
     PRESENCIA de `valor_unitario` basta para el 403 — también con `null`
     explícito y combinado con otros campos editables — y no se escribe nada
     (ni la descripción ni el valor)."""
-    m = await crear_material(client, descripcion="FO RBAC presencia")
-    await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=5)
+    m = await crear_material(client_admin, descripcion="FO RBAC presencia")
+    await fibra_carga_inicial(client_admin, material_id=m["id_lista"], cantidad=5)
     for body in (
         {"valor_unitario": None},
         {"valor_unitario": 2.5, "descripcion": "Intento mixto"},
@@ -391,8 +399,8 @@ async def test_RF_008_admin_en_patch_fibra_valor_y_null_noop(
     """RF-8/E15 en la ruta passthrough de FO: el admin persiste 2.5 (200,
     número JSON, un evento de auditoría) y un `null` explícito posterior es
     NO-OP (200, valor intacto, sin evento nuevo, nunca 500)."""
-    m = await crear_material(client, descripcion="FO admin valor")
-    await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=5)
+    m = await crear_material(client_admin, descripcion="FO admin valor")
+    await fibra_carga_inicial(client_admin, material_id=m["id_lista"], cantidad=5)
 
     resp = await client_admin.patch(
         f"/api/v1/fibra/materiales/{m['id_lista']}",
@@ -417,7 +425,7 @@ async def test_RF_008_patch_catalogo_modulo_extra_422(
     client: AsyncClient, client_admin: AsyncClient
 ) -> None:
     """RF-1/RF-8: `modulo` en PATCH /catalogo/{id} → 422 (extra="forbid")."""
-    m = await crear_material(client, descripcion="Catalogo sin modulo")
+    m = await crear_material(client_admin, descripcion="Catalogo sin modulo")
     resp = await client_admin.patch(
         f"/api/v1/catalogo/{m['id_lista']}", json={"modulo": "PAQUETE"}
     )
@@ -429,7 +437,7 @@ async def test_RF_008_admin_con_null_noop_sin_evento(
 ) -> None:
     """RF-8/E15: `valor_unitario: null` explícito con actor ADMIN es NO-OP:
     200, sin escritura, sin evento de auditoría y jamás un 500."""
-    m = await crear_material(client, descripcion="Material null")
+    m = await crear_material(client_admin, descripcion="Material null")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=None)
     assert resp.status_code == 200, resp.text
     assert resp.json()["valor_unitario"] == 1.0
@@ -438,7 +446,7 @@ async def test_RF_008_admin_con_null_noop_sin_evento(
 
 
 async def test_RF_008_resumen_general_default_deny(
-    client_factory,
+    client_factory, tenant_access_spy,
 ) -> None:
     """RF-8: GET /inventario/resumen-general exige actor autenticado —
     sin header → 422 y actor sin scope → 403 (default-deny)."""
@@ -451,7 +459,9 @@ async def test_RF_008_resumen_general_default_deny(
     )
     try:
         resp = await sin_header.get(RESUMEN)
-        assert resp.status_code == 422
+        assert resp.status_code == 401
+        assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
+        assert tenant_access_spy.checkouts == 0
     finally:
         await sin_header.aclose()
 
@@ -475,6 +485,7 @@ async def test_RF_008_resumen_general_default_deny(
 async def test_RF_008_entradas_no_finitas_rechazadas_sin_cambios(
     client: AsyncClient,
     client_admin: AsyncClient,
+    client_factory,
     session,
     cuerpo: str,
     input_sanitizado: str,
@@ -482,19 +493,11 @@ async def test_RF_008_entradas_no_finitas_rechazadas_sin_cambios(
     """RF-8 (plan §2.1): NaN/Infinity se rechazan con 422 canónico — la
     estructura por defecto `{"detail": [{loc, type, msg, input}]}` con el
     valor no finito sanitizado a cadena — sin cambios en BD ni ledger."""
-    m = await crear_material(client, descripcion=f"Material no finito {cuerpo}")
-
-    from httpx import ASGITransport, AsyncClient
-
-    from app.main import app
+    m = await crear_material(client_admin, descripcion=f"Material no finito {cuerpo}")
 
     # raise_app_exceptions=False: la respuesta se observa tal cual un
-    # despliegue real la devolvería (jamás un 200 silencioso).
-    crudo = AsyncClient(
-        transport=ASGITransport(app=app, raise_app_exceptions=False),
-        base_url="http://test",
-        headers={"X-Actor": "admin-qa"},
-    )
+    # despliegue real la devolvería (jamás un 200 silencioso). Sesión OA real.
+    crudo = client_factory("admin-qa", raise_app_exceptions=False)
     try:
         resp = await crudo.patch(
             f"/api/v1/catalogo/{m['id_lista']}",
@@ -528,7 +531,7 @@ async def test_RF_008_entradas_decimales_invalidas_422(
     """RF-8/RF-2/RF-6: 1e-4/1.0005/desbordamiento se rechazan con 422
     (esquemas estrictos, jamás redondeo silencioso) y el valor persistido
     no cambia."""
-    m = await crear_material(client, descripcion=f"Material inválido {valor}")
+    m = await crear_material(client_admin, descripcion=f"Material inválido {valor}")
     resp = await patch_material(client_admin, m["id_lista"], valor_unitario=valor)
     assert resp.status_code == 422, resp.text
     assert await _valor_db(session, m["id_lista"]) == Decimal("1.000")
@@ -536,11 +539,12 @@ async def test_RF_008_entradas_decimales_invalidas_422(
 
 
 async def test_RF_008_desbordamiento_sql_22003_400_canonico(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-8/plan §2.5: una regla de PostgreSQL que rechaza la operación por
     desbordamiento NUMERIC (SQLSTATE 22003) responde 400 con el error
     canónico — nunca 500 — y el stock queda intacto."""
+    client = client_admin  # OA real: carga y suma de stock son inv_stock.admin
     m = await crear_material(client, descripcion="Material desborde SQL")
     await carga_inicial(client, material_id=m["id_lista"], cantidad=999999999.999)
     resp = await client.post(
@@ -557,13 +561,14 @@ async def test_RF_008_desbordamiento_sql_22003_400_canonico(
 
 
 async def test_RF_008_respuestas_con_numero_json_no_string(
-    client: AsyncClient, client_admin: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """RF-8: Valor Unitario, existencias y Valor Total se representan como
     NÚMEROS JSON (sin pérdida de precisión ni strings)."""
-    m = await crear_material(client, descripcion="Material JSON")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=4)
+    m = await crear_material(client_admin, descripcion="Material JSON")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=4)
     await patch_material(client_admin, m["id_lista"], valor_unitario=12.345)
+    auth_context.grant("qa", Permission.INV_GENERAL_VER, Permission.INV_FO_VER)
 
     resp = await client.get(f"/api/v1/catalogo/{m['id_lista']}")
     assert isinstance(resp.json()["valor_unitario"], float)

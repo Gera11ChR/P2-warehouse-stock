@@ -1,0 +1,67 @@
+{
+  "status": "BLOCKED_INCOMPLETE_REGRESSION",
+  "contract_frozen": false,
+  "task_approved": false,
+  "exception_decision": "D-115",
+  "contract_diff": {
+    "status": "CONTRACT_DIFF_PASS",
+    "structural_diff_units": 101,
+    "authorized_plan_addition_units": 14,
+    "added_operations": 16,
+    "authorized_supporting_schemas": 22,
+    "authorized_x_actor_removals": 58,
+    "authorized_d115_response_removals": 7,
+    "unauthorized_differences": 0
+  },
+  "focused_contract_suite": {
+    "status": "PASS",
+    "command": "TMPDIR=/tmp/opencode PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -B -m pytest --noconftest -p pytest_asyncio.plugin -p no:cacheprovider tests/test_openapi_contract.py -q -x --junitxml=/tmp/opencode/s01-t25-validation/contract.xml",
+    "cwd": "backend",
+    "passed": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": 4.882,
+    "junit_sha256": "8105b7ac747067030072f93089a17de6c1f1b60dfc4cb5f4d80214b57747638d"
+  },
+  "backend_suite": {
+    "status": "INCOMPLETE_TOOL_TIMEOUT",
+    "command": "TMPDIR=/tmp/opencode PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -B -m pytest tests/ -q -x -p no:cacheprovider --tb=short --junitxml=/tmp/opencode/s01-t25-validation/backend.xml",
+    "cwd": "backend",
+    "tool_timeout_ms": 1200000,
+    "final_exit_code": null,
+    "final_test_totals": null,
+    "final_junit_produced": false,
+    "progress_last_reported_percent": 93,
+    "observed_success_markers": 1152,
+    "observed_failure_markers": 0,
+    "progress_is_not_a_final_pass_count": true,
+    "log": "/tmp/opencode/s01-t25-validation/backend.log",
+    "log_sha256": "a4533a1835f07bdcea70ad332ea9a8f8a510fe19929b36ab96e3e8f57875f628",
+    "automatic_retry": false
+  },
+  "sql_suite": {"status": "NOT_RUN", "reason": "Stopped after interrupted backend regression; no successful full-backend result"},
+  "mypy": {"status": "NOT_RUN", "reason": "Stopped after interrupted backend regression; prior eight B-008 errors are historical only"},
+  "static_checks": {
+    "python_syntax": "PASS: exporter, comparator, new contract tests",
+    "git_diff_check": "PASS",
+    "historical_export": "PASS: fresh untouched Git extraction reproduces retained baseline bytes",
+    "current_export": "PASS: fresh guarded application export reproduces candidate bytes",
+    "complete_diff_replay": "PASS: all 101 exact changes reconstruct candidate"
+  },
+  "reviewers": {
+    "arq_reviewer": "No new signoff after D-115; earlier baseline/blocker inspection remains historical",
+    "sec_ops": "NOT_RUN: deferred after incomplete regression",
+    "dba_guard": "NOT_RUN: deferred after incomplete regression",
+    "qa_agent": "NOT_RUN: deferred after incomplete regression"
+  },
+  "cleanup": {
+    "test_cluster_paths": ["/tmp/opencode/p2_tmp_pg_b6ssa8s3", "/tmp/opencode/p2_tmp_pg_06b8gbnh"],
+    "result": "Both owned test clusters stopped successfully with pg_ctl -m fast -w stop after timeout; test data and logs retained",
+    "pytest_process_remaining": false,
+    "owned_postgres_processes_remaining": false,
+    "production_operations": false,
+    "t24_followup_reexecuted": false,
+    "t26_executed": false
+  }
+}

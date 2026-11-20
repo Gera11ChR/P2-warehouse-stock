@@ -73,7 +73,7 @@ async def test_req_act_002_pendiente_es_lectura_pura_y_coincide_con_bd(
 
 
 async def test_req_act_003_rechazos_no_crean_registro_ni_evento_en_bd(
-    client: AsyncClient, session
+    client: AsyncClient, session, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-ACT-003: 409 (abierto) y 404 (inexistente/ajeno) NO crean fila en
     `actividades_reportes` ni evento en `auditoria_eventos`."""
@@ -89,8 +89,9 @@ async def test_req_act_003_rechazos_no_crean_registro_ni_evento_en_bd(
     r = await _post_actividad(client, equipo["equipo_id"], 999999)
     assert r.status_code == 404
 
-    otra = await crear_equipo(client, nombre="Unidad Ajena BD")
-    seg_ajeno = await _seguimiento_cerrado_otra_unidad(client, otra, material)
+    otra = await crear_equipo(client_admin, nombre="Unidad Ajena BD")
+    auth_context.assign_unit("qa", otra["equipo_id"])
+    seg_ajeno = await _seguimiento_cerrado_otra_unidad(client, otra, material, admin=client_admin)
     r = await _post_actividad(client, equipo["equipo_id"], seg_ajeno)
     assert r.status_code == 404
 
@@ -98,18 +99,18 @@ async def test_req_act_003_rechazos_no_crean_registro_ni_evento_en_bd(
 
 
 async def _seguimiento_cerrado_otra_unidad(
-    client: AsyncClient, otra: dict, material: dict
+    client: AsyncClient, otra: dict, material: dict, *, admin: AsyncClient,
 ) -> int:
     from tests.helpers.fabrica import borrador_teams, procesar
 
     b = await borrador_teams(
-        client,
+        admin,
         almacen_id=1,
         equipo_id=otra["equipo_id"],
         material_id=material["id_lista"],
         cantidad=10,
     )
-    await procesar(client, b["id"])
+    await procesar(admin, b["id"])
     return await _seguimiento_cerrado(
         client, otra["equipo_id"], material["id_lista"], consumida=1
     )

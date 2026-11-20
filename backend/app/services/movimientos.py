@@ -8,7 +8,7 @@ fn_procesar_movimiento / fn_cancelar_movimiento (ver services.transaccional).
 
 from typing import cast
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -25,7 +25,11 @@ from app.schemas.movimiento import (
     MovimientoBorradorUpdate,
     MovimientoOut,
 )
-from app.security import ActorContext, assert_equipo_access, assert_scope
+from app.security import (
+    ActorContext,
+    assert_equipo_access,
+    equipos_visibles,
+)
 
 
 async def _validar_referencias(
@@ -86,27 +90,11 @@ async def _validar_referencias(
                 coordinates=[{"destino_almacen_id": payload.destino_almacen_id}],
             )
 
-    # SEC-002 (opcional): default-deny sobre las secciones de almacén
-    # involucradas (TODOS los orígenes en TEAMS, destino en DEVOL). Se aplica
-    # DESPUÉS de la validación de existencia para preservar la clasificación
-    # 422 de referencias inexistentes. El administrador recibe pase directo.
+    # T17: el extremo General/FO es siempre del tenant de la base operativa;
+    # el extremo Unidad exige asignación explícita para SZ/TC. Se valida
+    # después de las referencias para preservar la clasificación 422 de
+    # inexistentes; el administrador recibe pase directo.
     if actor_ctx is not None and not actor_ctx.es_admin:
-        requeridas = (
-            origenes
-            if payload.tipo_movimiento == "TEAMS"
-            else (
-                {payload.destino_almacen_id}
-                if payload.destino_almacen_id is not None
-                else set()
-            )
-        )
-        if requeridas:
-            assert_scope(actor_ctx, requeridas)
-
-        # V3 (sec-ops): aislamiento por equipo en el extremo de equipo del
-        # movimiento — el actor regular solo puede TEAMS hacia equipos donde
-        # es integrante y DEVOL desde equipos donde es integrante. Cierra el
-        # drenaje cruzado entre equipos del mismo almacén.
         equipo_requerido = (
             payload.destino_equipo_id
             if payload.tipo_movimiento == "TEAMS"
@@ -197,6 +185,42 @@ async def _obtener(
     return cabecera
 
 
+def _movimiento_visible(
+    cabecera: MovimientoCabecera, solo_equipos: set[int] | None
+) -> bool:
+    """El extremo Unidad del movimiento debe estar asignado; None = OA."""
+    if solo_equipos is None:
+        return True
+    if cabecera.tipo_movimiento == "TEAMS":
+        return cabecera.destino_equipo_id in solo_equipos
+    if cabecera.tipo_movimiento == "DEVOL":
+        return cabecera.origen_equipo_id in solo_equipos
+    return False
+
+
+async def _visibles_de(
+    session: AsyncSession, actor_ctx: ActorContext | None
+) -> set[int] | None:
+    if actor_ctx is None or actor_ctx.es_admin:
+        return None
+    return await equipos_visibles(actor_ctx, session)
+
+
+async def assert_movimiento_access(
+    session: AsyncSession,
+    movimiento_id: int,
+    actor_ctx: ActorContext,
+) -> None:
+    """Procesar/editar/eliminar exige el extremo Unidad asignado.
+
+    Un movimiento ajeno se comporta como inexistente (404): no se revela su
+    existencia ni su contenido.
+    """
+    cabecera = await _obtener(session, movimiento_id)
+    if not _movimiento_visible(cabecera, await _visibles_de(session, actor_ctx)):
+        raise MovimientoNotFoundError(movimiento_id)
+
+
 async def crear_borrador(
     session: AsyncSession,
     payload: MovimientoBorradorCreate,
@@ -217,6 +241,7 @@ async def listar(
     *,
     estado: str | None = None,
     tipo_movimiento: str | None = None,
+    solo_equipos: set[int] | None = None,
 ) -> list[MovimientoOut]:
     stmt = select(MovimientoCabecera).options(
         selectinload(MovimientoCabecera.detalle)
@@ -225,13 +250,36 @@ async def listar(
         stmt = stmt.where(MovimientoCabecera.estado == estado)
     if tipo_movimiento:
         stmt = stmt.where(MovimientoCabecera.tipo_movimiento == tipo_movimiento)
+    if solo_equipos is not None:
+        if not solo_equipos:
+            return []
+        stmt = stmt.where(
+            or_(
+                and_(
+                    MovimientoCabecera.tipo_movimiento == "TEAMS",
+                    MovimientoCabecera.destino_equipo_id.in_(solo_equipos),
+                ),
+                and_(
+                    MovimientoCabecera.tipo_movimiento == "DEVOL",
+                    MovimientoCabecera.origen_equipo_id.in_(solo_equipos),
+                ),
+            )
+        )
     stmt = stmt.order_by(MovimientoCabecera.id.desc())
     cabeceras = (await session.execute(stmt)).scalars().all()
     return [await _to_out(session, c) for c in cabeceras]
 
 
-async def obtener(session: AsyncSession, movimiento_id: int) -> MovimientoOut:
-    return await _to_out(session, await _obtener(session, movimiento_id))
+async def obtener(
+    session: AsyncSession,
+    movimiento_id: int,
+    *,
+    solo_equipos: set[int] | None = None,
+) -> MovimientoOut:
+    cabecera = await _obtener(session, movimiento_id)
+    if not _movimiento_visible(cabecera, solo_equipos):
+        raise MovimientoNotFoundError(movimiento_id)
+    return await _to_out(session, cabecera)
 
 
 async def actualizar_borrador(
@@ -243,6 +291,10 @@ async def actualizar_borrador(
     actor_ctx: ActorContext | None = None,
 ) -> MovimientoOut:
     cabecera = await _obtener(session, movimiento_id)
+    if not _movimiento_visible(
+        cabecera, await _visibles_de(session, actor_ctx)
+    ):
+        raise MovimientoNotFoundError(movimiento_id)
     if cabecera.estado != "BORRADOR":
         raise MovimientoStateError(
             movimiento_id, estado=cabecera.estado, operacion="editar"
@@ -293,8 +345,6 @@ async def actualizar_borrador(
             origenes = {linea.origen_almacen_id for linea in lineas}
             for origen_id in sorted(cast(set[int], origenes)):
                 await _validar_origen(session, origen_id)
-            if actor_ctx is not None and not actor_ctx.es_admin:
-                assert_scope(actor_ctx, cast(set[int], origenes))
             cabecera.detalle = lineas
             cabecera.origen_almacen_id = _origen_comun(lineas)
         else:
@@ -311,9 +361,17 @@ async def actualizar_borrador(
 
 
 async def eliminar_borrador(
-    session: AsyncSession, movimiento_id: int, *, actor: str
+    session: AsyncSession,
+    movimiento_id: int,
+    *,
+    actor: str,
+    actor_ctx: ActorContext | None = None,
 ) -> None:
     cabecera = await _obtener(session, movimiento_id)
+    if not _movimiento_visible(
+        cabecera, await _visibles_de(session, actor_ctx)
+    ):
+        raise MovimientoNotFoundError(movimiento_id)
     if cabecera.estado != "BORRADOR":
         raise MovimientoStateError(
             movimiento_id, estado=cabecera.estado, operacion="eliminar"

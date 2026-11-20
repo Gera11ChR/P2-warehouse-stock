@@ -1,120 +1,163 @@
-from dataclasses import dataclass, field
-from typing import Annotated
+"""Principal autenticado, autorización por ruta y scope por Unidad (T17).
 
-from fastapi import Header
-from sqlalchemy import select, text
+La identidad proviene exclusivamente de `get_principal` (cookie de sesión
+validada contra la base de control). `authorize` consulta
+`ROUTE_PERMISSIONS` con default deny y aplica la elevación TOTP cuando la
+ruta está marcada. El scope operativo de SZ/TC se resuelve exclusivamente
+por las asignaciones Unidad→cuenta (`equipos_integrantes.account_id`); el
+concepto legado de scope por sección ya no participa en la autorización.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, Request
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import SessionLocal
+from app.auth.errors import MfaRequiredError
+from app.auth.permissions import (
+    ROLE_OA,
+    ROLE_PA,
+    ROUTES_REQUIRE_ALL_PERMISSIONS,
+    VALID_ROLES,
+    is_public_route,
+    route_permissions,
+    route_requires_mfa,
+)
+from app.auth.principal import Principal, get_principal
 from app.errors import AuthorizationError
-from app.models import ActorAlmacenScope, EquipoIntegrante
+from app.models import EquipoIntegrante
 
-# RF-3: `X-Actor` es un identificador NO autenticado (la autenticación real
-# queda fuera de alcance). Solo se acota su forma: 1..100 caracteres, al menos
-# un carácter no blanco y sin caracteres de control (C0 y DEL/C1). El rechazo
-# es un 422 de validación que ocurre ANTES de abrir sesión de base de datos.
-# El carácter "no blanco" es `[^\s<controles>]` (y no `\S`): `\S` también
-# casa NUL/DEL/C1 no blancos y dejaría pasar un control como único "visible".
-ActorHeader = Annotated[
-    str,
-    Header(
-        alias="X-Actor",
-        description=(
-            "Identificador del actor (NO autenticado; la autenticación real "
-            "está fuera de alcance). 1..100 caracteres, sin caracteres de "
-            "control."
-        ),
-        min_length=1,
-        max_length=100,
-        pattern=(
-            r"^[^\x00-\x1f\x7f-\x9f]*"
-            r"[^\s\x00-\x1f\x7f-\x9f]"
-            r"[^\x00-\x1f\x7f-\x9f]*$"
-        ),
-    ),
-]
+PrincipalDep = Annotated[Principal, Depends(get_principal)]
+
+# T20/E01: preserve the established machine-readable denial contract on
+# these verified existing routes for operational identities only. PA has
+# no legacy operational counterpart. Other S01/unknown-route errors keep
+# their distinct codes; authentication, grants, MFA and scope are unchanged.
+_LEGACY_PERMISSION_ERROR_ROUTES = frozenset({
+    ("POST", "/api/v1/catalogo"),
+    ("GET", "/api/v1/inventario/resumen-general"),
+})
+
+
+# T20/E03+E04: openspec.yaml documents AUTHORIZATION_FAILED for a catalog
+# PATCH (E03) and an FO material PATCH (E04, lines 1360-1361) whose payload
+# explicitly contains `valor_unitario` (null included). Only these exact
+# routes, only for operational identities already denied.
+_VALOR_UNITARIO_GATE_ROUTES = frozenset({
+    ("PATCH", "/api/v1/catalogo/{id_lista}"),
+    ("PATCH", "/api/v1/fibra/materiales/{material_id}"),
+})
+
+
+async def _payload_has_valor_unitario(request: Request) -> bool:
+    """True if the top-level JSON object explicitly has `valor_unitario`.
+
+    Uses Starlette's cached `Request.json()` (FastAPI has already read and
+    cached the body before dependencies run); the stream is not consumed
+    again. Any unreadable/non-object payload counts as absent.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        return False
+    return isinstance(body, dict) and "valor_unitario" in body
 
 
 @dataclass(frozen=True)
 class ActorContext:
     actor_id: str
-    scoped_almacen_ids: frozenset[int] = field(default_factory=frozenset)
     es_admin: bool = False
+    account_id: str | None = None
+    role: str | None = None
+    permissions: frozenset[str] = field(default_factory=frozenset)
+    organization_id: str | None = None
 
 
-async def get_current_actor(actor: ActorHeader) -> ActorContext:
-    """Resolución de identidad vía header X-Actor (mecanismo sin cambios).
-
-    Además de los scopes de `actor_almacen_scopes`, consulta la tabla
-    `administradores` (migración 0012, actor_id VARCHAR(100) PRIMARY KEY):
-    si el actor figura allí, `es_admin=True` habilita acceso transversal a
-    cualquier sección/equipo con cero fricción burocrática (directriz
-    operativa del cliente).
-
-    Nota de diseño: la rigidez de integridad (motivo obligatorio, stock
-    no-negativo, ledger inmutable) vive en PostgreSQL —stored functions y
-    CHECK constraints—, no en el RBAC de aplicación; por ello el rol
-    administrador es permisivo SIN debilitar las invariantes
-    constitucionales 2.1/2.4."""
-    async with SessionLocal() as session:
-        rows = (
-            await session.execute(
-                select(ActorAlmacenScope.almacen_id).where(
-                    ActorAlmacenScope.actor_id == actor
-                )
-            )
-        ).scalars()
-        es_admin = bool(
-            (
-                await session.execute(
-                    text(
-                        "SELECT EXISTS("
-                        "SELECT 1 FROM administradores WHERE actor_id = :actor"
-                        ")"
-                    ),
-                    {"actor": actor},
-                )
-            ).scalar()
-        )
-        return ActorContext(
-            actor_id=actor,
-            scoped_almacen_ids=frozenset(rows),
-            es_admin=es_admin,
-        )
+async def get_current_actor(principal: PrincipalDep) -> ActorContext:
+    """Adapta el principal autenticado al contexto que usan los handlers."""
+    return ActorContext(
+        actor_id=principal.login,
+        es_admin=principal.role == ROLE_OA,
+        account_id=principal.account_id,
+        role=principal.role,
+        permissions=principal.permissions,
+        organization_id=principal.organization_id,
+    )
 
 
-def assert_scope(actor_ctx: ActorContext, required: set[int]) -> None:
-    """Default-deny (Constitution 3.1) para actores regulares: valida el
-    alcance por sección. El administrador (es_admin=True) recibe pase
-    directo: acceso transversal a cualquier sección/equipo, cero fricción
-    al gestionar inventarios o ejecutar ajustes."""
-    if actor_ctx.es_admin:
+async def authorize(
+    request: Request,
+    principal: PrincipalDep,
+) -> None:
+    """Default deny por ruta; comprueba permiso y elevación MFA."""
+    route = request.scope.get("route")
+    path = getattr(route, "path", None) or request.url.path
+    if not path.startswith("/api/v1"):
+        path = "/api/v1" + path
+    method = request.method.upper()
+    if is_public_route(method, path):
         return
-    missing = required - set(actor_ctx.scoped_almacen_ids)
-    if missing:
+
+    required = route_permissions(method, path)
+    if required is None:
         raise AuthorizationError(
-            "Actor sin alcance sobre las secciones requeridas",
-            actor=actor_ctx.actor_id,
-            required_scope=[str(m) for m in sorted(missing)],
+            "Ruta no autorizada",
+            code="ROUTE_NOT_ALLOWED",
+            actor=principal.login,
         )
+    if (
+        not (principal.permissions & required)
+        or ((method, path) in ROUTES_REQUIRE_ALL_PERMISSIONS
+            and not required <= principal.permissions)
+    ):
+        legacy_code = principal.role != ROLE_PA and (
+            (method, path) in _LEGACY_PERMISSION_ERROR_ROUTES
+            or (
+                (method, path) in _VALOR_UNITARIO_GATE_ROUTES
+                and await _payload_has_valor_unitario(request)
+            )
+        )
+        raise AuthorizationError(
+            "Permiso insuficiente",
+            code=("AUTHORIZATION_FAILED" if legacy_code
+                  else "PERMISSION_DENIED"),
+            actor=principal.login,
+        )
+    if route_requires_mfa(method, path):
+        now = datetime.now(timezone.utc)
+        if (
+            principal.elevated_until is None
+            or principal.elevated_until <= now
+        ):
+            raise MfaRequiredError()
+
+
+def _account_uuid(actor_ctx: ActorContext) -> UUID | None:
+    """Convierte la cuenta del principal; una identidad inválida no autoriza."""
+    if not actor_ctx.account_id:
+        return None
+    try:
+        return UUID(str(actor_ctx.account_id))
+    except (AttributeError, TypeError, ValueError):
+        return None
 
 
 def assert_authenticated(actor_ctx: ActorContext) -> None:
-    """Identidad válida: el administrador pasa directo incluso sin filas de
-    scope; el actor regular requiere al menos un alcance asignado."""
-    if actor_ctx.es_admin:
-        return
-    if not actor_ctx.scoped_almacen_ids:
+    """La sesión debe representar un rol válido; el permiso lo fija la ruta."""
+    if actor_ctx.role not in VALID_ROLES:
         raise AuthorizationError(
-            "Actor sin alcance de sección asignado",
+            "Identidad no válida",
             actor=actor_ctx.actor_id,
         )
 
 
 def require_admin(actor_ctx: ActorContext) -> None:
-    """Operaciones administrativas (renombrado/eliminación de categorías y
-    U.M.): exige `es_admin=True`; en caso contrario 403 AUTHORIZATION_FAILED
-    con mensaje canónico 'Se requiere rol administrador'."""
     if not actor_ctx.es_admin:
         raise AuthorizationError(
             "Se requiere rol administrador",
@@ -127,17 +170,21 @@ async def assert_equipo_access(
     session: AsyncSession,
     equipo_id: int,
 ) -> None:
-    """Aislamiento por equipo (flujo CONSUMO/seguimiento y configuración local): el
-    administrador pasa directo; el actor regular debe ser integrante del
-    equipo (`equipos_integrantes`). En caso contrario 403."""
+    """Unidad asignada a la cuenta; OA conserva el pase transversal."""
     if actor_ctx.es_admin:
         return
+    account_id = _account_uuid(actor_ctx)
+    if account_id is None:
+        raise AuthorizationError(
+            "El actor no tiene acceso a esta unidad",
+            actor=actor_ctx.actor_id,
+        )
     es_integrante = (
         await session.execute(
             select(EquipoIntegrante.id)
             .where(
                 EquipoIntegrante.equipo_id == equipo_id,
-                EquipoIntegrante.usuario == actor_ctx.actor_id,
+                EquipoIntegrante.account_id == account_id,
             )
             .limit(1)
         )
@@ -152,15 +199,16 @@ async def assert_equipo_access(
 async def equipos_visibles(
     actor_ctx: ActorContext, session: AsyncSession
 ) -> set[int] | None:
-    """Equipos visibles para lecturas aisladas (reportes): None = todos
-    (administrador); para el actor regular, los equipos donde es
-    integrante (puede ser un conjunto vacío)."""
+    """Unidades asignadas a la cuenta; None = todas para OA."""
     if actor_ctx.es_admin:
         return None
+    account_id = _account_uuid(actor_ctx)
+    if account_id is None:
+        return set()
     rows = (
         await session.execute(
             select(EquipoIntegrante.equipo_id).where(
-                EquipoIntegrante.usuario == actor_ctx.actor_id
+                EquipoIntegrante.account_id == account_id
             )
         )
     ).scalars()

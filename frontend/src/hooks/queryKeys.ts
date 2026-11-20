@@ -202,3 +202,27 @@ export function invalidarTrasConfirmarMovimiento(
   }
   return Promise.all(trabajos).then(() => undefined)
 }
+
+// T29 — administración de cuentas y permisos (GET /usuarios, GET /permisos).
+// Se invalidan ambas tras cualquier mutación: el estado de la cuenta, sus
+// concesiones y sus permisos efectivos los decide el servidor.
+export const adminQueryKeys = {
+  usuarios: () => ['usuarios'] as const,
+  permisos: () => ['permisos'] as const,
+}
+
+export function invalidarAdministracion(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.usuarios() }),
+    queryClient.invalidateQueries({ queryKey: adminQueryKeys.permisos() }),
+  ])
+}
+
+// T30 — panel de plataforma (control-plane). Todas bajo el prefijo
+// ['plataforma'] para limpiarlas juntas; se vacían además con queryClient.clear()
+// al terminar la sesión.
+export const plataformaQueryKeys = {
+  organizaciones: () => ['plataforma', 'organizaciones'] as const,
+  organizacion: (id: string) => ['plataforma', 'organizaciones', id] as const,
+  auditoria: () => ['plataforma', 'auditoria'] as const,
+}

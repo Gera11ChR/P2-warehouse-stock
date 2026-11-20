@@ -19,6 +19,8 @@ from typing import Any, cast
 from sqlalchemy import select
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 
 import pytest
 from httpx import AsyncClient
@@ -47,13 +49,19 @@ async def _entrega(
 ) -> tuple[dict, dict, dict]:
     """TEAMS confirmado (Inventario General -> equipo): PostgreSQL registra
     el Acta de Entrega en la misma transacción de la confirmación."""
-    material = await crear_material(
-        client, descripcion=descripcion, u_m=u_m, nueva_categoria="Cables"
-    )
-    equipo = await crear_equipo(
-        client, nombre=equipo_nombre, integrantes=integrantes
-    )
-    await carga_inicial(client, material_id=material["id_lista"], cantidad=200)
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(
+            admin, descripcion=descripcion, u_m=u_m, nueva_categoria="Cables"
+        )
+        equipo = await crear_equipo(
+            admin, nombre=equipo_nombre, integrantes=integrantes
+        )
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=200)
+    if client.identity.role == "SZ":
+        client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+        client.context.grant(client.identity.login, Permission.TRANSFERENCIAS_OPERAR)
     borrador = await borrador_teams(
         client,
         almacen_id=1,
@@ -68,6 +76,10 @@ async def _entrega(
 async def _consumo(
     client: AsyncClient, material: dict, equipo: dict, *, tomada=20, consumido=15
 ) -> dict:
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    if client.identity.role == "SZ":
+        client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR)
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
         json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": tomada}]},
@@ -133,10 +145,14 @@ async def test_REQ_P2_REP_003_confirmar_teams_registra_acta_de_entrega(
     assert item["cantidad"] == 50
 
 
-async def test_borrador_sin_confirmar_no_genera_acta(client: AsyncClient) -> None:
-    material = await crear_material(client, descripcion="Sin confirmar")
-    equipo = await crear_equipo(client, nombre="Equipo Borrador")
-    await carga_inicial(client, material_id=material["id_lista"], cantidad=10)
+async def test_borrador_sin_confirmar_no_genera_acta(
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
+) -> None:
+    material = await crear_material(client_admin, descripcion="Sin confirmar")
+    equipo = await crear_equipo(client_admin, nombre="Equipo Borrador")
+    await carga_inicial(client_admin, material_id=material["id_lista"], cantidad=10)
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
     await borrador_teams(
         client,
         almacen_id=1,
@@ -252,9 +268,10 @@ async def test_REQ_P2_CON_005_cerrar_seguimiento_genera_acta_de_consumo(
 
 
 async def test_seguimiento_abierto_no_genera_acta_de_consumo(
-    client: AsyncClient,
+    client: AsyncClient, auth_context,
 ) -> None:
     material, equipo, _ = await _entrega(client)
+    auth_context.grant("qa", Permission.CONSUMO_OPERAR)
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
         json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 10}]},
@@ -457,7 +474,7 @@ async def test_documento_consolidado_concatena_lineas_sin_agregar(
 
 
 async def test_REQ_P2_REP_001_cap_de_lineas_xlsx_422(
-    client: AsyncClient, monkeypatch
+    client: AsyncClient, client_admin: AsyncClient, monkeypatch, auth_context,
 ) -> None:
     """B-1: el documento XLSX tiene un límite defensivo de líneas; al
     excederse responde 422 sin generar el workbook."""
@@ -465,12 +482,14 @@ async def test_REQ_P2_REP_001_cap_de_lineas_xlsx_422(
 
     # Un movimiento TEAMS con 3 líneas -> acta con 3 items.
     materiales = [
-        await crear_material(client, descripcion=f"Cap linea {i}")
+        await crear_material(client_admin, descripcion=f"Cap linea {i}")
         for i in range(3)
     ]
     for m in materiales:
-        await carga_inicial(client, material_id=m["id_lista"], cantidad=100)
-    equipo = await crear_equipo(client, nombre="Equipo Cap")
+        await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=100)
+    equipo = await crear_equipo(client_admin, nombre="Equipo Cap")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
     resp = await client.post(
         "/api/v1/movimientos",
         json={
@@ -498,13 +517,15 @@ async def test_REQ_P2_REP_001_cap_de_lineas_xlsx_422(
 
 
 async def test_acta_entrega_atribuida_a_quien_confirma(
-    client: AsyncClient, client_admin: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session, auth_context,
 ) -> None:
     """El evento ACTA_ENTREGA_GENERADA queda atribuido al actor que
     CONFIRMA (set_config('app.actor')), no al creador del borrador."""
-    material = await crear_material(client, descripcion="Atribucion entrega")
-    equipo = await crear_equipo(client, nombre="Equipo Atribucion")
-    await carga_inicial(client, material_id=material["id_lista"], cantidad=100)
+    material = await crear_material(client_admin, descripcion="Atribucion entrega")
+    equipo = await crear_equipo(client_admin, nombre="Equipo Atribucion")
+    await carga_inicial(client_admin, material_id=material["id_lista"], cantidad=100)
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
     b = await borrador_teams(
         client,
         almacen_id=1,

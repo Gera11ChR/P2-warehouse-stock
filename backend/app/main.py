@@ -1,12 +1,13 @@
 import math
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1 import (
     actividades,
@@ -18,26 +19,42 @@ from app.api.v1 import (
     fibra,
     inventario,
     movimientos,
+    organizacion,
+    permisos,
+    plataforma,
     referencia,
     reportes,
     reportes_actividades,
     reportes_unidad,
     seguimientos,
+    usuarios,
 )
-from app.config import settings
+from app.auth.errors import AuthenticationError, MfaRequiredError
+from app.auth.router import router as auth_router
+from app.config import ENV, settings
+from app.control.audit import SecurityEventKind, write_security_event
 from app.errors import (
     AuthorizationError,
     BusinessRuleError,
     MovimientoNotFoundError,
     MovimientoStateError,
 )
+from app.security import authorize
 from app.telemetry import emit_log, new_trace_id, trace_id_var
+from app.tenancy.errors import TenantRoutingError
 
-app = FastAPI(title="DMS - TELECOM Inventory API", version="1.0.0")
+app = FastAPI(
+    title="DMS - TELECOM Inventory API",
+    version="1.0.0",
+    docs_url="/docs" if ENV == "development" else None,
+    redoc_url="/redoc" if ENV == "development" else None,
+    openapi_url="/openapi.json" if ENV == "development" else None,
+)
 
 # Orígenes explícitos desde ALLOWED_ORIGINS (default-deny, sin ["*"] cuando
-# allow_credentials=True; la autenticación viaja en X-Actor). Descarga de
-# actas XLSX: expone Content-Disposition para leerlo en origen cruzado.
+# allow_credentials=True; la autenticación viaja en cookie HttpOnly y el
+# token CSRF en X-CSRF-Token). Descarga de actas XLSX: expone
+# Content-Disposition para leerlo en origen cruzado.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -47,7 +64,7 @@ app.add_middleware(
         "Accept",
         "Authorization",
         "Content-Type",
-        "X-Actor",
+        "X-CSRF-Token",
         "X-Trace-Id",
         "X-Requested-With",
     ],
@@ -55,20 +72,38 @@ app.add_middleware(
     max_age=600,
 )
 
-app.include_router(catalog.router, prefix="/api/v1")
-app.include_router(inventario.router, prefix="/api/v1")
-app.include_router(movimientos.router, prefix="/api/v1")
-app.include_router(cancelaciones.router, prefix="/api/v1")
-app.include_router(ajustes.router, prefix="/api/v1")
-app.include_router(equipos.router, prefix="/api/v1")
-app.include_router(fibra.router, prefix="/api/v1")
-app.include_router(auditoria.router, prefix="/api/v1")
-app.include_router(seguimientos.router, prefix="/api/v1")
-app.include_router(actividades.router, prefix="/api/v1")
-app.include_router(referencia.router, prefix="/api/v1")
-app.include_router(reportes.router, prefix="/api/v1")
-app.include_router(reportes_actividades.router, prefix="/api/v1")
-app.include_router(reportes_unidad.router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
+
+for router in (
+    catalog.router,
+    inventario.router,
+    movimientos.router,
+    cancelaciones.router,
+    ajustes.router,
+    equipos.router,
+    fibra.router,
+    auditoria.router,
+    seguimientos.router,
+    usuarios.router,
+    permisos.router,
+    plataforma.router,
+    organizacion.router,
+    actividades.router,
+    referencia.router,
+    reportes.router,
+    reportes_actividades.router,
+    reportes_unidad.router,
+):
+    app.include_router(
+        router,
+        prefix="/api/v1",
+        dependencies=[Depends(authorize)],
+    )
+
+
+@app.get("/api/v1/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.middleware("http")
@@ -89,10 +124,92 @@ async def trace_middleware(request: Request, call_next):
     return response
 
 
+async def _audit_authorization_denial(request: Request, code: str) -> bool:
+    """Persiste denegaciones con una transacción propia; nunca ignora fallos."""
+    principal = getattr(request.state, "authenticated_principal", None)
+    bind = getattr(request.state, "control_bind", None)
+    if principal is None or bind is None:
+        return False
+    try:
+        async with AsyncSession(bind=bind) as session:
+            await write_security_event(
+                session, event=SecurityEventKind.DENIAL,
+                actor=principal.login, organization_id=principal.organization_id,
+                target=request.url.path, result="denied",
+                details={"code": code, "method": request.method},
+            )
+            await session.commit()
+    except Exception:
+        emit_log("security_audit_unavailable", path=request.url.path)
+        return False
+    return True
+
+
+def _audit_unavailable() -> JSONResponse:
+    return JSONResponse(status_code=503, content={"error": {
+        "code": "SERVICE_UNAVAILABLE", "message": "Servicio no disponible"
+    }})
+
+
+@app.exception_handler(AuthenticationError)
+async def authentication_handler(
+    request: Request, exc: AuthenticationError
+) -> JSONResponse:
+    if isinstance(exc, MfaRequiredError):
+        if not await _audit_authorization_denial(request, exc.code):
+            return _audit_unavailable()
+    emit_log(
+        "authentication_denied",
+        code=exc.code,
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_http_detail(),
+    )
+
+
+@app.exception_handler(TenantRoutingError)
+async def tenant_routing_handler(
+    request: Request, exc: TenantRoutingError
+) -> JSONResponse:
+    emit_log(
+        "tenant_routing_denied",
+        code=exc.code,
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=exc.to_http_detail(),
+    )
+
+
+@app.exception_handler(OperationalError)
+async def operational_error_handler(
+    request: Request, exc: OperationalError
+) -> JSONResponse:
+    emit_log(
+        "service_unavailable",
+        path=request.url.path,
+    )
+    return JSONResponse(
+        status_code=503,
+        content={
+            "error": {
+                "code": "SERVICE_UNAVAILABLE",
+                "message": "Servicio no disponible",
+            }
+        },
+    )
+
+
 @app.exception_handler(AuthorizationError)
 async def authorization_handler(
     request: Request, exc: AuthorizationError
 ) -> JSONResponse:
+    if getattr(request.state, "authenticated_principal", None) is not None:
+        if not await _audit_authorization_denial(request, exc.code):
+            return _audit_unavailable()
     emit_log(
         "authorization_denied",
         code=exc.code,
@@ -199,5 +316,13 @@ async def request_validation_handler(
     sanitizados a cadena ANTES de la serialización JSON para que entradas
     como `NaN`/`Infinity` respondan 422 con detalle bien formado, nunca
     500 (RF-8)."""
-    errores = jsonable_encoder(_sanitizar_floats_no_finitos(exc.errors()))
+    if request.url.path.startswith(
+        ("/api/v1/auth/", "/api/v1/usuarios")
+    ):
+        # Incluso los nombres de campos desconocidos y los errores del body
+        # completo pueden contener credenciales; no reflejar entrada alguna.
+        errores = [{"loc": ["body"], "type": "auth_validation_error",
+                    "msg": "Datos de autenticación inválidos"}]
+    else:
+        errores = jsonable_encoder(_sanitizar_floats_no_finitos(exc.errors()))
     return JSONResponse(status_code=422, content={"detail": errores})

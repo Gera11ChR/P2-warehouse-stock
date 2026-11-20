@@ -1,11 +1,15 @@
 import {
   ArrowRightLeft,
   Boxes,
+  Building2,
   Cable,
   FileBarChart,
+  KeyRound,
   ShieldCheck,
+  Users,
   Wrench,
 } from 'lucide-react'
+import { puedeVerPagina } from '../auth/navAccess'
 import logoDms from '../assets/company_logobrand.png'
 import type { NavigationTarget } from '../types'
 
@@ -27,14 +31,62 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Auditoría', page: 'auditoria', icon: ShieldCheck },
 ]
 
+// T28 (REQ-UI-004): bajo «Configuración» solo «Usuarios» y «Permisos». La
+// gestión de catálogo NO se reubica (S05). El panel de plataforma (PA) es una
+// entrada propia (REQ-UI-008, pantalla en T30).
+const CONFIG_ITEMS: NavItem[] = [
+  { label: 'Usuarios', page: 'usuarios', icon: Users },
+  { label: 'Permisos', page: 'permisos', icon: KeyRound },
+]
+const PLATAFORMA_ITEM: NavItem = {
+  label: 'Panel de plataforma',
+  page: 'plataforma',
+  icon: Building2,
+}
+
 interface SidebarProps {
   current: NavigationTarget
   onNavigate: (target: NavigationTarget) => void
+  /**
+   * Permisos de la sesión (de /auth/me). Si se omite se muestran solo las seis
+   * entradas operativas heredadas y ninguna de S01. Ocultar nunca sustituye la
+   * autorización del servidor.
+   */
+  permissions?: readonly string[]
 }
 
-export default function Sidebar({ current, onNavigate }: SidebarProps) {
+export default function Sidebar({ current, onNavigate, permissions }: SidebarProps) {
+  const visible = (item: NavItem) =>
+    permissions === undefined || puedeVerPagina(permissions, item.page)
+  const operativos = NAV_ITEMS.filter(visible)
+  const config =
+    permissions === undefined ? [] : CONFIG_ITEMS.filter(visible)
+  const plataforma =
+    permissions !== undefined && visible(PLATAFORMA_ITEM) ? [PLATAFORMA_ITEM] : []
+
   const isActive = (item: NavItem) =>
     current.page === item.page && current.sub === (item.sub ?? current.sub)
+
+  const renderItem = (item: NavItem) => {
+    const active = isActive(item)
+    const Icon = item.icon
+    return (
+      <div key={item.label}>
+        <button
+          type="button"
+          onClick={() => onNavigate({ page: item.page, sub: item.sub })}
+          title={item.label}
+          aria-current={active ? 'page' : undefined}
+          className={`flex w-full items-center justify-center gap-3 rounded-md px-2 py-2 text-sm font-medium transition-colors md:justify-start md:px-3 ${
+            active ? 'bg-blue-600 text-white' : 'hover:bg-slate-800'
+          }`}
+        >
+          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="sr-only md:not-sr-only">{item.label}</span>
+        </button>
+      </div>
+    )
+  }
 
   return (
     <aside className="flex h-screen w-14 shrink-0 flex-col bg-slate-900 text-slate-200 md:w-64">
@@ -57,26 +109,23 @@ export default function Sidebar({ current, onNavigate }: SidebarProps) {
           DMS - TELECOM
         </span>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-1.5 md:p-3">
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(item)
-          const Icon = item.icon
-          return (
-            <div key={item.label}>
-              <button
-                type="button"
-                onClick={() => onNavigate({ page: item.page, sub: item.sub })}
-                title={item.label}
-                className={`flex w-full items-center justify-center gap-3 rounded-md px-2 py-2 text-sm font-medium transition-colors md:justify-start md:px-3 ${
-                  active ? 'bg-blue-600 text-white' : 'hover:bg-slate-800'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="sr-only md:not-sr-only">{item.label}</span>
-              </button>
-            </div>
-          )
-        })}
+      <nav
+        aria-label="Navegación principal"
+        className="flex-1 space-y-1 overflow-y-auto p-1.5 md:p-3"
+      >
+        {operativos.map(renderItem)}
+        {config.length > 0 && (
+          <div role="group" aria-labelledby="nav-config-titulo" className="pt-3">
+            <p
+              id="nav-config-titulo"
+              className="sr-only px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 md:not-sr-only"
+            >
+              Configuración
+            </p>
+            {config.map(renderItem)}
+          </div>
+        )}
+        {plataforma.map(renderItem)}
       </nav>
     </aside>
   )

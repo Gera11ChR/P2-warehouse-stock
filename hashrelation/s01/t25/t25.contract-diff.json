@@ -1,0 +1,5047 @@
+{
+  "acceptance": "AC-RBAC-011.1_DIFF_PASS",
+  "added_operations": [
+    {
+      "method": "post",
+      "path": "/api/v1/auth/login"
+    },
+    {
+      "method": "post",
+      "path": "/api/v1/auth/logout"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/auth/me"
+    },
+    {
+      "method": "post",
+      "path": "/api/v1/auth/totp/verify"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/health"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/organizacion/auditoria"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/permisos"
+    },
+    {
+      "method": "put",
+      "path": "/api/v1/permisos/{account_id}"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/plataforma/auditoria"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/plataforma/organizaciones"
+    },
+    {
+      "method": "post",
+      "path": "/api/v1/plataforma/organizaciones"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/plataforma/organizaciones/{organizacion_id}"
+    },
+    {
+      "method": "patch",
+      "path": "/api/v1/plataforma/organizaciones/{organizacion_id}/estado"
+    },
+    {
+      "method": "get",
+      "path": "/api/v1/usuarios"
+    },
+    {
+      "method": "post",
+      "path": "/api/v1/usuarios"
+    },
+    {
+      "method": "patch",
+      "path": "/api/v1/usuarios/{account_id}"
+    }
+  ],
+  "added_schemas": [
+    "AccountOut",
+    "AccountPermissionsOut",
+    "AuditEventOut",
+    "AuthResponse",
+    "LoginRequest",
+    "MeResponse",
+    "OrganizationDetailOut",
+    "OrganizationOut",
+    "OrganizationStateChange",
+    "OrganizationSummaryOut",
+    "PermissionsOut",
+    "PermissionsUpdate",
+    "PlatformOrganizationsOut",
+    "ProvisioningRequestCreate",
+    "ProvisioningRequestOut",
+    "RolePermissionsOut",
+    "TotpVerifyRequest",
+    "TotpVerifyResponse",
+    "UnitAssignmentOut",
+    "UserCreate",
+    "UserOut",
+    "UserUpdate"
+  ],
+  "baseline_app_git_tree": "c46748afc6dc95778ae46eb77f43c614c4333206",
+  "baseline_commit": "c9b74ae200dfcd2964ab8f10fa11d878eef0a9b4",
+  "baseline_kind": "reconstructed from untouched historical application code, not a contemporaneous snapshot",
+  "baseline_operations": 58,
+  "baseline_sha256": "77166fafab03b8f23000124136727f61e42bcba76929258f39674e1736e98111",
+  "candidate_operations": 74,
+  "candidate_sha256": "5759afb416ca6ed52be5bfb0561521db0d2cb4a83a4406420ad66313a858e141",
+  "changes": [
+    {
+      "after": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "display_name"
+        ],
+        "title": "AccountOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/AccountOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "string"
+          },
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "login",
+          "display_name",
+          "role",
+          "active",
+          "grants",
+          "permissions"
+        ],
+        "title": "AccountPermissionsOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/AccountPermissionsOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "organization_id",
+          "actor",
+          "event",
+          "result",
+          "target",
+          "details",
+          "correlation_id"
+        ],
+        "title": "AuditEventOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/AuditEventOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountOut"
+          },
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "mfa_enrolled": {
+            "title": "Mfa Enrolled",
+            "type": "boolean"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "role",
+          "organization",
+          "permissions",
+          "csrf_token",
+          "mfa_enrolled"
+        ],
+        "title": "AuthResponse",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/AuthResponse"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "login": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Login",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "persistent": {
+            "default": false,
+            "title": "Persistent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/LoginRequest"
+    },
+    {
+      "after": {
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountOut"
+          },
+          "csrf_token": {
+            "title": "Csrf Token",
+            "type": "string"
+          },
+          "elevated_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevated Until"
+          },
+          "mfa_enrolled": {
+            "title": "Mfa Enrolled",
+            "type": "boolean"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "role",
+          "organization",
+          "permissions",
+          "csrf_token",
+          "mfa_enrolled",
+          "elevated_until"
+        ],
+        "title": "MeResponse",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/MeResponse"
+    },
+    {
+      "after": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "failed_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Step"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/ProvisioningRequestOut"
+            },
+            "title": "Requests",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "display_name",
+          "state",
+          "failed_step",
+          "created_at",
+          "updated_at",
+          "requests"
+        ],
+        "title": "OrganizationDetailOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/OrganizationDetailOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "display_name"
+        ],
+        "title": "OrganizationOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/OrganizationOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "OrganizationStateChange",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/OrganizationStateChange"
+    },
+    {
+      "after": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "failed_step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Step"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "display_name",
+          "state",
+          "failed_step",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OrganizationSummaryOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/OrganizationSummaryOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountPermissionsOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "roles": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RolePermissionsOut"
+            },
+            "title": "Roles",
+            "type": "object"
+          }
+        },
+        "required": [
+          "roles",
+          "accounts"
+        ],
+        "title": "PermissionsOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/PermissionsOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "permissions"
+        ],
+        "title": "PermissionsUpdate",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/PermissionsUpdate"
+    },
+    {
+      "after": {
+        "properties": {
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationSummaryOut"
+            },
+            "title": "Organizations",
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/ProvisioningRequestOut"
+            },
+            "title": "Requests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "organizations",
+          "requests"
+        ],
+        "title": "PlatformOrganizationsOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/PlatformOrganizationsOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "first_oa_login": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "First Oa Login",
+            "type": "string"
+          },
+          "first_oa_name": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "First Oa Name",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 49,
+            "minLength": 1,
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "display_name",
+          "first_oa_login",
+          "first_oa_name"
+        ],
+        "title": "ProvisioningRequestCreate",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/ProvisioningRequestCreate"
+    },
+    {
+      "after": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "first_oa_login": {
+            "title": "First Oa Login",
+            "type": "string"
+          },
+          "first_oa_name": {
+            "title": "First Oa Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "display_name",
+          "first_oa_login",
+          "first_oa_name",
+          "requested_by",
+          "status",
+          "result",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProvisioningRequestOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/ProvisioningRequestOut"
+    },
+    {
+      "after": {
+        "properties": {
+          "ceiling": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ceiling",
+            "type": "array"
+          },
+          "configurable": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Configurable",
+            "type": "array"
+          },
+          "initial": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Initial",
+            "type": "array"
+          }
+        },
+        "required": [
+          "initial",
+          "ceiling",
+          "configurable"
+        ],
+        "title": "RolePermissionsOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/RolePermissionsOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "TotpVerifyRequest",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/TotpVerifyRequest"
+    },
+    {
+      "after": {
+        "properties": {
+          "elevated_until": {
+            "format": "date-time",
+            "title": "Elevated Until",
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "title": "Ttl Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "elevated_until",
+          "ttl_seconds"
+        ],
+        "title": "TotpVerifyResponse",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/TotpVerifyResponse"
+    },
+    {
+      "after": {
+        "properties": {
+          "equipo_id": {
+            "title": "Equipo Id",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "equipo_id",
+          "nombre",
+          "is_active"
+        ],
+        "title": "UnitAssignmentOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/UnitAssignmentOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          },
+          "login": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Login",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 2,
+            "minLength": 2,
+            "title": "Role",
+            "type": "string"
+          },
+          "unit_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 200,
+            "title": "Unit Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "login",
+          "display_name",
+          "role",
+          "password"
+        ],
+        "title": "UserCreate",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/UserCreate"
+    },
+    {
+      "after": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "grants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "mfa_enrolled": {
+            "title": "Mfa Enrolled",
+            "type": "boolean"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitAssignmentOut"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "display_name",
+          "role",
+          "active",
+          "mfa_enrolled",
+          "units",
+          "grants",
+          "permissions"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/UserOut"
+    },
+    {
+      "after": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "unit_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Ids"
+          }
+        },
+        "title": "UserUpdate",
+        "type": "object"
+      },
+      "authority": "transitively referenced by authorized plan §4 operations",
+      "classification": "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA",
+      "kind": "add",
+      "pointer": "/components/schemas/UserUpdate"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1ajustes~1carga-inicial/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1ajustes~1stock-almacen/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "material_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "tipo_accion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Accion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "usuario",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        {
+          "in": "query",
+          "name": "descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "material_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "tipo_accion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Accion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "usuario",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        {
+          "in": "query",
+          "name": "descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "required": false,
+          "schema": {
+            "default": 100,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1auditoria/get/parameters"
+    },
+    {
+      "after": {
+        "post": {
+          "operationId": "login_api_v1_auth_login_post",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/AuthResponse"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Login",
+          "tags": [
+            "auth"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1auth~1login"
+    },
+    {
+      "after": {
+        "post": {
+          "operationId": "logout_api_v1_auth_logout_post",
+          "responses": {
+            "204": {
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Logout",
+          "tags": [
+            "auth"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1auth~1logout"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "me_api_v1_auth_me_get",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/MeResponse"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Me",
+          "tags": [
+            "auth"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1auth~1me"
+    },
+    {
+      "after": {
+        "post": {
+          "operationId": "totp_verify_api_v1_auth_totp_verify_post",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpVerifyRequest"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/TotpVerifyResponse"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Totp Verify",
+          "tags": [
+            "auth"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1auth~1totp~1verify"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "buscar",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buscar"
+          }
+        },
+        {
+          "in": "query",
+          "name": "categoria_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde_numero_lista",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde Numero Lista"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta_numero_lista",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta Numero Lista"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde_descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde Descripcion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta_descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta Descripcion"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "buscar",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buscar"
+          }
+        },
+        {
+          "in": "query",
+          "name": "categoria_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde_numero_lista",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde Numero Lista"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta_numero_lista",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta Numero Lista"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde_descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde Descripcion"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta_descripcion",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta Descripcion"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo/get/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1categorias/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1categorias/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1categorias/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "title": "Categoria Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "title": "Categoria Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1categorias~1{categoria_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "title": "Categoria Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "categoria_id",
+          "required": true,
+          "schema": {
+            "title": "Categoria Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1categorias~1{categoria_id}/put/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1um/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1um/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1catalogo~1um/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "um_id",
+          "required": true,
+          "schema": {
+            "title": "Um Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "um_id",
+          "required": true,
+          "schema": {
+            "title": "Um Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1um~1{um_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "um_id",
+          "required": true,
+          "schema": {
+            "title": "Um Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "um_id",
+          "required": true,
+          "schema": {
+            "title": "Um Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1um~1{um_id}/put/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1{id_lista}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1{id_lista}/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "id_lista",
+          "required": true,
+          "schema": {
+            "title": "Id Lista",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1catalogo~1{id_lista}/patch/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1equipos/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1equipos/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1equipos/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}/patch/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1actividades/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1actividades/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1actividades~1pendiente/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1inventario/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1inventario~1{material_id}/patch/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1referencia/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1referencia/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1referencia~1{material_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1referencia~1{material_id}/patch/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1seguimientos/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1seguimientos/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1seguimientos~1{seguimiento_id}/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1seguimientos~1{seguimiento_id}~1agregar-todo/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "path",
+          "name": "seguimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1equipos~1{equipo_id}~1seguimientos~1{seguimiento_id}~1cerrar/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1fibra/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1fibra/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1fibra~1ajuste/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1fibra~1carga-inicial/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "motivo",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "motivo",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1fibra~1materiales~1{material_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "material_id",
+          "required": true,
+          "schema": {
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1fibra~1materiales~1{material_id}/patch/parameters"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "health_api_v1_health_get",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "title": "Response Health Api V1 Health Get",
+                    "type": "object"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Health"
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1health"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1mover/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1resumen-general/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1resumen-general/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1secciones/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1secciones/get/responses/422"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1secciones~1transferibles/get/parameters"
+    },
+    {
+      "authority": "D-115 explicit owner decision; plan.md §4; t25.approved-exceptions.json",
+      "before": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        },
+        "description": "Validation Error"
+      },
+      "classification": "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1secciones~1transferibles/get/responses/422"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "almacen_id",
+          "required": true,
+          "schema": {
+            "title": "Almacen Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "almacen_id",
+          "required": true,
+          "schema": {
+            "title": "Almacen Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1inventario~1secciones~1{almacen_id}/get/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1inventario~1sumar-cantidad/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "estado",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        {
+          "in": "query",
+          "name": "tipo_movimiento",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Movimiento"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "estado",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        {
+          "in": "query",
+          "name": "tipo_movimiento",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Movimiento"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1movimientos/get/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1movimientos/post/parameters"
+    },
+    {
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "remove",
+      "pointer": "/paths/~1api~1v1~1movimientos~1procesar/post/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1movimientos~1{movimiento_id}/delete/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1movimientos~1{movimiento_id}/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1movimientos~1{movimiento_id}/patch/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "path",
+          "name": "movimiento_id",
+          "required": true,
+          "schema": {
+            "title": "Movimiento Id",
+            "type": "integer"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1movimientos~1{movimiento_id}~1cancelar/post/parameters"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "consultar_auditoria_organizacion_api_v1_organizacion_auditoria_get",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "event",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "maxLength": 50,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Event"
+              }
+            },
+            {
+              "in": "query",
+              "name": "actor",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Actor"
+              }
+            },
+            {
+              "in": "query",
+              "name": "organization_id",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Organization Id"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "default": 100,
+                "maximum": 500,
+                "minimum": 1,
+                "title": "Limit",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/AuditEventOut"
+                    },
+                    "title": "Response Consultar Auditoria Organizacion Api V1 Organizacion Auditoria Get",
+                    "type": "array"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Consultar Auditoria Organizacion",
+          "tags": [
+            "organizacion"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1organizacion~1auditoria"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "consultar_permisos_api_v1_permisos_get",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PermissionsOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Consultar Permisos",
+          "tags": [
+            "permisos"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1permisos"
+    },
+    {
+      "after": {
+        "put": {
+          "operationId": "actualizar_permisos_api_v1_permisos__account_id__put",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "account_id",
+              "required": true,
+              "schema": {
+                "title": "Account Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionsUpdate"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/AccountPermissionsOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Actualizar Permisos",
+          "tags": [
+            "permisos"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1permisos~1{account_id}"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "consultar_auditoria_central_api_v1_plataforma_auditoria_get",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "event",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "maxLength": 50,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Event"
+              }
+            },
+            {
+              "in": "query",
+              "name": "actor",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Actor"
+              }
+            },
+            {
+              "in": "query",
+              "name": "organization_id",
+              "required": false,
+              "schema": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Organization Id"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "required": false,
+              "schema": {
+                "default": 100,
+                "maximum": 500,
+                "minimum": 1,
+                "title": "Limit",
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/AuditEventOut"
+                    },
+                    "title": "Response Consultar Auditoria Central Api V1 Plataforma Auditoria Get",
+                    "type": "array"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Consultar Auditoria Central",
+          "tags": [
+            "plataforma"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1plataforma~1auditoria"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "listar_organizaciones_api_v1_plataforma_organizaciones_get",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PlatformOrganizationsOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Listar Organizaciones",
+          "tags": [
+            "plataforma"
+          ]
+        },
+        "post": {
+          "operationId": "solicitar_organizacion_api_v1_plataforma_organizaciones_post",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisioningRequestCreate"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ProvisioningRequestOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Solicitar Organizacion",
+          "tags": [
+            "plataforma"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1plataforma~1organizaciones"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "consultar_organizacion_api_v1_plataforma_organizaciones__organizacion_id__get",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "organizacion_id",
+              "required": true,
+              "schema": {
+                "title": "Organizacion Id",
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationDetailOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Consultar Organizacion",
+          "tags": [
+            "plataforma"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1plataforma~1organizaciones~1{organizacion_id}"
+    },
+    {
+      "after": {
+        "patch": {
+          "description": "Suspende/reactiva con PA+MFA+CSRF; solo control, sin acceso operativo.",
+          "operationId": "cambiar_estado_organizacion_api_v1_plataforma_organizaciones__organizacion_id__estado_patch",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "organizacion_id",
+              "required": true,
+              "schema": {
+                "title": "Organizacion Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationStateChange"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/OrganizationSummaryOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Cambiar Estado Organizacion",
+          "tags": [
+            "plataforma"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1plataforma~1organizaciones~1{organizacion_id}~1estado"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "actividad_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actividad Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "actividad_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actividad Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1reportes~1actividades/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "acta_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "normal",
+              "extenso"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "acta_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "normal",
+              "extenso"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1reportes~1consumo/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "acta_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "normal",
+              "extenso"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "desde",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          }
+        },
+        {
+          "in": "query",
+          "name": "hasta",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hasta"
+          }
+        },
+        {
+          "in": "query",
+          "name": "acta_id",
+          "required": false,
+          "schema": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "normal",
+              "extenso"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1reportes~1entrega/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1reportes~1inventario/get/parameters"
+    },
+    {
+      "after": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        }
+      ],
+      "authority": "plan.md §§3.9, 4; REQ-AUTHN-008",
+      "before": [
+        {
+          "in": "query",
+          "name": "equipo_id",
+          "required": true,
+          "schema": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "title": "Equipo Id",
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "formato",
+          "required": false,
+          "schema": {
+            "default": "json",
+            "enum": [
+              "json",
+              "xlsx"
+            ],
+            "title": "Formato",
+            "type": "string"
+          }
+        },
+        {
+          "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+          "in": "header",
+          "name": "X-Actor",
+          "required": true,
+          "schema": {
+            "description": "Identificador del actor (NO autenticado; la autenticación real está fuera de alcance). 1..100 caracteres, sin caracteres de control.",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*[^\\s\\x00-\\x1f\\x7f-\\x9f][^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "title": "X-Actor",
+            "type": "string"
+          }
+        }
+      ],
+      "classification": "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL",
+      "kind": "replace",
+      "pointer": "/paths/~1api~1v1~1reportes~1referencia/get/parameters"
+    },
+    {
+      "after": {
+        "get": {
+          "operationId": "listar_usuarios_api_v1_usuarios_get",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "items": {
+                      "$ref": "#/components/schemas/UserOut"
+                    },
+                    "title": "Response Listar Usuarios Api V1 Usuarios Get",
+                    "type": "array"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            }
+          },
+          "summary": "Listar Usuarios",
+          "tags": [
+            "usuarios"
+          ]
+        },
+        "post": {
+          "operationId": "crear_usuario_api_v1_usuarios_post",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCreate"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "201": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/UserOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Crear Usuario",
+          "tags": [
+            "usuarios"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1usuarios"
+    },
+    {
+      "after": {
+        "patch": {
+          "operationId": "editar_usuario_api_v1_usuarios__account_id__patch",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "account_id",
+              "required": true,
+              "schema": {
+                "title": "Account Id",
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUpdate"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/UserOut"
+                  }
+                }
+              },
+              "description": "Successful Response"
+            },
+            "422": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/HTTPValidationError"
+                  }
+                }
+              },
+              "description": "Validation Error"
+            }
+          },
+          "summary": "Editar Usuario",
+          "tags": [
+            "usuarios"
+          ]
+        }
+      },
+      "authority": "plan.md §4; §4.1/D-101 lifecycle; accepted T18/T19 placeholders",
+      "classification": "AUTHORIZED_PLAN_4_ADDITION",
+      "kind": "add",
+      "pointer": "/paths/~1api~1v1~1usuarios~1{account_id}"
+    }
+  ],
+  "classification_counts": {
+    "AUTHORIZED_D115_AUTOMATIC_422_REMOVAL": 7,
+    "AUTHORIZED_PLAN_4_ADDITION": 14,
+    "AUTHORIZED_PLAN_4_SUPPORTING_SCHEMA": 22,
+    "AUTHORIZED_X_ACTOR_PARAMETER_REMOVAL": 58
+  },
+  "diff_convention": "Added/removed objects and changed arrays retained whole; remaining objects recursively diffed at exact JSON pointers. No ignored keys, sorting arrays, renaming components or response normalization.",
+  "exception_decision": "D-115",
+  "exception_manifest_sha256": "cad3f23ad9babfd5847cb73ace9bfcc5ed57d15f37fee9265ea5dc746a12f189",
+  "freeze_requires": "passing regressions, required reviewer signoffs and separate recorded freeze decision",
+  "status": "CONTRACT_DIFF_PASS",
+  "structural_diff_units": 101
+}

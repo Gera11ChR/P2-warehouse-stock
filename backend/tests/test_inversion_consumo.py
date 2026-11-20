@@ -10,6 +10,8 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.models import ActaReporte, AuditoriaEvento
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_teams,
     carga_inicial,
@@ -24,20 +26,25 @@ from tests.helpers.migraciones import alembic, esquema_en, sql
 async def _unidad_con_stock(
     client: AsyncClient, *, stock: int = 50, materiales: int = 1
 ) -> tuple[list[dict], dict]:
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
     mats = []
-    equipo = await crear_equipo(client, nombre="Unidad Consumo")
-    for i in range(materiales):
-        m = await crear_material(client, descripcion=f"Material consumo {i}")
-        await carga_inicial(client, material_id=m["id_lista"], cantidad=200)
-        b = await borrador_teams(
-            client,
-            almacen_id=1,
-            equipo_id=equipo["equipo_id"],
-            material_id=m["id_lista"],
-            cantidad=stock,
-        )
-        await procesar(client, b["id"])
-        mats.append(m)
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        equipo = await crear_equipo(admin, nombre="Unidad Consumo")
+        for i in range(materiales):
+            m = await crear_material(admin, descripcion=f"Material consumo {i}")
+            await carga_inicial(admin, material_id=m["id_lista"], cantidad=200)
+            b = await borrador_teams(
+                admin,
+                almacen_id=1,
+                equipo_id=equipo["equipo_id"],
+                material_id=m["id_lista"],
+                cantidad=stock,
+            )
+            await procesar(admin, b["id"])
+            mats.append(m)
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+    client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR)
     return mats, equipo
 
 
@@ -205,9 +212,11 @@ async def test_REQ_CONSUMO_005_mayor_que_tomada_400(client: AsyncClient) -> None
     assert (await _estado(client, equipo, sid))["estado"] == "ABIERTA"
 
 
-async def test_REQ_CONSUMO_005_material_ajeno_400(client: AsyncClient) -> None:
+async def test_REQ_CONSUMO_005_material_ajeno_400(
+    client: AsyncClient, client_admin: AsyncClient,
+) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    ajeno = await crear_material(client, descripcion="Material ajeno consumo")
+    ajeno = await crear_material(client_admin, descripcion="Material ajeno consumo")
     sid = await _abrir(client, equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid), json={"consumidos": [_linea(m, 1), _linea(ajeno, 1)]}
@@ -221,7 +230,7 @@ async def test_REQ_CONSUMO_005_material_ajeno_400(client: AsyncClient) -> None:
 
 
 async def test_REQ_CONSUMO_006_consumido_mayor_que_stock_400_rollback_total(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     (m1, m2), equipo = await _unidad_con_stock(client, stock=30, materiales=2)
     sid = await _abrir(client, equipo, [(m1, 20), (m2, 20)])
@@ -229,13 +238,13 @@ async def test_REQ_CONSUMO_006_consumido_mayor_que_stock_400_rollback_total(
     from tests.helpers.fabrica import borrador_devol
 
     b = await borrador_devol(
-        client,
+        client_admin,
         equipo_id=equipo["equipo_id"],
         almacen_id=1,
         material_id=m2["id_lista"],
         cantidad=25,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
     resp = await client.post(
         _url(equipo, sid), json={"consumidos": [_linea(m1, 10), _linea(m2, 10)]}
     )

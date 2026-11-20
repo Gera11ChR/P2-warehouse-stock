@@ -1,8 +1,9 @@
-+ Descripcion del archivo de diseno "DMS.HTML" en conjunto con descripciones del software real en base a sus requerimeintos a modificar e implementar.
-*Alerta de Stock:
-Roja: <= 100% del Stock Mínimo 
-Amarilla: > 100% y <= 125% del Stock Mínimo 
-Verde: > 125% del Stock Mínimo
++ Descripcion del archivo de diseño "DMS_TELECOM_DEMO_VISUAL_OPCION_C.HTML" en conjunto con descripciones del software real en base a sus requerimientos a modificar e implementar.
+* = Cuestiones 
+
+*Referencia arquitectónica de datos (Opción C — base central + base independiente por organización):
+-Conforme a `constitution.md`, cláusula 3.4, una base PostgreSQL central de control almacena identidades, cuentas de usuario, organizaciones, membresías, roles, permisos y referencias de conexión; cada organización/tenant dispone de su propia base PostgreSQL operativa independiente para inventarios, unidades, movimientos, consumos, actividades, reportes y auditoría operativa.
+-Las bases de distintas organizaciones pueden ejecutarse en una misma instancia o servidor PostgreSQL; la separación requerida es por base de datos, no solamente por esquemas ni por tablas compartidas con `tenant_id`. El backend autentica, autoriza y selecciona la conexión correspondiente antes de acceder a los datos operativos. Esta referencia no modifica los requisitos visuales ni funcionales descritos a continuación.
 
 *Notificaciones:
 -La Campana de Notificaciones notifica primero con un numero de las notificaciones presentes, al seleccionarse aparecen por notificacion desde que inventario (General, FO y/o Unidades por su respectiva unidad) muestra la alerta roja de los materiales que ya se encuentran en ese nivel de alerta, tambien muestra la descripcion resumida del material que se encuentra en alerta.
@@ -18,13 +19,9 @@ Verde: > 125% del Stock Mínimo
 **Inventario general:
 -Implementar las opciones {Select Box Menu} Tenant: Organizacion (Parte superior izquierda) y Usuario: Rol accesos (Parte superior derecha).
 -Implementar Campana de Notificaciones ubicada en la parte superior derecha a la izquierda de la funcion select box menu de Usuario.
--Donde aparece generar reporte, ese no se toma en cuenta, en cambio el calendario que aparece si con ese diseño
--
- 
-**Inventario por Unidad:
--Cambiar nomenclatura de la subseccion ***CONSUMO por "Consumo"
--Cambiar nomenclatura de la subseccion ***INVENTARIO por "Inventario"
+-El calendario que aparece, va con ese diseño del DMS_TELECOM_DEMO_VISUAL_OPCION_C.HTML
 
+ 
 ***CONSUMO (Subseccion): 
 -Hay que quitar el aspecto de crear el seguimiento del consumo de materiales para dejar de forma directa y consecutiva la seleccion de materiales con sus cantidades seleccionadas consumidas, es decir, el formato funcional del apartado para agregar lineas para seleccionar el material y cantidad disponible dentro de la unidad esta muy bien, por lo tanto, en vez de que el apartado del boton de confirmacion sea para crear un seguimiento del consumo, debe pasar directamente a cerrar el consumo de los materiales y cantidades  seleccionados, la generacion del reporte sigue como esta establecido generandose despues de cerrar el consumo.
 
@@ -32,17 +29,14 @@ Verde: > 125% del Stock Mínimo
 ***ACTIVIDADES (Subseccion): 
 -Cambiar la nomenclatura del campo donde dice "NOMBRE CLIENTE(S)" por SOLICITANTE(S), y añadir en el campo del mismo en el area de relleno de datos descriptivo del mismo donde aparece el placeholder "Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre"
 -En la parte de la tabla automatizada "MATERIALES CONSUMIDOS", en la parte superior derecha del area de la tabla debe aparecer un boton {Select Box Menu} para seleccionar el FOLIO de consumo de la Unidad, este boton se va llamar "FOLIO" para hacer referencia a los FOLIOS de consumo correspondientes de la propia unidad, al elegir el FOLIO aparecen los materiales de consumo que pertenecen a ese folio.
--Para el campo de "VALOR UNITARIO" de la exportacion del documento .xlsx debe aparecer el valor numerico como resultado de "VALOR UNITARIO * CANTIDAD = Valor Total (Numero)"
+-Para el campo de "VALOR UNITARIO" de la exportacion del documento .xlsx debe aparecer el valor numeric no como su valor unitario actual, sino como resultado de "VALOR UNITARIO * CANTIDAD = Valor Total (Numero), con proposito dea utomatizar el costo total de la cantidad de cada uno de los materiales sin que se tenga que operar de forma manual"
 -Cambiar nomenclatura de la subseccion ***CONSUMO por "Consumo" y la nomenclatura de la subseccion ***ACTIVIDADES por "Actividades" 
 
-**Reportes:
--Cambiar nomenclatura de la subseccion ***INVENTARIO por "Inventario"
--Cambiar el lugar de los campos de las variables desde el ajuste del backend, los documentos .xlsx ya se cambiaron manualmente, es decir, en vez de "CANT. | DESCRIPCION | U.M." se ordenan los datos de la manera que aparecen en esta columna "CANT. | U.M. | DESCRIPCION ", aplica solo para los reportes con nombre "1 ACTA DE REPORTE NORMAL" y "2 ACTA DE REPORTE EXTENSO".
 
 ACTA DE ENTREGA DE MATERIALES
 
 *Secciones a implementar:
-Para el area de administracion existen las siguiente seccion con sus subsecciones;
+Para el area de administracion existen las siguiente secciones con sus subsecciones;
 **Inicio Sesion Usuario 
 1. Encabezado del Sistema
 Identificación de la plataforma

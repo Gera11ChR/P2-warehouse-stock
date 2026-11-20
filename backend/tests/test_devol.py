@@ -5,6 +5,8 @@ from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_devol,
     borrador_teams,
@@ -18,27 +20,29 @@ from tests.helpers.fabrica import (
 
 
 async def _equipo_con_stock(
-    client: AsyncClient, *, cantidad: int
+    client: AsyncClient, *, cantidad: int, general_read: bool = False,
 ) -> tuple[dict, dict]:
-    material = await crear_material(client, descripcion="Material DEVOL")
-    equipo = await crear_equipo(client, nombre="Equipo DEVOL")
-    await carga_inicial(
-        client, material_id=material["id_lista"], cantidad=cantidad
-    )
-    borrador = await borrador_teams(
-        client,
-        almacen_id=1,
-        equipo_id=equipo["equipo_id"],
-        material_id=material["id_lista"],
-        cantidad=cantidad,
-    )
-    await procesar(client, borrador["id"])
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(admin, descripcion="Material DEVOL")
+        equipo = await crear_equipo(admin, nombre="Equipo DEVOL")
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=cantidad)
+        borrador = await borrador_teams(
+            admin, almacen_id=1, equipo_id=equipo["equipo_id"],
+            material_id=material["id_lista"], cantidad=cantidad,
+        )
+        await procesar(admin, borrador["id"])
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+    client.context.grant(client.identity.login, Permission.TRANSFERENCIAS_OPERAR)
+    if general_read:
+        client.context.grant(client.identity.login, Permission.INV_GENERAL_VER)
     return material, equipo
 
 
 @pytest.mark.critical
 async def test_devol_exitoso(client: AsyncClient) -> None:
-    material, equipo = await _equipo_con_stock(client, cantidad=25)
+    material, equipo = await _equipo_con_stock(client, cantidad=25, general_read=True)
 
     borrador = await borrador_devol(
         client,
@@ -61,7 +65,7 @@ async def test_devol_exitoso(client: AsyncClient) -> None:
 async def test_devol_bloqueado_por_falta_stock_400(
     client: AsyncClient,
 ) -> None:
-    material, equipo = await _equipo_con_stock(client, cantidad=10)
+    material, equipo = await _equipo_con_stock(client, cantidad=10, general_read=True)
 
     borrador = await borrador_devol(
         client,
@@ -98,22 +102,25 @@ async def test_devol_destino_inexistente_rechazado(
     assert resp.status_code == 422
 
 
-async def test_devol_multi_detalle(client: AsyncClient) -> None:
-    m1 = await crear_material(client, descripcion="M1")
-    m2 = await crear_material(client, descripcion="M2")
-    equipo = await crear_equipo(client, nombre="Equipo Multi")
-    await carga_inicial(client, material_id=m1["id_lista"], cantidad=50)
-    await carga_inicial(client, material_id=m2["id_lista"], cantidad=30)
+async def test_devol_multi_detalle(client: AsyncClient, client_admin: AsyncClient, auth_context) -> None:
+    m1 = await crear_material(client_admin, descripcion="M1")
+    m2 = await crear_material(client_admin, descripcion="M2")
+    equipo = await crear_equipo(client_admin, nombre="Equipo Multi")
+    await carga_inicial(client_admin, material_id=m1["id_lista"], cantidad=50)
+    await carga_inicial(client_admin, material_id=m2["id_lista"], cantidad=30)
 
     for m, cant in ((m1, 50), (m2, 30)):
         b = await borrador_teams(
-            client,
+            client_admin,
             almacen_id=1,
             equipo_id=equipo["equipo_id"],
             material_id=m["id_lista"],
             cantidad=cant,
         )
-        await procesar(client, b["id"])
+        await procesar(client_admin, b["id"])
+
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR, Permission.INV_GENERAL_VER)
 
     resp = await client.post(
         "/api/v1/movimientos",

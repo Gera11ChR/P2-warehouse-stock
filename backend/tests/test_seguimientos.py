@@ -17,6 +17,8 @@ from httpx import AsyncClient, Response
 from sqlalchemy import select, text
 
 from app.models import AuditoriaEvento, InventarioEquipo
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_teams,
     carga_inicial,
@@ -33,24 +35,26 @@ async def _setup_equipo_stock(
     cantidad: int = 50,
     stock_minimo: int | None = None,
 ) -> tuple[dict, dict]:
-    """Equipo con stock real vía TEAMS desde el Inventario General."""
-    material = await crear_material(
-        client,
-        descripcion="Material Seguimiento",
-        stock_minimo=stock_minimo,
-    )
-    equipo = await crear_equipo(client, nombre="Equipo Seguimiento")
-    await carga_inicial(
-        client, material_id=material["id_lista"], cantidad=100
-    )
-    b = await borrador_teams(
-        client,
-        almacen_id=1,
-        equipo_id=equipo["equipo_id"],
-        material_id=material["id_lista"],
-        cantidad=cantidad,
-    )
-    await procesar(client, b["id"])
+    """OA prepares real stock; SZ receives only consumo.operar on this Unit.
+
+    The tested requests remain the genuine qa SZ session, preserving its
+    author/audit assertions. No General/FO write or catalog grant is given.
+    """
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("This scenario requires the S01 authenticated fixture")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(
+            admin, descripcion="Material Seguimiento", stock_minimo=stock_minimo,
+        )
+        equipo = await crear_equipo(admin, nombre="Equipo Seguimiento")
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=100)
+        b = await borrador_teams(
+            admin, almacen_id=1, equipo_id=equipo["equipo_id"],
+            material_id=material["id_lista"], cantidad=cantidad,
+        )
+        await procesar(admin, b["id"])
+    client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR)
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
     return material, equipo
 
 
@@ -350,12 +354,12 @@ async def test_REQ_DEPLOY_004_consumido_negativo_422(client: AsyncClient) -> Non
 
 
 async def test_REQ_DEPLOY_004_consumido_material_ajeno_400(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """REQ-DEPLOY-004: un consumo de un material que no pertenece al
     seguimiento es rechazado con 400."""
     material, equipo = await _setup_equipo_stock(client)
-    ajeno = await crear_material(client, descripcion="Material ajeno")
+    ajeno = await crear_material(client_admin, descripcion="Material ajeno")
     creado = await _crear_seguimiento(
         client,
         equipo["equipo_id"],
@@ -450,23 +454,23 @@ async def test_REQ_DEPLOY_005_cierre_stock_insuficiente_400_rollback_total(
 
 
 async def test_REQ_DEPLOY_004_cierre_multilinea_consumos_por_material(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """REQ-DEPLOY-004: cada línea del cierre registra su propio consumo
     (la omisión de una línea se rechaza: ver REQ-CONSUMO-004)."""
     material, equipo = await _setup_equipo_stock(client)
-    extra = await crear_material(client, descripcion="Material extra")
+    extra = await crear_material(client_admin, descripcion="Material extra")
     await carga_inicial(
-        client, material_id=extra["id_lista"], cantidad=100
+        client_admin, material_id=extra["id_lista"], cantidad=100
     )
     b = await borrador_teams(
-        client,
+        client_admin,
         almacen_id=1,
         equipo_id=equipo["equipo_id"],
         material_id=extra["id_lista"],
         cantidad=40,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
 
     creado = await _crear_seguimiento(
         client,
@@ -491,7 +495,7 @@ async def test_REQ_DEPLOY_004_cierre_multilinea_consumos_por_material(
 
 
 async def test_REQ_DEPLOY_001_aislamiento_no_integrante_403(
-    client: AsyncClient, client_factory, session
+    client: AsyncClient, client_factory, session, auth_context,
 ) -> None:
     """REQ-DEPLOY-001 + SEC-003: un actor con scope pero SIN membresía en el
     equipo recibe 403 en crear, listar y cerrar seguimientos."""
@@ -501,13 +505,8 @@ async def test_REQ_DEPLOY_001_aislamiento_no_integrante_403(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 5}],
     )
-    await session.execute(
-        text(
-            "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-            "VALUES ('extrano', 1)"
-        )
-    )
-    await session.commit()
+    # Grant the route action, but no Unit: rejection must exercise resource scope.
+    auth_context.grant("extrano", Permission.CONSUMO_OPERAR)
 
     ext = client_factory("extrano")
     try:
@@ -624,12 +623,13 @@ async def test_REQ_DEPLOY_005_concurrencia_dos_cierres_serializados(
 
 
 async def test_REQ_DEPLOY_001_listado_ordenado_y_detalle_equipo_equivocado_404(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
     """REQ-DEPLOY-001: el listado devuelve el historial más reciente primero
     y el detalle consultado bajo un equipo ajeno clasifica 404."""
     material, equipo = await _setup_equipo_stock(client)
-    otro_equipo = await crear_equipo(client, nombre="Equipo Vecino")
+    otro_equipo = await crear_equipo(client_admin, nombre="Equipo Vecino")
+    auth_context.assign_unit("qa", otro_equipo["equipo_id"])
     creado = await _crear_seguimiento(
         client,
         equipo["equipo_id"],

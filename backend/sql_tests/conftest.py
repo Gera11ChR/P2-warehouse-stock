@@ -13,26 +13,20 @@ INDUCIDO dentro de los tests de concurrencia FOR UPDATE, por diseño.
 """
 
 import os
-import subprocess
-import sys
-from pathlib import Path
-
 import psycopg
 import pytest
+from tests.helpers.suite_database import suite_environment
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+_SUITE = suite_environment()
 
-# Sin credenciales hardcodeadas (A-1, dictamen sec-ops): las URLs las
-# provee el entorno (runner) y su ausencia ABORTA la suite.
-try:
-    ADMIN_DB_URL = os.environ["P2_ADMIN_DATABASE_URL"]
-    TEST_DB_URL = os.environ["P2_TEST_DATABASE_URL"]
-except KeyError as exc:
-    raise RuntimeError(
-        f"Variable de entorno obligatoria ausente: {exc}. "
-        "Ejecuta la suite vía el runner que exporta las URLs derivadas de "
-        "backend/.env (nunca las hardcodees aquí)."
-    ) from exc
+os.environ["P2_ENV"] = "development"
+os.environ["ALLOWED_ORIGINS"] = (
+    "http://localhost:5173,http://127.0.0.1:5173"
+)
+
+# T20: URLs come only from the newly owned T6 cluster, never a developer .env.
+ADMIN_DB_URL = _SUITE["admin_url"]
+TEST_DB_URL = _SUITE["legacy_url"]
 
 # URL nativa psycopg (sin el driver "+psycopg" de SQLAlchemy).
 PSYCOPG_TEST_URL = TEST_DB_URL.replace("postgresql+psycopg://", "postgresql://")
@@ -80,24 +74,6 @@ TABLAS_DOMINIO = [
     "actor_almacen_scopes",
     "administradores",
 ]
-
-
-def pytest_configure(config: object) -> None:
-    """Aplica la cadena de migraciones completa (0001 -> head, incl. 0027) sobre
-    p2_test antes de recolectar las pruebas — valida las migraciones de la
-    Fase 1 en cada ejecución."""
-    env = {**os.environ, "P2_DATABASE_URL": TEST_DB_URL}
-    result = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=BACKEND_DIR,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"alembic upgrade head falló sobre p2_test:\n{result.stderr}"
-        )
 
 
 @pytest.fixture

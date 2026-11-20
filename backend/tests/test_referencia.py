@@ -140,12 +140,13 @@ async def _contar_eventos_referencia(session: AsyncSession) -> int:
 
 
 async def test_req_ref_005_listado_ordenado_por_sql_y_total(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-005/C-5: GET devuelve `{items, total}` con las líneas
     ordenadas por `descripcion` (collation de la BD) y luego `material_id`;
     el orden esperado se deriva con SQL, jamás con `sorted()` de Python, y
     `total` cuenta solo los ítems listados."""
+    client = client_admin
     m_z = await crear_material(client, descripcion="Zeta Dos", codigo="REF-Z")
     m_b = await crear_material(client, descripcion="Beta Uno")
     m_m = await crear_material(client, descripcion="Medio Tres", codigo="REF-M")
@@ -212,11 +213,12 @@ async def test_req_ref_005_listado_ordenado_por_sql_y_total(
 
 
 async def test_req_ref_005_descripcion_y_codigo_vivos_del_catalogo(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-005: `descripcion` y `codigo` se leen del catálogo EN VIVO en
     cada consulta (el siguiente GET refleja el cambio); la fila de la
     Referencia no duplica esos datos."""
+    client = client_admin
     material = await crear_material(
         client, descripcion="Original Vivo", codigo="VIVO-1"
     )
@@ -266,11 +268,12 @@ async def test_req_ref_005_descripcion_y_codigo_vivos_del_catalogo(
 
 
 async def test_req_ref_005_um_efectiva_local_frente_a_catalogo(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-005/C-1/Q2/P-9: `u_m` es la U.M. EFECTIVA de la Unidad — la
     local de `equipo_material_config` donde exista y la del catálogo en el
     resto (COALESCE igual al `um_efectivo` del inventario)."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat UM A", u_m="PZ")
     m2 = await crear_material(client, descripcion="Mat UM B", u_m="LT")
     equipo = await crear_equipo(client, nombre="Unidad UM")
@@ -318,11 +321,12 @@ async def test_req_ref_005_um_efectiva_local_frente_a_catalogo(
 
 
 async def test_req_ref_005_material_inactivo_oculto_y_reaparece(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-005/C-4: la línea de un material inactivo NO se lista pero se
     CONSERVA, y reaparece sin cambios al reactivarlo por SQL (no hay
     endpoint de reactivación)."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Oc A")
     m2 = await crear_material(client, descripcion="Mat Oc B")
     m3 = await crear_material(client, descripcion="Mat Oc C")
@@ -386,10 +390,11 @@ async def test_req_ref_005_material_inactivo_oculto_y_reaparece(
 
 
 async def test_req_ref_005_get_sin_eventos_de_auditoria(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-011/012: la lectura de la Referencia NO emite eventos de
     auditoría (ni ningún otro tipo de escritura)."""
+    client = client_admin
     material = await crear_material(client, descripcion="Mat Lectura")
     equipo = await crear_equipo(client, nombre="Unidad Lectura")
     eid = equipo["equipo_id"]
@@ -422,10 +427,11 @@ async def test_req_ref_005_get_sin_eventos_de_auditoria(
 
 
 async def test_req_ref_005_codigo_y_um_null_se_serializan(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-005/015: el catálogo admite `codigo`/`u_m` NULL; el listado
     los devuelve como `null` sin degradar la respuesta (jamás 500)."""
+    client = client_admin
     equipo = await crear_equipo(client, nombre="Unidad Nulos Ref")
     eid = equipo["equipo_id"]
     async with session.begin():
@@ -453,12 +459,13 @@ async def test_req_ref_005_codigo_y_um_null_se_serializan(
 
 
 async def test_req_ref_006_alta_201_lote_ordenado_total_y_origen_fuera_de_contrato(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-006/C-8: alta masiva de 1..50 líneas en una transacción; 201
     con las líneas creadas ordenadas como el GET y `total` = creadas. El
     origen de la interfaz (Inventario General / Inventario FO) NO forma
     parte del contrato: campo extra → 422 sin efectos."""
+    client = client_admin
     m_z = await crear_material(client, descripcion="Zeta Alta")
     m_a = await crear_material(client, descripcion="Alfa Alta")
     m_m = await crear_material(client, descripcion="Medio Alta")
@@ -552,10 +559,11 @@ async def test_req_ref_006_alta_201_lote_ordenado_total_y_origen_fuera_de_contra
     ids=["cero", "negativa", "negativa_fraccion", "4_decimales", "13_digitos"],
 )
 async def test_req_ref_007_cantidad_invalida_422(
-    client: AsyncClient, session: AsyncSession, cantidad: float | int
+    client_admin: AsyncClient, session: AsyncSession, cantidad: float | int
 ) -> None:
     """REQ-REF-007/C-13: cantidad ≤ 0, con más de 3 decimales o más de 12
     dígitos → 422 de validación (`{detail:[…]}`) sin escribir nada."""
+    client = client_admin
     material = await crear_material(client, descripcion=f"Mat Q {cantidad}")
     equipo = await crear_equipo(client, nombre=f"Unidad Q {cantidad}")
 
@@ -586,10 +594,11 @@ async def test_req_ref_007_cantidad_invalida_422(
     ids=["cero", "negativo", "mayor_int4", "enorme"],
 )
 async def test_req_ref_007_material_id_de_cuerpo_invalido_422(
-    client: AsyncClient, session: AsyncSession, material_id: int
+    client_admin: AsyncClient, session: AsyncSession, material_id: int
 ) -> None:
     """REQ-REF-007/015: `material_id` del CUERPO que no es un INT4 positivo
     es un 422 de validación (a diferencia del 400 canónico de la ruta)."""
+    client = client_admin
     equipo = await crear_equipo(client, nombre=f"Unidad Mid {material_id}")
 
     resp = await client.post(
@@ -609,10 +618,11 @@ async def test_req_ref_007_material_id_de_cuerpo_invalido_422(
 
 
 async def test_req_ref_007_campos_extra_y_lineas_0_o_51_422(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-007: campos no declarados (`extra="forbid"`), 0 líneas y 51
     líneas (límite defensivo) → 422 de validación sin efectos."""
+    client = client_admin
     material = await crear_material(client, descripcion="Mat Extra")
     equipo = await crear_equipo(client, nombre="Unidad Extra")
     eid = equipo["equipo_id"]
@@ -655,11 +665,12 @@ async def test_req_ref_007_campos_extra_y_lineas_0_o_51_422(
 
 
 async def test_req_ref_007_material_repetido_422_linea_duplicada(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-007: el mismo `material_id` dos veces en el payload → 422
     `REFERENCIA_LINEA_DUPLICADA` con las coordinates de la 2.ª aparición
     (índice cero-basado), sin tocar la BD."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Dup A")
     m2 = await crear_material(client, descripcion="Mat Dup B")
     equipo = await crear_equipo(client, nombre="Unidad Dup")
@@ -692,11 +703,12 @@ async def test_req_ref_007_material_repetido_422_linea_duplicada(
 
 
 async def test_req_ref_007_material_inexistente_o_inactivo_404(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-007: material inexistente o inactivo → 404
     `MATERIAL_NO_ENCONTRADO` con la primera línea por índice (coordinates
     con `linea`); nada se crea."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat 404 A")
     m2 = await crear_material(client, descripcion="Mat 404 B")
     m3 = await crear_material(client, descripcion="Mat 404 C")
@@ -752,11 +764,12 @@ async def test_req_ref_007_material_inexistente_o_inactivo_404(
 
 
 async def test_req_ref_007_material_ya_presente_409(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-007: material ya presente en la Referencia → 409
     `REFERENCIA_DUPLICADA` con la primera línea por índice; la línea
     existente NO se modifica."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat 409 A")
     m2 = await crear_material(client, descripcion="Mat 409 B")
     equipo = await crear_equipo(client, nombre="Unidad 409")
@@ -826,11 +839,12 @@ async def test_req_ref_007_material_ya_presente_409(
 
 
 async def test_req_ref_007_precedencia_de_errores(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-006: con varios errores a la vez el orden es 422 (duplicados
     del payload) → 404 (materiales desconocidos/inactivos) → 409 (ya
     presentes), siempre la primera línea por índice."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Prec A")
     m2 = await crear_material(client, descripcion="Mat Prec B")
     equipo = await crear_equipo(client, nombre="Unidad Prec")
@@ -907,10 +921,11 @@ async def test_req_ref_007_precedencia_de_errores(
 
 
 async def test_req_ref_007_todo_o_nada_peticion_mixta(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-006/007: una petición mixta (líneas válidas + inválidas) no
     crea NINGUNA fila ni evento — atomicidad de la transacción."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat TON A")
     m2 = await crear_material(client, descripcion="Mat TON B")
     m3 = await crear_material(client, descripcion="Mat TON C")
@@ -963,11 +978,12 @@ async def test_req_ref_007_todo_o_nada_peticion_mixta(
 
 
 async def test_req_ref_008_modificar_200_actualiza_cantidad_y_timestamp(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-008/C-11/Q4: PATCH actualiza SOLO la Cantidad Semanal y
     refresca `updated_at` (verificado por SQL); no existe campo para
     cambiar el material (extra → 422)."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Mod A")
     m2 = await crear_material(client, descripcion="Mat Mod B")
     equipo = await crear_equipo(client, nombre="Unidad Mod")
@@ -1034,10 +1050,11 @@ async def test_req_ref_008_modificar_200_actualiza_cantidad_y_timestamp(
 
 
 async def test_req_ref_008_noop_misma_cantidad_200_sin_escritura(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-008/C-11/H-08: PATCH con la MISMA cantidad responde 200 sin
     escribir: `updated_at` intacto y CERO eventos nuevos (no-op)."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Noop")
     equipo = await crear_equipo(client, nombre="Unidad Noop")
     eid = equipo["equipo_id"]
@@ -1080,10 +1097,11 @@ async def test_req_ref_008_noop_misma_cantidad_200_sin_escritura(
 
 
 async def test_req_ref_008_modificar_404_linea_inexistente_u_oculta(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-008/C-4: línea inexistente o con material inactivo → 404
     `REFERENCIA_NO_ENCONTRADA`; la línea oculta se CONSERVA."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Mod404 A")
     m2 = await crear_material(client, descripcion="Mat Mod404 B")
     m3 = await crear_material(client, descripcion="Mat Mod404 C")
@@ -1158,10 +1176,11 @@ async def test_req_ref_008_modificar_404_linea_inexistente_u_oculta(
     ],
 )
 async def test_req_ref_008_modificar_422_cantidad_invalida(
-    client: AsyncClient, session: AsyncSession, payload: dict
+    client_admin: AsyncClient, session: AsyncSession, payload: dict
 ) -> None:
     """REQ-REF-008/007: cantidad inválida o campo no declarado en el PATCH →
     422 de validación y la línea queda intacta."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Mod422")
     equipo = await crear_equipo(client, nombre="Unidad Mod422")
     eid = equipo["equipo_id"]
@@ -1194,11 +1213,12 @@ async def test_req_ref_008_modificar_422_cantidad_invalida(
 
 
 async def test_req_ref_009_eliminar_204_reintento_404_e_inventarios_intactos(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-009/C-3: DELETE elimina físicamente la línea (204), el
     material y los inventarios quedan intactos, y el reintento responde
     404 `REFERENCIA_NO_ENCONTRADA`."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Del A")
     m2 = await crear_material(client, descripcion="Mat Del B")
     equipo = await crear_equipo(client, nombre="Unidad Del")
@@ -1294,10 +1314,11 @@ async def test_req_ref_009_eliminar_204_reintento_404_e_inventarios_intactos(
 
 
 async def test_req_ref_009_eliminar_404_linea_inexistente_u_oculta(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-009/C-4: línea inexistente o con material inactivo → 404 y la
     línea oculta se conserva (no se elimina nada)."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Del404 A")
     m2 = await crear_material(client, descripcion="Mat Del404 B")
     m3 = await crear_material(client, descripcion="Mat Del404 C")
@@ -1350,18 +1371,20 @@ async def test_req_ref_009_eliminar_404_linea_inexistente_u_oculta(
 
 
 async def test_req_ref_010_404_antes_de_403(
-    client: AsyncClient, client_sin_scope: AsyncClient
+    client: AsyncClient, client_admin: AsyncClient, client_sin_scope: AsyncClient,
+    auth_context,
 ) -> None:
     """REQ-REF-010 (precedencia 3 antes de 4): una Unidad inexistente
     responde 404 antes que el 403 de pertenencia — tanto para un integrante
     de otra Unidad como para un actor ajeno — en lectura y escritura."""
-    await crear_equipo(client, nombre="Unidad Anfitriona")  # qa es integrante
+    unidad = await crear_equipo(client_admin, nombre="Unidad Anfitriona")
+    auth_context.assign_unit("qa", unidad["equipo_id"])
 
     resp = await client.get("/api/v1/equipos/999999/referencia")
     assert resp.status_code == 404, resp.text
     assert resp.json()["error"]["message"] == "Unidad no encontrada"
 
-    resp = await client.post(
+    resp = await client_admin.post(
         "/api/v1/equipos/999999/referencia",
         json={"lineas": [{"material_id": 1, "cantidad_semanal": 1}]},
     )
@@ -1375,11 +1398,12 @@ async def test_req_ref_010_404_antes_de_403(
 
 @pytest.mark.critical
 async def test_req_ref_010_unidad_inactiva_404_en_las_cuatro_operaciones(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-010/C-9 (Q1 = A): una Unidad de baja responde 404 en LECTURA
     y ESCRITURA (las cuatro operaciones), sin efectos; la línea se
     conserva."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Inactiva A")
     m2 = await crear_material(client, descripcion="Mat Inactiva B")
     equipo = await crear_equipo(client, nombre="Unidad Inactiva")
@@ -1426,11 +1450,12 @@ async def test_req_ref_010_unidad_inactiva_404_en_las_cuatro_operaciones(
 
 
 async def test_req_ref_010_actor_ajeno_403_en_las_cuatro(
-    client: AsyncClient, client_factory: Any, session: AsyncSession
+    client_admin: AsyncClient, client_factory: Any, session: AsyncSession
 ) -> None:
     """REQ-REF-010 (precedencia 4): actor con scope pero sin membresía y no
     administrador → 403 con el cuerpo de autorización vigente en las cuatro
     operaciones, sin efectos; una Unidad inexistente sigue siendo 404."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Ajeno A")
     m2 = await crear_material(client, descripcion="Mat Ajeno B")
     equipo = await crear_equipo(client, nombre="Unidad Ajen")
@@ -1442,15 +1467,7 @@ async def test_req_ref_010_actor_ajeno_403_en_las_cuatro(
     )
     assert resp.status_code == 201, resp.text
 
-    # El actor "ajeno" tiene scope (sección 1) pero no es integrante.
-    async with session.begin():
-        await session.execute(
-            text(
-                "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-                "VALUES ('ajeno', 1)"
-            )
-        )
-
+    # Real SZ with initial Referencia-read permission, no Unit assignment.
     async with client_factory("ajeno") as ajeno:
         resp = await ajeno.get(_ruta(eid))
         assert resp.status_code == 403, resp.text
@@ -1494,11 +1511,12 @@ async def test_req_ref_010_actor_ajeno_403_en_las_cuatro(
 
 
 async def test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403(
-    client: AsyncClient, client_sin_scope: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, client_sin_scope: AsyncClient, session: AsyncSession,
+    auth_context,
 ) -> None:
-    """REQ-REF-010/C-12 (Q6): un integrante SIN sección asignada puede LEER
-    (solo pertenencia) pero las escrituras aplican la regla de
-    autenticación de Configuración → 403."""
+    """A20: assigned SZ reads with initial permissions, but all Referencia
+    writes are denied by S01 RBAC without mutations and with central evidence."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat SinScope A")
     m2 = await crear_material(client, descripcion="Mat SinScope B")
     equipo = await crear_equipo(
@@ -1513,9 +1531,28 @@ async def test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403(
     )
     assert resp.status_code == 201, resp.text
 
+    auth_context.assign_unit("intruso", eid)
     resp = await client_sin_scope.get(_ruta(eid))
     assert resp.status_code == 200, resp.text
     assert resp.json()["total"] == 1
+
+    row_query = text("SELECT * FROM referencia_materiales WHERE equipo_id=:e")
+    async with session.begin():
+        before = list((await session.execute(row_query, {"e": eid})).mappings())
+    business_before = await _snapshot_negocio(session)
+    events_before = await _eventos_referencia(session)
+    correlations = []
+
+    async def assert_denied_unchanged(response: Any) -> None:
+        assert response.json()["error"]["message"] == "Permiso insuficiente"
+        assert response.json()["error"]["code"] == "PERMISSION_DENIED"
+        assert response.json()["error"]["actor"] == "intruso"
+        correlations.append(response.headers["X-Trace-Id"])
+        async with session.begin():
+            after = list((await session.execute(row_query, {"e": eid})).mappings())
+        assert after == before
+        assert await _snapshot_negocio(session) == business_before
+        assert await _eventos_referencia(session) == events_before
 
     resp = await client_sin_scope.post(
         _ruta(eid),
@@ -1524,15 +1561,16 @@ async def test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403(
         },
     )
     assert resp.status_code == 403, resp.text
-    assert resp.json()["error"]["message"] == (
-        "Actor sin alcance de sección asignado"
-    )
+    assert resp.json()["error"]["message"] == "Permiso insuficiente"
+    await assert_denied_unchanged(resp)
     resp = await client_sin_scope.patch(
         _ruta(eid, mid1), json={"cantidad_semanal": 9}
     )
     assert resp.status_code == 403, resp.text
+    await assert_denied_unchanged(resp)
     resp = await client_sin_scope.delete(_ruta(eid, mid1))
     assert resp.status_code == 403, resp.text
+    await assert_denied_unchanged(resp)
 
     async with session.begin():
         n = (
@@ -1546,33 +1584,34 @@ async def test_req_ref_010_integrante_sin_seccion_lectura_200_escrituras_403(
         ).scalar_one()
     assert n == 1
 
+    denials = auth_context.execute(
+        "SELECT actor, result, organization_id::text, target, details, correlation_id "
+        "FROM security_audit WHERE event='denial' ORDER BY id"
+    )
+    assert len(denials) == 3
+    assert [d[3] for d in denials] == [_ruta(eid), _ruta(eid, mid1), _ruta(eid, mid1)]
+    assert [d[4]["method"] for d in denials] == ["POST", "PATCH", "DELETE"]
+    assert [d[5] for d in denials] == correlations
+    for actor, result, organization_id, target, details, correlation_id in denials:
+        assert (actor, result, organization_id) == ("intruso", "denied", auth_context.organizations["a"])
+        assert details["code"] == "PERMISSION_DENIED"
+        assert correlation_id
+
 
 async def test_req_ref_010_x_actor_ausente_o_invalido_422_sin_consultar_bd(
-    monkeypatch: pytest.MonkeyPatch,
+    tenant_access_spy: Any,
 ) -> None:
-    """REQ-REF-010 (precedencia 1): `X-Actor` ausente o inválido responde
-    422 SIN consultar datos de negocio (el espía de `SessionLocal` de
-    seguridad no registra ni un checkout)."""
-    from app import security
+    """A10 / REQ-AUTHN-008: no session yields 401 before tenant access;
+    a forged legacy header cannot replace the session."""
     from app.main import app
-
-    class _Spy:
-        def __init__(self) -> None:
-            self.checkouts = 0
-
-        def __call__(self) -> Any:
-            self.checkouts += 1
-            raise AssertionError("X-Actor inválido no debe abrir sesión")
-
-    spy = _Spy()
-    monkeypatch.setattr(security, "SessionLocal", spy)
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as sin_actor:
         resp = await sin_actor.get("/api/v1/equipos/1/referencia")
-    assert resp.status_code == 422, resp.text
-    assert set(resp.json()) == {"detail"}
+    assert resp.status_code == 401, resp.text
+    assert set(resp.json()) == {"error"}
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -1580,9 +1619,10 @@ async def test_req_ref_010_x_actor_ausente_o_invalido_422_sin_consultar_bd(
         headers={"X-Actor": "   "},
     ) as actor_invalido:
         resp = await actor_invalido.get("/api/v1/equipos/1/referencia")
-    assert resp.status_code == 422, resp.text
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"]["code"] == "AUTHENTICATION_REQUIRED"
 
-    assert spy.checkouts == 0
+    assert tenant_access_spy.checkouts == 0
 
 
 async def test_req_ref_010_ids_fuera_de_rango_400_403_y_422(
@@ -1622,21 +1662,22 @@ async def test_req_ref_010_ids_fuera_de_rango_400_403_y_422(
     # ID de ruta 0 o negativo: 422 de validación.
     resp = await client.get("/api/v1/equipos/0/referencia")
     assert resp.status_code == 422, resp.text
-    resp = await client.post("/api/v1/equipos/-1/referencia", json=payload)
+    resp = await client_admin.post("/api/v1/equipos/-1/referencia", json=payload)
     assert resp.status_code == 422, resp.text
-    resp = await client.patch(
+    resp = await client_admin.patch(
         "/api/v1/equipos/1/referencia/0", json={"cantidad_semanal": 1}
     )
     assert resp.status_code == 422, resp.text
-    resp = await client.delete("/api/v1/equipos/1/referencia/-3")
+    resp = await client_admin.delete("/api/v1/equipos/1/referencia/-3")
     assert resp.status_code == 422, resp.text
 
 
 async def test_req_ref_010_admin_transversal_lee_y_escribe(
-    client: AsyncClient, client_admin: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-010/C-12: el administrador lee y escribe en CUALQUIER Unidad
     (pase transversal) sin pertenencia."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Admin A")
     m2 = await crear_material(client, descripcion="Mat Admin B")
     equipo = await crear_equipo(client, nombre="Unidad Admin")
@@ -1689,12 +1730,13 @@ async def test_req_ref_010_admin_transversal_lee_y_escribe(
 
 @pytest.mark.critical
 async def test_req_ref_011_snapshot_tablas_negocio_intactas(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-011: un ciclo completo por API (POST→PATCH→DELETE→GET) deja
     idénticas las 11 tablas de negocio (conteo + checksum md5 por fila,
     mismo cálculo que `sql_tests/test_fase_referencia.py`); la única
     escritura permitida fuera de `referencia_materiales` es el ledger."""
+    client = client_admin
     material = await crear_material(client, descripcion="Mat Snapshot")
     equipo = await crear_equipo(client, nombre="Unidad Snapshot")
     eid = equipo["equipo_id"]
@@ -1751,12 +1793,13 @@ async def test_req_ref_011_snapshot_tablas_negocio_intactas(
 
 @pytest.mark.critical
 async def test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession, auth_context, client_factory,
 ) -> None:
     """REQ-REF-012: POST→PATCH→DELETE emiten exactamente 3 eventos
     `REFERENCIA_LINEA_CREADA/_MODIFICADA/_ELIMINADA`, en orden, con el
     actor, el material, `resultado='EXITO'` y los valores anteriores y
     nuevos en `detalles`."""
+    client = client_admin  # Annex A-v4 R26: positive Referencia writes require OA.
     m1 = await crear_material(client, descripcion="Mat Audit")
     equipo = await crear_equipo(client, nombre="Unidad Audit")
     eid = equipo["equipo_id"]
@@ -1767,6 +1810,41 @@ async def test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos(
         json={"lineas": [{"material_id": mid1, "cantidad_semanal": 5}]},
     )
     assert resp.status_code == 201, resp.text
+
+    # A19: an assigned SZ still cannot write Referencia. Keep the complete
+    # persisted row, business snapshot and operational audit unchanged.
+    auth_context.assign_unit("qa", eid)
+    regular = client_factory("qa")
+    row_query = text("SELECT * FROM referencia_materiales WHERE equipo_id=:e")
+    async with session.begin():
+        before = list((await session.execute(row_query, {"e": eid})).mappings())
+    business_before = await _snapshot_negocio(session)
+    events_before = await _eventos_referencia(session)
+    for method, route, payload in (
+        ("POST", _ruta(eid), {"lineas": [{"material_id": mid1, "cantidad_semanal": 99}]}),
+        ("PATCH", _ruta(eid, mid1), {"cantidad_semanal": 99}),
+        ("DELETE", _ruta(eid, mid1), None),
+    ):
+        denied = await regular.request(method, route, json=payload)
+        assert denied.status_code == 403, denied.text
+        assert denied.json()["error"]["actor"] == "qa"
+        async with session.begin():
+            after = list((await session.execute(row_query, {"e": eid})).mappings())
+        assert after == before
+        assert await _snapshot_negocio(session) == business_before
+        assert await _eventos_referencia(session) == events_before
+    denials = auth_context.execute(
+        "SELECT actor, result, organization_id::text, target, details, correlation_id "
+        "FROM security_audit WHERE event='denial' ORDER BY id"
+    )
+    assert len(denials) == 3
+    assert [d[3] for d in denials] == [_ruta(eid), _ruta(eid, mid1), _ruta(eid, mid1)]
+    assert [d[4]["method"] for d in denials] == ["POST", "PATCH", "DELETE"]
+    for actor, result, organization_id, target, details, correlation_id in denials:
+        assert (actor, result, organization_id) == ("qa", "denied", auth_context.organizations["a"])
+        assert details["code"] == "PERMISSION_DENIED"
+        assert correlation_id
+
     resp = await client.patch(_ruta(eid, mid1), json={"cantidad_semanal": 7.5})
     assert resp.status_code == 200, resp.text
     resp = await client.delete(_ruta(eid, mid1))
@@ -1779,7 +1857,7 @@ async def test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos(
         "REFERENCIA_LINEA_ELIMINADA",
     ]
     for evento in eventos:
-        assert evento.usuario == "qa"
+        assert evento.usuario == "admin-qa"
         assert evento.material_id == mid1
         assert evento.resultado == "EXITO"
         det = evento.detalles
@@ -1805,12 +1883,16 @@ async def test_req_ref_012_auditoria_tres_eventos_con_valores_previos_y_nuevos(
     ) == Decimal("7.500")
     assert eliminada["valores_nuevos"] is None
 
+    async with session.begin():
+        assert (await session.execute(row_query, {"e": eid})).all() == []
+
 
 async def test_req_ref_012_peticiones_rechazadas_no_dejan_evento(
-    client: AsyncClient, session: AsyncSession
+    client_admin: AsyncClient, session: AsyncSession
 ) -> None:
     """REQ-REF-012: una petición rechazada (422/404/409) NO deja evento y el
     rollback de una petición mixta no deja ni línea ni evento."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Rech A")
     m2 = await crear_material(client, descripcion="Mat Rech B")
     equipo = await crear_equipo(client, nombre="Unidad Rech")
@@ -1879,12 +1961,13 @@ async def test_req_ref_012_peticiones_rechazadas_no_dejan_evento(
 
 
 async def test_req_ref_015_cuerpos_canonicos_y_mensajes_unidad(
-    client: AsyncClient, client_factory: Any, session: AsyncSession
+    client_admin: AsyncClient, client_factory: Any, session: AsyncSession
 ) -> None:
     """REQ-REF-015: validación `{detail:[…]}`, negocio
     `{error:{code,message,coordinates}}`, 403 con el cuerpo de autorización
     vigente, mensajes con «Unidad» (sin la palabra antigua) y el 201
     devuelve `ReferenciaListOut`."""
+    client = client_admin
     m1 = await crear_material(client, descripcion="Mat Contrato")
     equipo = await crear_equipo(client, nombre="Unidad Contrato")
     eid = equipo["equipo_id"]
@@ -1969,13 +2052,6 @@ async def test_req_ref_015_cuerpos_canonicos_y_mensajes_unidad(
     assert not _PALABRA_ANTIGUA.search(error["message"])
 
     # 403: cuerpo de autorización vigente y mensaje con «Unidad».
-    async with session.begin():
-        await session.execute(
-            text(
-                "INSERT INTO actor_almacen_scopes (actor_id, almacen_id) "
-                "VALUES ('ajeno', 1)"
-            )
-        )
     async with client_factory("ajeno") as ajeno:
         resp = await ajeno.get(_ruta(eid))
     assert resp.status_code == 403, resp.text
@@ -2036,11 +2112,12 @@ async def test_req_ref_015_contrato_openapi_y_formas_de_los_dto(
 
 
 async def test_req_ref_007_concurrencia_mismo_material_201_y_409(
-    client: AsyncClient, client_factory: Any, session: AsyncSession
+    client_admin: AsyncClient, client_factory: Any, session: AsyncSession
 ) -> None:
     """§6/REQ-REF-007: dos altas SIMULTÁNEAS del mismo material → {201, 409}
     (la PK compuesta resuelve la carrera), una sola fila y un solo evento
     (el rollback del perdedor no deja huella)."""
+    client = client_admin
     material = await crear_material(client, descripcion="Mat Carrera PK")
     equipo = await crear_equipo(client, nombre="Unidad Carrera")
     eid = equipo["equipo_id"]
@@ -2048,7 +2125,7 @@ async def test_req_ref_007_concurrencia_mismo_material_201_y_409(
     payload = {"lineas": [{"material_id": mid, "cantidad_semanal": 5}]}
 
     async def intentar() -> tuple[int, dict]:
-        c = client_factory("qa")
+        c = client_factory("admin-qa")
         try:
             r = await c.post(_ruta(eid), json=payload)
             return r.status_code, r.json()
@@ -2075,12 +2152,13 @@ async def test_req_ref_007_concurrencia_mismo_material_201_y_409(
 
 
 async def test_req_ref_007_concurrencia_altas_cruzadas_sin_500(
-    client: AsyncClient, client_factory: Any, session: AsyncSession
+    client_admin: AsyncClient, client_factory: Any, session: AsyncSession
 ) -> None:
     """§6/P-3: dos altas concurrentes con los MISMOS materiales en distinto
     orden — la inserción por `material_id` ascendente evita interbloqueos;
     el perdedor responde 409 controlado (jamás 500) y la BD queda con las
     dos líneas exactas."""
+    client = client_admin
     m_a = await crear_material(client, descripcion="Mat Cruz A")
     m_b = await crear_material(client, descripcion="Mat Cruz B")
     equipo = await crear_equipo(client, nombre="Unidad Cruzada")
@@ -2099,7 +2177,7 @@ async def test_req_ref_007_concurrencia_altas_cruzadas_sin_500(
     }
 
     async def intentar(payload: dict) -> tuple[int, dict]:
-        c = client_factory("qa")
+        c = client_factory("admin-qa")
         try:
             r = await c.post(_ruta(eid), json=payload)
             return r.status_code, r.json()
@@ -2132,7 +2210,7 @@ async def test_req_ref_007_concurrencia_altas_cruzadas_sin_500(
 
 
 async def test_req_ref_015_deadlock_40p01_responde_409_nunca_500(
-    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    client_admin: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """REQ-REF-015/§6 (P-3): un interbloqueo residual (SQLSTATE 40P01) en el
     flush de la alta responde 409 `REFERENCIA_DUPLICADA` controlado con
@@ -2140,6 +2218,7 @@ async def test_req_ref_015_deadlock_40p01_responde_409_nunca_500(
     from app.models import ReferenciaMaterial
     from sqlalchemy.ext.asyncio import AsyncSession as _AsyncSession
 
+    client = client_admin
     material = await crear_material(client, descripcion="Mat Deadlock")
     equipo = await crear_equipo(client, nombre="Unidad Deadlock")
     eid = equipo["equipo_id"]

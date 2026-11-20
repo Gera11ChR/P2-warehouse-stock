@@ -15,6 +15,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
 from tests.helpers.fabrica import (
     ajustar_stock,
     borrador_teams,
@@ -41,11 +42,12 @@ async def _eventos(session, tipo: str) -> list[AuditoriaEvento]:
 
 
 async def test_RF_006_ajuste_fraccionario_7_250(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: ajustar el stock de un material a 7.250 → la API y la BD
     devuelven 7.250 y el evento de auditoría registra el diferencial
     decimal (NUMERIC exacto, sin redondeo silencioso)."""
+    client = client_admin  # R12: stock adjustment requires OA.
     m = await crear_material(client, descripcion="Material fraccionario")
     await carga_inicial(client, material_id=m["id_lista"], cantidad=5)
 
@@ -75,11 +77,12 @@ async def test_RF_006_ajuste_fraccionario_7_250(
 
 
 async def test_RF_006_transferencia_2_5_y_cancelacion_reversion_exacta(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: transferir 2.5 a una Unidad y cancelar el movimiento → el
     origen vuelve EXACTAMENTE a su cantidad original y la Unidad a la suya
     (cero filas fantasma); el detalle y el ledger conservan Decimal."""
+    client = client_admin  # R20: exact cancellation under an authorized OA.
     m = await crear_material(client, descripcion="Material 2.5")
     await carga_inicial(client, material_id=m["id_lista"], cantidad=5)
     equipo = await crear_equipo(client, nombre="Unidad decimal")
@@ -119,10 +122,11 @@ async def test_RF_006_transferencia_2_5_y_cancelacion_reversion_exacta(
 
 
 async def test_RF_006_sobre_precision_1_0005_422_sin_efectos(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: una cantidad 1.0005 (4 decimales) → 422 y NINGUNA existencia
     cambia (sin redondeo silencioso)."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material sobre-preciso")
     resp = await client.post(
         "/api/v1/ajustes/carga-inicial",
@@ -143,13 +147,15 @@ async def test_RF_006_sobre_precision_1_0005_422_sin_efectos(
 
 
 async def test_RF_006_saldo_nunca_negativo_con_decimales(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session, auth_context,
 ) -> None:
     """RF-6: pedir 2.5 con stock 2.4 → 400 (RAISE canónico de PostgreSQL) y
     el saldo jamás se vuelve negativo."""
-    m = await crear_material(client, descripcion="Material insuficiente")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=2.4)
-    equipo = await crear_equipo(client, nombre="Unidad negada")
+    m = await crear_material(client_admin, descripcion="Material insuficiente")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=2.4)
+    equipo = await crear_equipo(client_admin, nombre="Unidad negada")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR, Permission.INV_GENERAL_VER)
 
     b = await borrador_teams(
         client,
@@ -170,14 +176,16 @@ async def test_RF_006_saldo_nunca_negativo_con_decimales(
 
 
 async def test_RF_006_concurrencia_8_vs_7_sobre_stock_10(
-    client: AsyncClient, client_factory, session
+    client: AsyncClient, client_admin: AsyncClient, client_factory, session, auth_context,
 ) -> None:
     """RF-6: dos TRANSF simultáneas intentan consumir 8 y 7 de un stock de
     10 → el FOR UPDATE concede UNA y rechaza la otra (400/422); el stock
     final nunca es negativo."""
-    m = await crear_material(client, descripcion="Material concurrente")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=10)
-    equipo = await crear_equipo(client, nombre="Unidad concurrencia")
+    m = await crear_material(client_admin, descripcion="Material concurrente")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=10)
+    equipo = await crear_equipo(client_admin, nombre="Unidad concurrencia")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR, Permission.INV_GENERAL_VER)
 
     b8 = await borrador_teams(
         client, almacen_id=1, equipo_id=equipo["equipo_id"],
@@ -217,10 +225,11 @@ async def test_RF_006_concurrencia_8_vs_7_sobre_stock_10(
 
 
 async def test_RF_006_evento_auditoria_con_cantidad_decimal(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-6: la cantidad del ledger es decimal — un ajuste FO a 7.250
     audita AJUSTE_INVENTARIO_FO con cantidad NUMERIC(12,3) exacta."""
+    client = client_admin
     m = await crear_material(client, descripcion="Material ledger decimal")
     await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=3)
 
@@ -241,18 +250,20 @@ async def test_RF_006_evento_auditoria_con_cantidad_decimal(
 
 
 async def test_RF_006_seguimiento_con_cantidades_decimales(
-    client: AsyncClient, session
+    client: AsyncClient, client_admin: AsyncClient, session, auth_context,
 ) -> None:
     """RF-6: las cantidades tomadas y consumidas de los seguimientos son
     decimales y el consumo descuenta exactamente el stock de la Unidad."""
-    m = await crear_material(client, descripcion="Material seguimiento")
-    await carga_inicial(client, material_id=m["id_lista"], cantidad=10)
-    equipo = await crear_equipo(client, nombre="Unidad seguimiento")
+    m = await crear_material(client_admin, descripcion="Material seguimiento")
+    await carga_inicial(client_admin, material_id=m["id_lista"], cantidad=10)
+    equipo = await crear_equipo(client_admin, nombre="Unidad seguimiento")
     b = await borrador_teams(
-        client, almacen_id=1, equipo_id=equipo["equipo_id"],
+        client_admin, almacen_id=1, equipo_id=equipo["equipo_id"],
         material_id=m["id_lista"], cantidad=2.5,
     )
-    await procesar(client, b["id"])
+    await procesar(client_admin, b["id"])
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.CONSUMO_OPERAR)
 
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",

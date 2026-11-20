@@ -13,6 +13,7 @@ from httpx import AsyncClient
 from sqlalchemy import select, text
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
 from tests.helpers.fabrica import (
     borrador_teams,
     cancelar,
@@ -35,10 +36,11 @@ ALMACEN_EN_USO = 3
 
 
 async def test_RF_001_una_fila_por_material_y_modulo_rechazado(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: el Inventario FO mantiene UNA fila por material; enviar
     `modulo` a una operación FO devuelve 422 SIN efectos en la BD."""
+    client = client_admin  # R12/R14: explicit OA stock/catalog scenario.
     m1 = await crear_material(client, descripcion="FO unificado A")
     m2 = await crear_material(client, descripcion="FO unificado B")
     await fibra_carga_inicial(client, material_id=m1["id_lista"], cantidad=10)
@@ -85,10 +87,11 @@ async def test_RF_001_una_fila_por_material_y_modulo_rechazado(
 
 
 async def test_RF_001_modulo_rechazado_en_toda_operacion_fo(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-1: `modulo` es rechazado (422) en carga inicial, ajuste y PATCH de
     Inventario FO, sin efectos secundarios en existencias ni ledger."""
+    client = client_admin
     m = await crear_material(client, descripcion="FO anti-modulo")
     await fibra_carga_inicial(client, material_id=m["id_lista"], cantidad=7)
 
@@ -132,11 +135,12 @@ async def test_RF_001_modulo_rechazado_en_toda_operacion_fo(
 
 
 async def test_RF_4_secciones_transferibles_solo_general_y_fo(
-    client: AsyncClient, session
+    client: AsyncClient, session, auth_context,
 ) -> None:
     """RF-4: el selector de origen/destino (secciones/transferibles) ofrece
     SOLO GENERAL activas e "Inventario FO"; los ids 2 y 3 (antes legacy) ya
     no existen en la base."""
+    auth_context.grant("qa", Permission.INV_GENERAL_VER)
     fo = await seccion_fo(client)
     resp = await client.get("/api/v1/inventario/secciones/transferibles")
     assert resp.status_code == 200
@@ -157,11 +161,12 @@ async def test_RF_4_secciones_transferibles_solo_general_y_fo(
 
 
 async def test_RF_4_origen_purgado_responde_422_sin_efectos(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-4/E10: un borrador TEAMS con origen_almacen_id = 2 (antes
     FO_PAQUETE) responde 422 «Sección origen inexistente» y no persiste
     nada."""
+    client = client_admin
     m = await crear_material(client, descripcion="FO origen purgado")
     equipo = await crear_equipo(client, nombre="Unidad purgada")
     antes = (
@@ -187,10 +192,11 @@ async def test_RF_4_origen_purgado_responde_422_sin_efectos(
 
 
 async def test_RF_4_destino_devol_purgado_y_origen_id3_responden_422(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """RF-4/E10: el id 3 (antes FO_EN_USO) como origen TEAMS y el id 2 como
     destino DEVOL responden 422 «Sección … inexistente», sin efectos."""
+    client = client_admin
     m = await crear_material(client, descripcion="FO ids purgados")
     equipo = await crear_equipo(client, nombre="Unidad ids purgados")
     antes = (

@@ -82,7 +82,7 @@ async def test_preflight_permite_origen_configurado(client: AsyncClient) -> None
         headers={
             "Origin": origen,
             "Access-Control-Request-Method": "PATCH",
-            "Access-Control-Request-Headers": "X-Actor, Content-Type",
+            "Access-Control-Request-Headers": "X-CSRF-Token, Content-Type",
         },
     )
 
@@ -90,7 +90,16 @@ async def test_preflight_permite_origen_configurado(client: AsyncClient) -> None
     assert response.headers["access-control-allow-origin"] == origen
     assert response.headers["access-control-allow-credentials"] == "true"
     assert "PATCH" in response.headers["access-control-allow-methods"]
-    assert "X-Actor" in response.headers["access-control-allow-headers"]
+    allowed = response.headers["access-control-allow-headers"].lower()
+    assert "x-csrf-token" in allowed
+    assert "x-actor" not in allowed
+    rejected = await client.options(
+        "/api/v1/catalogo", headers={
+            "Origin": origen, "Access-Control-Request-Method": "PATCH",
+            "Access-Control-Request-Headers": "X-Actor",
+        },
+    )
+    assert rejected.status_code == 400
 
 
 async def test_preflight_deniega_origen_no_configurado(

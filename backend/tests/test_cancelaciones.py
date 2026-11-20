@@ -40,8 +40,9 @@ async def _teams_confirmado(
 
 @pytest.mark.critical
 async def test_cancelar_teams_restituye_exacto(
-    client: AsyncClient,
+    client_admin: AsyncClient,
 ) -> None:
+    client = client_admin
     material, equipo, borrador = await _teams_confirmado(client, cantidad=40)
     assert await stock_seccion(client, 1) == {material["id_lista"]: 60}
 
@@ -59,8 +60,9 @@ async def test_cancelar_teams_restituye_exacto(
 
 @pytest.mark.critical
 async def test_cancelacion_audita_motivo_y_usuario(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
+    client = client_admin
     _, _, borrador = await _teams_confirmado(client, cantidad=40)
     await cancelar(client, borrador["id"], motivo="Motivo QA")
 
@@ -76,7 +78,8 @@ async def test_cancelacion_audita_motivo_y_usuario(
     assert detalles["movimiento_id"] == borrador["id"]
 
 
-async def test_cancelar_borrador_409(client: AsyncClient) -> None:
+async def test_cancelar_borrador_409(client_admin: AsyncClient) -> None:
+    client = client_admin
     material2 = await crear_material(client, descripcion="Cancel B2")
     equipo2 = await crear_equipo(client, nombre="Equipo B2")
     await carga_inicial(
@@ -95,7 +98,8 @@ async def test_cancelar_borrador_409(client: AsyncClient) -> None:
     assert resp.status_code == 409
 
 
-async def test_cancelar_cancelado_409(client: AsyncClient) -> None:
+async def test_cancelar_cancelado_409(client_admin: AsyncClient) -> None:
+    client = client_admin
     _, _, borrador = await _teams_confirmado(client, cantidad=10)
     await cancelar(client, borrador["id"])
 
@@ -106,10 +110,11 @@ async def test_cancelar_cancelado_409(client: AsyncClient) -> None:
 
 
 async def test_REQ_ERG_008_cancelacion_sin_motivo_200(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
     """REQ-ERG-008: cancelación con motivo omitido se acepta (200); el
     evento MOVIMIENTO_CANCELADO registra `motivo_cancelacion` nulo."""
+    client = client_admin
     _, _, borrador = await _teams_confirmado(client, cantidad=40)
 
     resultado = await cancelar(client, borrador["id"])
@@ -127,7 +132,8 @@ async def test_REQ_ERG_008_cancelacion_sin_motivo_200(
     assert detalles["movimiento_id"] == borrador["id"]
 
 
-async def test_cancelar_inexistente_404(client: AsyncClient) -> None:
+async def test_cancelar_inexistente_404(client_admin: AsyncClient) -> None:
+    client = client_admin
     resp = await client.post(
         "/api/v1/movimientos/9999/cancelar", json={}
     )
@@ -135,7 +141,8 @@ async def test_cancelar_inexistente_404(client: AsyncClient) -> None:
 
 
 @pytest.mark.critical
-async def test_cancelar_devol_restituye_inverso(client: AsyncClient) -> None:
+async def test_cancelar_devol_restituye_inverso(client_admin: AsyncClient) -> None:
+    client = client_admin
     material = await crear_material(client, descripcion="Cancel DEVOL")
     equipo = await crear_equipo(client, nombre="Equipo DEVOL C")
     await carga_inicial(
@@ -166,7 +173,8 @@ async def test_cancelar_devol_restituye_inverso(client: AsyncClient) -> None:
     assert filas[material["id_lista"]]["stock_actual"] == 40
 
 
-async def test_procesar_tras_cancelar_409(client: AsyncClient) -> None:
+async def test_procesar_tras_cancelar_409(client_admin: AsyncClient) -> None:
+    client = client_admin
     _, _, borrador = await _teams_confirmado(client, cantidad=10)
     await cancelar(client, borrador["id"])
 

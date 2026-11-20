@@ -11,6 +11,8 @@ from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.models import AuditoriaEvento
+from app.auth.permissions import Permission
+from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     borrador_devol,
     borrador_teams,
@@ -28,16 +30,20 @@ async def _setup_stock(
     *,
     cantidad: int = 100,
     stock_minimo: int | None = None,
+    general_read: bool = False,
 ) -> tuple[dict, dict]:
-    material = await crear_material(
-        client,
-        descripcion="Material TEAMS",
-        stock_minimo=stock_minimo,
-    )
-    equipo = await crear_equipo(client, nombre="Equipo TEAMS")
-    await carga_inicial(
-        client, material_id=material["id_lista"], cantidad=cantidad
-    )
+    if not isinstance(client, AuthenticatedClient):
+        raise TypeError("S01 authenticated scenario required")
+    async with AuthenticatedClient(client.context, "admin-qa") as admin:
+        material = await crear_material(
+            admin, descripcion="Material TEAMS", stock_minimo=stock_minimo,
+        )
+        equipo = await crear_equipo(admin, nombre="Equipo TEAMS")
+        await carga_inicial(admin, material_id=material["id_lista"], cantidad=cantidad)
+    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
+    client.context.grant(client.identity.login, Permission.TRANSFERENCIAS_OPERAR)
+    if general_read:
+        client.context.grant(client.identity.login, Permission.INV_GENERAL_VER)
     return material, equipo
 
 
@@ -45,7 +51,7 @@ async def _setup_stock(
 async def test_teams_exitoso_descuenta_y_suma(
     client: AsyncClient,
 ) -> None:
-    material, equipo = await _setup_stock(client, cantidad=100)
+    material, equipo = await _setup_stock(client, cantidad=100, general_read=True)
 
     borrador = await borrador_teams(
         client,
@@ -94,7 +100,7 @@ async def test_alerta_stock_minimo_auditada(client: AsyncClient, session) -> Non
 async def test_stock_insuficiente_400_con_mensaje_pg(
     client: AsyncClient,
 ) -> None:
-    material, equipo = await _setup_stock(client, cantidad=10)
+    material, equipo = await _setup_stock(client, cantidad=10, general_read=True)
 
     borrador = await borrador_teams(
         client,
@@ -113,7 +119,8 @@ async def test_stock_insuficiente_400_con_mensaje_pg(
     assert await stock_seccion(client, 1) == {material["id_lista"]: 10}
 
 
-async def test_procesar_inexistente_404(client: AsyncClient) -> None:
+async def test_procesar_inexistente_404(client: AsyncClient, auth_context) -> None:
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
     resp = await client.post(
         "/api/v1/movimientos/procesar", json={"movimiento_id": 9999}
     )
@@ -142,9 +149,11 @@ async def test_procesar_no_borrador_409(client: AsyncClient) -> None:
 
 
 async def test_borrador_material_inexistente_rechazado(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient, auth_context,
 ) -> None:
-    equipo = await crear_equipo(client, nombre="EQ")
+    equipo = await crear_equipo(client_admin, nombre="EQ")
+    auth_context.assign_unit("qa", equipo["equipo_id"])
+    auth_context.grant("qa", Permission.TRANSFERENCIAS_OPERAR)
     resp = await client.post(
         "/api/v1/movimientos",
         json={
@@ -278,7 +287,7 @@ async def test_teams_cantidad_exacta_luego_devol_total_elimina_fila(
     TEAMS por el total del stock (40/40) deja el origen en 0 y el equipo en
     40; tras una DEVOL total, la fila del equipo DESAPARECE del inventario
     (no se renderizan filas de stock 0)."""
-    material, equipo = await _setup_stock(client, cantidad=40)
+    material, equipo = await _setup_stock(client, cantidad=40, general_read=True)
 
     borrador = await borrador_teams(
         client,
@@ -313,7 +322,7 @@ async def test_concurrencia_dos_teams_serializados(
 ) -> None:
     """TMS-12: 2 borradores TEAMS simultáneos (60 c/u) sobre stock 100.
     La serialización por FOR UPDATE garantiza exactamente un éxito."""
-    material, equipo = await _setup_stock(client, cantidad=100)
+    material, equipo = await _setup_stock(client, cantidad=100, general_read=True)
 
     b1 = await borrador_teams(
         client,

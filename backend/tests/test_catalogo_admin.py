@@ -43,7 +43,7 @@ async def test_REQ_CATALOG_001_003_renombrar_categoria_200_y_auditoria(
     """REQ-CATALOG-001, REQ-CATALOG-003: el administrador renombra una categoría (200),
     el listado refleja el nuevo nombre y el trigger audita
     CATEGORIA_MODIFICADA con actor `admin-qa` y contexto anterior/nuevo."""
-    cat_id = await _categoria_id_via_material(client, "Cat Original")
+    cat_id = await _categoria_id_via_material(client_admin, "Cat Original")
 
     resp = await client_admin.put(
         f"/api/v1/catalogo/categorias/{cat_id}",
@@ -75,8 +75,8 @@ async def test_REQ_CATALOG_001_renombrar_categoria_duplicada_409(
 ) -> None:
     """REQ-CATALOG-001: renombrar hacia un nombre de categoría existente
     viola la unicidad y clasifica 409."""
-    cat_a = await _categoria_id_via_material(client, "Cat Duplicada A")
-    cat_b = await _categoria_id_via_material(client, "Cat Duplicada B")
+    cat_a = await _categoria_id_via_material(client_admin, "Cat Duplicada A")
+    cat_b = await _categoria_id_via_material(client_admin, "Cat Duplicada B")
 
     resp = await client_admin.put(
         f"/api/v1/catalogo/categorias/{cat_b}",
@@ -96,7 +96,7 @@ async def test_REQ_CATALOG_002_003_eliminar_categoria_204_soft_y_historico(
     selector activo, se audita CATEGORIA_ELIMINADA y los materiales
     históricos conservan legible el nombre de la categoría."""
     material = await crear_material(
-        client,
+        client_admin,
         descripcion="Material histórico",
         nueva_categoria="Cat Histórica",
     )
@@ -125,11 +125,11 @@ async def test_REQ_CATALOG_002_003_eliminar_categoria_204_soft_y_historico(
 
 
 async def test_SEC_001_categoria_operaciones_no_admin_403(
-    client: AsyncClient,
+    client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     """SEC-001: un actor regular recibe 403 en alta, renombrado y
     eliminación de categorías (operaciones solo administradores)."""
-    cat_id = await _categoria_id_via_material(client, "Cat Prohibida")
+    cat_id = await _categoria_id_via_material(client_admin, "Cat Prohibida")
 
     resp = await client.put(
         f"/api/v1/catalogo/categorias/{cat_id}", json={"nombre": "X"}
@@ -250,13 +250,13 @@ async def test_material_um_inactiva_422_y_valida_201(
     resp = await client_admin.delete(f"/api/v1/catalogo/um/{um_id}")
     assert resp.status_code == 204
 
-    resp = await client.post(
+    resp = await client_admin.post(
         "/api/v1/catalogo",
         json={"descripcion": "U.M. inactiva", "u_m": "LT"},
     )
     assert resp.status_code == 422
 
-    resp = await client.post(
+    resp = await client_admin.post(
         "/api/v1/catalogo",
         json={"descripcion": "U.M. válida", "u_m": "PZ"},
     )
@@ -283,7 +283,7 @@ async def test_fix_nis_um_dinamica_aceptada_en_alta(
     )
     assert resp.status_code == 201
 
-    resp = await client.post(
+    resp = await client_admin.post(
         "/api/v1/catalogo",
         json={"descripcion": "Material U.M. dinámica", "u_m": "METRO CUADRADO"},
     )
@@ -291,12 +291,13 @@ async def test_fix_nis_um_dinamica_aceptada_en_alta(
     assert resp.json()["u_m"] == "METRO CUADRADO"
 
 
-async def test_fix_nis_carga_inicial_destino_fo(client: AsyncClient, session) -> None:
+async def test_fix_nis_carga_inicial_destino_fo(client_admin: AsyncClient, session) -> None:
     """REQ-CARGA-002/003 (fix NIS, 0027): la SECCIÓN DESTINO de la Carga
     Inicial admite la raíz FO unificada — el stock inicial se rutea a
     `inventario_fibra` (una fila por material, RF-1) vía
     fn_cargar_stock_inicial_fibra, con auditoría inmutable STOCK_INICIAL_FO
     (sin `modulo`)."""
+    client = client_admin
     from tests.helpers.fabrica import inventario_fo, seccion_fo
 
     fo = await seccion_fo(client)

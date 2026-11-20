@@ -28,6 +28,7 @@ import { useToast } from '../hooks/useToasts'
 import type { Equipo, InventarioEquipoRow } from '../types'
 import UnidadConsultaDetalle from '../components/UnidadConsultaDetalle'
 import { CONSULTA_OPCIONES, type ConsultaVista } from '../utils/consultaUnidad'
+import { useAuth } from '../auth/useAuth'
 
 const TABS = [
   { value: 'consulta', label: 'Consulta' },
@@ -41,6 +42,12 @@ type TabValue = (typeof TABS)[number]['value']
 export default function InventarioPorEquipos() {
   const { pushToast, pushError } = useToast()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  // T31-F1: representación del permiso efectivo del servidor, nunca del nombre de rol.
+  const puedeAdministrar = user?.permissions.includes('unidades.admin') ?? false
+  const puedeConfigurar = user?.permissions.includes('unidad_config.write') ?? false
+  const puedeEditarReferencia = user?.permissions.includes('referencia.write') ?? false
+  const puedeVerConfiguracion = puedeConfigurar || puedeEditarReferencia
 
   const [selectedEquipoId, setSelectedEquipoId] = useState<number | null>(null)
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
@@ -50,7 +57,9 @@ export default function InventarioPorEquipos() {
 
   // Pestañas del área de inventario: consulta / configuración / consumo /
   // actividades.
-  const [tab, setTab] = useState<TabValue>('consulta')
+  const [tabSeleccionada, setTab] = useState<TabValue>('consulta')
+  const tab = tabSeleccionada === 'configuracion' && !puedeVerConfiguracion
+    ? 'consulta' : tabSeleccionada
   const [configMaterial, setConfigMaterial] =
     useState<InventarioEquipoRow | null>(null)
   // Referencia de materiales (Etapa 3, REQ-REF-001): el botón alterna el panel
@@ -160,6 +169,7 @@ export default function InventarioPorEquipos() {
   const handleSubmitEquipo = async (
     payload: EquipoCreatePayload | EquipoUpdatePayload,
   ) => {
+    if (!puedeAdministrar) return
     if (formMode === 'create') {
       createMut.mutate(payload as EquipoCreatePayload)
     } else if (equipoToEdit) {
@@ -168,6 +178,7 @@ export default function InventarioPorEquipos() {
   }
 
   const handleDelete = () => {
+    if (!puedeAdministrar) return
     if (equipoToDelete) {
       deleteMut.mutate(equipoToDelete.equipo_id)
     }
@@ -194,13 +205,13 @@ export default function InventarioPorEquipos() {
         <h2 className="text-2xl font-semibold text-slate-800">
           Inventario por Unidad
         </h2>
-        <button
+        {puedeAdministrar && <button
           type="button"
           onClick={() => setFormMode('create')}
           className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
         >
           <Plus className="h-4 w-4" /> Crear Unidad
-        </button>
+        </button>}
       </div>
 
       {/* Selector de equipo */}
@@ -244,7 +255,7 @@ export default function InventarioPorEquipos() {
               </select>
             )}
           </div>
-          {effectiveEquipoId !== null && (
+          {puedeAdministrar && effectiveEquipoId !== null && (
             <div className="flex gap-2">
               <button
                 type="button"
@@ -277,7 +288,7 @@ export default function InventarioPorEquipos() {
 
       {/* Tabs del área de inventario */}
       <div className="flex flex-wrap gap-2">
-        {TABS.map(({ value, label }) => (
+        {TABS.filter(({ value }) => value !== 'configuracion' || puedeVerConfiguracion).map(({ value, label }) => (
           <button
             key={value}
             type="button"
@@ -314,7 +325,7 @@ export default function InventarioPorEquipos() {
                 id="referencia-panel"
                 equipoId={effectiveEquipoId}
                 equipoNombre={unidadSeleccionada?.nombre}
-                modo={tab}
+                modo={tab === 'configuracion' && puedeEditarReferencia ? 'configuracion' : 'consulta'}
               />
             )}
           </>
@@ -405,7 +416,7 @@ export default function InventarioPorEquipos() {
             tab === 'configuracion' && (
               <EquipoInventoryTable
                 rows={inventarioRows}
-                onConfigurar={setConfigMaterial}
+                onConfigurar={puedeConfigurar ? setConfigMaterial : undefined}
               />
             )}
         </div>
@@ -443,7 +454,7 @@ export default function InventarioPorEquipos() {
 
       {/* Modal CRUD de equipos */}
       <Modal
-        open={formMode !== null}
+        open={puedeAdministrar && formMode !== null}
         title={formMode === 'create' ? 'Crear Unidad' : 'Modificar Unidad'}
         onClose={() => {
           setFormMode(null)
@@ -463,7 +474,7 @@ export default function InventarioPorEquipos() {
 
       {/* Confirmación de eliminación */}
       <ConfirmDialog
-        open={deleteOpen}
+        open={puedeAdministrar && deleteOpen}
         title="Eliminar Unidad"
         message={`¿Seguro que deseas eliminar la unidad "${equipoToDelete?.nombre ?? ''}"? Esta acción marcará la unidad como inactiva.`}
         onConfirm={handleDelete}
@@ -475,11 +486,11 @@ export default function InventarioPorEquipos() {
 
       {/* Modal de configuración local del material (FASE 7) */}
       <Modal
-        open={configMaterial !== null}
+        open={puedeConfigurar && configMaterial !== null}
         title="Configuración local del material"
         onClose={() => setConfigMaterial(null)}
       >
-        {configMaterial && (
+        {puedeConfigurar && configMaterial && (
           <ConfigLocalForm
             material={configMaterial}
             categorias={categorias}

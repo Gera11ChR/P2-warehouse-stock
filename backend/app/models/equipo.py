@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import (
     Boolean,
     ForeignKey,
@@ -5,6 +7,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -41,5 +44,6 @@ class EquipoIntegrante(Base):
         ForeignKey("equipos.equipo_id", ondelete="RESTRICT"), nullable=False
     )
     usuario: Mapped[str] = mapped_column(String(100), nullable=False)
+    account_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
 
     equipo: Mapped[Equipo] = relationship(back_populates="integrantes")

@@ -26,8 +26,9 @@ from tests.helpers.fabrica import (
 
 @pytest.mark.critical
 async def test_flujo_completo_11_pasos(
-    client: AsyncClient, session
+    client_admin: AsyncClient, session
 ) -> None:
+    client = client_admin  # R12/R14/R16/R20: explicit tenant OA workflow.
     # 1. Catálogo + equipo
     material = await crear_material(
         client, descripcion="E2E Material", codigo="E2E-001"

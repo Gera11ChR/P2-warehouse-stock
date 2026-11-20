@@ -1,0 +1,97 @@
+{
+  "status": "T25_TECHNICALLY_VERIFIED_AWAITING_OWNER_APPROVAL",
+  "contract_frozen": true,
+  "task_approved": false,
+  "freeze_record": "t25.freeze.json",
+  "snapshot_sha256": "5759afb416ca6ed52be5bfb0561521db0d2cb4a83a4406420ad66313a858e141",
+  "exception_decision": "D-115",
+  "contract_diff": {
+    "status": "PASS",
+    "structural_units": 101,
+    "unauthorized": 0
+  },
+  "contract_test_cases": {
+    "passed": 18,
+    "included_in_backend": true
+  },
+  "backend_suite": {
+    "passed": 1232,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "receipt": "t25.regression-results.json",
+    "coverage": "t25.coverage.json"
+  },
+  "sql_suite": {
+    "passed": 50,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "mypy": {
+    "status": "FAIL_EXISTING_B008_ONLY",
+    "exit_code": 1,
+    "errors": 8,
+    "new_errors": 0,
+    "source_files_checked": 187,
+    "diagnostics": [
+      {
+        "path": "tests/test_plantilla_reporte_unidad.py",
+        "line": 241,
+        "message": "Argument 2 to \"_generar_especial\" has incompatible type \"None\"; expected \"str\"  [arg-type]"
+      },
+      {
+        "path": "tests/test_plantilla_reporte_unidad.py",
+        "line": 261,
+        "message": "Argument 2 to \"_generar_especial\" has incompatible type \"None\"; expected \"str\"  [arg-type]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 417,
+        "message": "Item \"None\" of \"_WorksheetOrChartsheetLike | None\" has no attribute \"cell\"  [union-attr]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 420,
+        "message": "Item \"None\" of \"_WorksheetOrChartsheetLike | None\" has no attribute \"cell\"  [union-attr]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 422,
+        "message": "Value of type \"_WorksheetOrChartsheetLike | None\" is not indexable  [index]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 423,
+        "message": "Value of type \"_WorksheetOrChartsheetLike | None\" is not indexable  [index]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 583,
+        "message": "Value of type \"_WorksheetOrChartsheetLike | None\" is not indexable  [index]"
+      },
+      {
+        "path": "tests/test_reportes_unidad.py",
+        "line": 584,
+        "message": "Value of type \"_WorksheetOrChartsheetLike | None\" is not indexable  [index]"
+      }
+    ],
+    "focused_status": "PASS",
+    "focused_source_files_checked": 105,
+    "logs": [
+      "/tmp/opencode/s01-t25-completion/mypy.log",
+      "/tmp/opencode/s01-t25-completion/mypy-focused.log"
+    ]
+  },
+  "reviewers": {
+    "arq-reviewer": "PASS",
+    "sec-ops": "PASS",
+    "dba-guard": "PASS",
+    "qa-agent": "PASS"
+  },
+  "reviewer_evidence": "t25.reviewer-signoffs.json",
+  "prior_interrupted_run": "t25.validation-results.interrupted.json",
+  "production_operations": false,
+  "t26_or_frontend_executed": false,
+  "commit_created": false
+}
