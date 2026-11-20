@@ -1,0 +1,50 @@
+# AGENTS.md — DMS-TELECOM (P2)
+
+## A. Project Overview
+DMS-TELECOM (P2) is a multi-tenant telecom inventory and material-traceability system: fiber-optic and other materials move from General/FO inventory to field Units under an auditable ledger. Spanish-speaking operators (Administrador, Supervisor, Técnico) run transfers, returns, consumption closures, Actividades and XLSX reports.
+
+## B. Stack and Structure
+- Backend `backend/`: Python ≥3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, PostgreSQL/PL-pgSQL. Frontend `frontend/`: React 19, TypeScript, Vite 8, Tailwind 4, TanStack Query, Zod, Vitest, pnpm.
+- Two database layers: one central control DB (identities, sessions, organizations, permissions, security audit; `alembic_control/`) and one independent operational DB per tenant (`alembic/`, revisions 0001–0031; stock logic in PL/pgSQL `fn_*`).
+- `backend/app/`: `auth/` sessions, MFA, RBAC · `control/` control DB · `tenancy/` per-tenant engine resolution · `provisioning/` tenant lifecycle · `services/` + `api/v1/` business logic and routes. `backend/tests/` pytest; `backend/sql_tests/` SQL suites; `backend/legacy/` historical tooling (do not extend).
+- Authority: `docs/constitution.md` permanent invariants · `openspec/changes/<active>/` current change · `hashrelation/` frozen S01 contract evidence · `.opencode/agents/` specialist subagents · `MEMORY.md` current state. Historical, not authoritative: `openspec/changes/archive/`, `openspec/specs/`, `docs/archive/`, `README.md`, `openspec/openspec.yaml` (both pre-S01). `docs/Seasons.md` and `docs/seasontasks.md` are the delivery roadmap.
+
+## C. Commands
+- Python env per worktree: `<worktree>/backend/.venv` (git-ignored; main, `P2-Implementations`, `P2-Test_Imp` each own one). Never run or reuse another worktree's venv or editable install. Create/sync with `cd backend && uv sync --locked --extra dev`; repeat after merges that change `pyproject.toml` or `uv.lock`. Never commit `.venv/` or `*.egg-info/`.
+- Backend tests (private disposable PostgreSQL cluster, no shared DB touched): `cd backend && .venv/bin/python -m pytest tests/`; contract only: `... -m pytest tests/test_openapi_contract.py`.
+- Local runtime (loopback :8000): `/home/gerar/P2/backend/.venv/bin/python -B /home/gerar/p2-local/start_backend.py`. It always serves `/home/gerar/P2` (main) against the operational DB `p2`; it does not run this worktree's code.
+- Frontend: `cd frontend && pnpm install && pnpm dev` (Vite :5173, proxies `/api` to 127.0.0.1:8000); `pnpm test` · `pnpm lint` · `pnpm build` (`tsc -b && vite build`).
+- State: `git status --short && git diff --stat`.
+
+## D. Conventions
+- Follow the surrounding file; existing backend docstrings/comments are largely Spanish. New agent and governance documents are English.
+- Pydantic schemas live in `backend/app/schemas/` (`extra="forbid"`); business failures raise `BusinessRuleError`/`AuthorizationError` (`app/errors.py`) and return `{"error": {"code", "message", "coordinates"}}`.
+- Migrations: `NNNN_snake_case.py`; stock/valuation logic goes in PL/pgSQL `fn_*`, not services.
+- Frontend: `src/services/` API calls, `src/schemas/` Zod, `src/hooks/` TanStack Query hooks; tests in sibling `__tests__/`.
+- UI labels: `Unidad`, `Inventario FO`, `Confirmar Transferencia`, `Confirmar Devolución`. Technical values `TEAMS`/`DEVOL` (movement types), API paths and DB names stay as-is. Do not translate domain identifiers or UI text.
+
+## E. Domain Rules and Known Pitfalls
+- Balances (General, FO, each Unidad) never go negative. PostgreSQL is the sole authority for stock transactions and persisted valuations; Python/React may only compute display values (formatting, visual totals).
+- Transfers, returns and consumption closure are single atomic, idempotent transactions (`operaciones_idempotencia`).
+- `auditoria_eventos` and `actas_reportes` are append-only (migration 0022); correct with counter-transactions. Never edit applied Alembic revisions; historical rows keep legacy values.
+- Identity comes only from the server session cookie (+ `X-CSRF-Token`); no header/query/body selects user or organization. Privileged operations require MFA step-up. Authorization is default-deny and enforced server-side.
+- Tenant is resolved only from `principal.organization_id`, fail-closed, never from client input or a default DB (`app/tenancy/resolver.py`).
+- `hashrelation/s01/t25/openapi.snapshot.json` is the frozen HTTP contract (`tests/test_openapi_contract.py`). It does not replace DB invariants, migrations or runtime authorization.
+- Venv isolation is not database isolation: worktrees share PostgreSQL. Tests use the private disposable cluster; never run destructive tests or migrations against the operational `p2` DB without explicit authorization.
+
+## F. Working Method
+- Worktrees: `/home/gerar/P2` (`main`, stable app) · `/home/gerar/P2-Implementations` (`P2-Implementations`, new development) · `/home/gerar/P2-Test_Imp` (`P2-Test_Imp`, integration/regression).
+- Investigate → plan nontrivial work → OpenSpec spec/plan/tasks when functional requirements change → clarify and get approval for consequential decisions → implement small changes here → test → integrate and validate in `P2-Test_Imp` → promote to `main` only with owner approval.
+- Database-backed features go Backend-First: DB → backend/API → contract check → frontend. Trivial fixes skip the full spec cycle.
+- On completion report: changed files, tests run and results, open risks, next action.
+- Migrations or destructive tests need a verified safe target, a backup and explicit authorization; keep operational data continuous on promotion.
+
+## G. Boundaries
+- ALWAYS: read and analyze code, prepare plans, review diffs, run non-destructive checks and tests on the private test cluster.
+- ASK FIRST: new dependencies or lockfile edits · creating/deleting a venv · schema changes or migrations · API contract changes · auth/authorization policy changes · moving important files · touching the `p2` database · merging into `main`.
+- NEVER: commit or expose secrets (`.env`, `/home/gerar/p2-local/*.json`) · bypass authorization or weaken tenant isolation · alter production data without permission · rewrite ledger history · silently override conflicting requirements · treat archived specs as authority.
+
+## H. Verification
+- Done means evidence, not "code written": focused tests pass, plus backend/frontend regression, `pnpm build` and lint when touched.
+- DB changes: migration applies on a disposable cluster and transactional/idempotency tests pass. API changes: contract test passes or the diff is approved.
+- Security-relevant changes: tenant-isolation and authorization tests. Clean `git diff` limited to intended files. Manual evidence only where automation is unreasonable, and justified.
