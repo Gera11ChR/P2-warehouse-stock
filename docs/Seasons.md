@@ -1,7 +1,9 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **Current S01 checkpoint (2026-11-17, D-136): S01 `COMPLETED_APPROVED`; T33 `[x]` APPROVED — NOT ARCHIVED.** The owner accepted the season on the §E.83–E.86 evidence (`docs/seasontasks.md` §E.86): T24/T26 evidence verified against the exact criteria and accepted as alternative verification under AC-ISO-008.1 (REQ-MIGR-006.2 satisfied; REQ-RBAC-010 satisfied on classification and restrictions, documented limitation: no standalone parity report); D-135 §12.3(c) equivalent (original `openspec validate` did NOT pass) and real offline smoke 13/13 preserved; TOTP elevation and writes unexercised in the browser. Checkpoint D (archive, master-spec update, cleanup, commit scope) and S02 need separate owner authorization. No commit/push.
+> **Current checkpoint (2026-12-02, D-137–D-139): S01 `ARCHIVED` (Checkpoint D, D-138) at `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; S02 `IN_DISCOVERY` (D-139), no S02 artifact approved and no implementation authorized.** Constitution v3 ratified (D-137). S02 change reserved at `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (created with `proposal.md` at Phase 3); its frozen API contract will be stored under `hashrelation/s02/` without altering the S01 evidence in `hashrelation/s01/t25/`. B4 scope interpretation recorded in D-139.
+
+> **Previous S01 checkpoint (2026-11-17, D-136): S01 `COMPLETED_APPROVED`; T33 `[x]` APPROVED — NOT ARCHIVED.** The owner accepted the season on the §E.83–E.86 evidence (`docs/seasontasks.md` §E.86): T24/T26 evidence verified against the exact criteria and accepted as alternative verification under AC-ISO-008.1 (REQ-MIGR-006.2 satisfied; REQ-RBAC-010 satisfied on classification and restrictions, documented limitation: no standalone parity report); D-135 §12.3(c) equivalent (original `openspec validate` did NOT pass) and real offline smoke 13/13 preserved; TOTP elevation and writes unexercised in the browser. Checkpoint D (archive, master-spec update, cleanup, commit scope) and S02 need separate owner authorization. No commit/push.
 
 > **Previous S01 checkpoint (2026-11-17, D-135; superseded): T33 `[ ] AWAITING_OWNER_APPROVAL`; §12.3(c) equivalent approved.** Original `openspec validate` did NOT pass; the owner formally approved the equivalent (59 active requirements non-strict: 0 errors, 23 length warnings accepted as non-blocking; master specs pass; no strict PASS claimed; no spec changed). Live smoke 13/13 acknowledged; TOTP elevation and writes unexercised (T26 evidence stands). Checkpoint C package complete (`docs/seasontasks.md` §E.83–E.85); **open: owner approval of the T24/T26 alternative for REQ-RBAC-010 / REQ-MIGR-006 and the explicit final acceptance naming S01.** Not `COMPLETED_APPROVED`; nothing archived.
 
@@ -57,7 +59,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 | `docs/constitution.md` | Constitutional engineering and domain invariants | Binding version: **v3** (six principles), ratified by the owner 2026-12-02 (D-137; record `openspec/changes/archive/2026-12-02-constitution-v3/`, which maps former v2 `§` anchors to v3 principles). v2 `§` references in dated entries are historical. |
 | `AGENTS.md` (verify actual path and contents; supersedes the former `.agents.md`) | Operational agent instructions; the nine-phase Season lifecycle is defined in §2 below | Use the **actual repository file**, not an assumed filename; honor any other relevant root or nested agent instructions. |
 | `.opencode/agents/` | Specialist subagent prompts and authority boundaries | Read the agents actually available before delegating. Do not invent missing roles or assume an agent can approve its own work. |
-| `openspec/specs/` | Canonical requirements (including EARS where applicable) | Check existing specifications before creating overlapping requirements. |
+| `openspec/specs/` | Historical pre-S01 master specs (not authority per `AGENTS.md`) | Read as the record of existing behavior a Season must preserve or modify; the active Season change's `spec.md` is canonical for its requirements, and the archived S01 change remains the approved identity/tenant/RBAC baseline. |
 | `openspec/changes/` | Active changes / proposals / deltas / tasks | Use the repository's established OpenSpec naming, schema and archiving conventions. |
 | `docs/Design Observation 2.txt` | **Pending business change intent** | Preserve requested Spanish labels, rules, formulas and scope. Do not rewrite this source as an implementation artifact. |
 | `docs/Structure.txt` | **Pending UX/UI and technical integration reference** | Treat sample TypeScript/JSX as illustrative, not proof of production readiness or authority to replace existing architecture. |
@@ -85,8 +87,8 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 | ID | Season | Primary dependency | Outcome / completion boundary | Status |
 | --- | --- | --- | --- | --- |
-| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `COMPLETED_APPROVED` (D-136, not archived) |
-| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | NOT_STARTED |
+| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `ARCHIVED` (accepted D-136; archived D-138) |
+| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `IN_DISCOVERY` (D-139) |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
 | `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
@@ -777,8 +779,8 @@ Suggested exact owner acceptance statement: **`APPROVE S0X FINAL — accepted fo
 
 | Season | Status | Approved spec? | Approved plan/tasks? | Final owner acceptance? | Evidence/change reference |
 | --- | --- | --- | --- | --- | --- |
-| S01 — Tenant/Auth/RBAC | `COMPLETED_APPROVED` (D-136, 2026-11-17; not archived) | ☑ (2026-11-04; D-101 clarification addendum 2026-11-11) | ☑ (2026-11-04; T21A amendment D-101, 2026-11-11) | ☑ (2026-11-17; D-136, limitations preserved) | `openspec/changes/2026-11-s01-identidad-tenant-rbac/`; T1–T33 and T21A APPROVED. T24 D-114 rehearsal-only evidence (§§E.49–§E.53), T25 D-116 frozen snapshot `5759afb4…` (§§E.57–§E.58), B-008 resolution D-117, T26 cutover/approval D-118 (§§E.66–§E.68), T27 D-120, T28 D-122, T29 D-124, T30 D-126, T31 D-129, T32 D-132 and T33 D-136 (§§E.69–§E.86) preserved. **S01 `COMPLETED_APPROVED` (D-136, 2026-11-17), not archived; Checkpoint D separate.** Limitations preserved: §12.3(c) by D-135 equivalent (no strict PASS); RBAC-010/MIGR-006.2 by accepted alternative verification; TOTP elevation and administrative writes not exercised in the browser. Post-acceptance maintenance commit `1b08f29` is recorded in `docs/seasontasks.md` §E.87 and is not part of the D-136 evidence. |
-| S02 — Stock/Notifications | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
+| S01 — Tenant/Auth/RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | ☑ (2026-11-04; D-101 clarification addendum 2026-11-11) | ☑ (2026-11-04; T21A amendment D-101, 2026-11-11) | ☑ (2026-11-17; D-136, limitations preserved) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; T1–T33 and T21A APPROVED. T24 D-114 rehearsal-only evidence (§§E.49–§E.53), T25 D-116 frozen snapshot `5759afb4…` (§§E.57–§E.58), B-008 resolution D-117, T26 cutover/approval D-118 (§§E.66–§E.68), T27 D-120, T28 D-122, T29 D-124, T30 D-126, T31 D-129, T32 D-132 and T33 D-136 (§§E.69–§E.86) preserved. **S01 `COMPLETED_APPROVED` (D-136, 2026-11-17), not archived; Checkpoint D separate.** Limitations preserved: §12.3(c) by D-135 equivalent (no strict PASS); RBAC-010/MIGR-006.2 by accepted alternative verification; TOTP elevation and administrative writes not exercised in the browser. Post-acceptance maintenance commit `1b08f29` is recorded in `docs/seasontasks.md` §E.87 and is not part of the D-136 evidence. |
+| S02 — Stock/Notifications | `IN_DISCOVERY` (D-139, 2026-12-02) | ☐ | ☐ | ☐ | Change reserved: `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; branch `feature/s02-salud-stock-notificaciones`; contract freeze target `hashrelation/s02/` |
 | S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
@@ -816,14 +818,14 @@ next_season_authorized: false
 - [x] Binding constitutional baseline/ratification verified. *(Owner ratified Constitution v2.0 on 2026-11-03; evidence: `docs/constitution.md` Ratification Record, `docs/seasontasks.md` D-001.)*
 - [x] Current auth/tenant/RBAC implementation and migrations inspected. *(Read-only static inspection recorded in the S01 `proposal.md` §3, §5, §6; no tests executed.)*
 - [x] EARS requirements, identity decisions and **mandatory Constitution §3.4 central-control + independent operational database-per-tenant topology** approved by owner (ratification status confirmed). *(Checkpoint A closed 2026-11-04; evidence: `docs/seasontasks.md` D-029.)*
-- [ ] Central DB and at least two separate tenant DBs provisioned in test; authorized onboarding, failure recovery and least-privilege access verified.
-- [ ] Per-database migrations, legacy reconciliation, backup/restore and rollback evidence recorded.
-- [ ] Server-side tenant-to-DB connection resolver, pooled-session isolation and cross-tenant negative-security tests completed.
-- [ ] Backend identity/RBAC DB/API and negative-security tests completed.
-- [ ] API contract frozen and UI integrated.
-- [ ] Full applicable verification and audit evidence submitted.
-- [ ] **Owner explicitly approved S01 final completion.**
-- [ ] OpenSpec change archived and archive link recorded.
+- [x] Central DB and at least two separate tenant DBs provisioned in test; authorized onboarding, failure recovery and least-privilege access verified. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T21/T21A/T22.)*
+- [x] Per-database migrations, legacy reconciliation, backup/restore and rollback evidence recorded. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T24 rehearsal-only D-114, T26 D-118; REQ-MIGR-006.2 by accepted alternative verification.)*
+- [x] Server-side tenant-to-DB connection resolver, pooled-session isolation and cross-tenant negative-security tests completed. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T22 D-111, T32 D-132.)*
+- [x] Backend identity/RBAC DB/API and negative-security tests completed. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T32 D-132; REQ-RBAC-010 limitation: no standalone parity report.)*
+- [x] API contract frozen and UI integrated. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T25 D-116, T27–T31; TOTP elevation and writes not exercised in the browser.)*
+- [x] Full applicable verification and audit evidence submitted. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T33 §E.83–E.86; strict `openspec validate` never passed, D-135 equivalent.)*
+- [x] **Owner explicitly approved S01 final completion.** *(D-136, 2026-11-17.)*
+- [x] OpenSpec change archived and archive link recorded. *(D-138, 2026-12-02: `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`.)*
 
 #### S02 — Approval checklist
 
@@ -879,7 +881,7 @@ next_season_authorized: false
 
 > **Historical:** this S01 start sequence has been completed (S01 `COMPLETED_APPROVED`, D-136); it is retained as a record, not as a live instruction.
 
-**Current authorization state:** S01 `COMPLETED_APPROVED` (D-136, not archived); S02–S06 `NOT_STARTED`; no further task authorized. This file defines the work but does not authorize coding.
+**Current authorization state:** S01 `ARCHIVED` (D-136, D-138); S02 `IN_DISCOVERY` (D-139); S03–S06 `NOT_STARTED`; no implementation task authorized. This file defines the work but does not authorize coding.
 
 When the owner instructs the agent to begin **S01**, follow this exact first-response sequence:
 

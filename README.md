@@ -88,7 +88,7 @@ Backend tests start their own disposable cluster and never touch a shared or ope
 
 ## Current status
 
-- **S01** (identity, tenant isolation, authentication, RBAC, MFA) is `COMPLETED_APPROVED` by the owner (2026-11-17, D-136) and merged into `main`; its OpenSpec change is not archived. **S02–S06** are `NOT_STARTED` and no functional task is authorized.
+- **S01** (identity, tenant isolation, authentication, RBAC, MFA) is `COMPLETED_APPROVED` by the owner (2026-11-17, D-136), merged into `main` and archived (D-138). **S02** is `IN_DISCOVERY` (D-139); **S03–S06** are `NOT_STARTED`. No functional task is authorized.
 - Implemented domain: General, FO and Unidad inventory, transfers and returns, consumption (`seguimientos`) and Actividades, XLSX reports, auditing, users and permissions, platform administration.
 - Last recorded S01 evidence (historical; re-run for current results): 1,479 backend and 50 SQL tests, 962 frontend tests, frozen API contract of 74 operations.
 - Current state, decisions and known limitations: [`MEMORY.md`](MEMORY.md).
@@ -96,7 +96,7 @@ Backend tests start their own disposable cluster and never touch a shared or ope
 ## Development workflow
 
 - Functional changes follow spec-anchored SDD with OpenSpec (Constitution principle 2). Artifacts live in `openspec/changes/<change>/` (`proposal.md`, `spec.md`, `ears.md`, `plan.md`, `tasks.md`). The Season lifecycle (nine phases) and approval ledger are in [`docs/Seasons.md`](docs/Seasons.md) §2; the register is [`docs/seasontasks.md`](docs/seasontasks.md).
-- **Owner approval is task by task:** implement one task → verify → report → stop → owner approval → next task. Approving a plan or `tasks.md` does not authorize every task (see the active change's [`tasks.md`](openspec/changes/2026-11-s01-identidad-tenant-rbac/tasks.md) §1).
+- **Owner approval is task by task:** implement one task → verify → report → stop → owner approval → next task. Approving a plan or `tasks.md` does not authorize every task (each change's `tasks.md` §1 execution protocol, e.g. the archived S01 [`tasks.md`](openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/tasks.md)).
 - Database-backed work goes Backend-First: database → backend/API → contract check → frontend. A change that alters no requirement, behavior, API contract, schema, permission or invariant may use a lighter path (Constitution principle 2).
 - "Done" means evidence: focused tests plus regression, `pnpm build` and lint when touched, and a clean diff limited to intended files.
 - Three Git worktrees: `P2` (`main`, stable), `P2-Implementations` (development), `P2-Test_Imp` (integration). Work reaches `main` only after validation and owner approval.
