@@ -117,7 +117,7 @@ active_season: S02
 active_sdd_phase: "IN_DISCOVERY (before Phase 3); Context Baseline 2026-12-02; clarification decisions pending with the owner"
 active_openspec_change: "2026-12-s02-salud-stock-notificaciones (reserved; created with proposal.md at Phase 3)"
 branch: feature/s02-salud-stock-notificaciones
-baseline_commit: null   # recorded on the S02 branch when it is created (D-139)
+baseline_commit: 03aafd3   # P2-Implementations tip after D-137..D-139; S02 branch created from it
 contract_freeze_target: "hashrelation/s02/ (hashrelation/s01/t25/openapi.snapshot.json stays the frozen contract until S02 freezes; S01 evidence is never overwritten)"
 active_task_id: null
 implementation_authorized: false   # discovery only (D-139)
