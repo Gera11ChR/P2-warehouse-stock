@@ -55,7 +55,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 | File / location | Role in execution | Usage constraint |
 | --- | --- | --- |
 | `docs/constitution.md` | Constitutional engineering and domain invariants | Binding **only if the revision has been formally ratified**. Its current v2 heading may say “Proposed Amendment”; agents MUST establish ratification before treating it as the binding version. Until then, the previously approved constitution controls. |
-| `.agents.md` and/or `AGENTS.md` (verify actual path and contents) | Agent governance and the exact nine-phase workflow | Use the **actual repository file**, not an assumed filename; honor any other relevant root or nested agent instructions. |
+| `AGENTS.md` (verify actual path and contents; supersedes the former `.agents.md`) | Operational agent instructions; the nine-phase Season lifecycle is defined in §2 below | Use the **actual repository file**, not an assumed filename; honor any other relevant root or nested agent instructions. |
 | `.opencode/agents/` | Specialist subagent prompts and authority boundaries | Read the agents actually available before delegating. Do not invent missing roles or assume an agent can approve its own work. |
 | `openspec/specs/` | Canonical requirements (including EARS where applicable) | Check existing specifications before creating overlapping requirements. |
 | `openspec/changes/` | Active changes / proposals / deltas / tasks | Use the repository's established OpenSpec naming, schema and archiving conventions. |
@@ -66,7 +66,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 **Authority precedence:** applicable ratified Constitution → approved canonical OpenSpec requirements and active approved deltas → subordinate architecture/design specifications → code → verified test evidence → illustrative HTML demo. This roadmap is a **coordination layer** and SHALL NOT override any source higher in this hierarchy.
 
-**Repository path check:** The provided IDE screenshot shows `docs/constitution.md`, `docs/Design Observation 2.txt`, `docs/Structure.txt` and a root `.agents.md`. Other documentation may call the agent file `AGENTS.md`; **do not rename or duplicate it without explicit authorization**. The exact HTML filename may include a suffix. Resolve paths by inspection.
+**Repository path check:** The provided IDE screenshot showed `docs/constitution.md`, `docs/Design Observation 2.txt`, `docs/Structure.txt` and a root `.agents.md` (since superseded by `AGENTS.md`); **do not rename or duplicate `AGENTS.md` without explicit authorization**. The exact HTML filename may include a suffix. Resolve paths by inspection.
 
 ### 0.3 Baseline and scope protection
 
@@ -134,11 +134,11 @@ For `S01` through `S06`, the agent MUST use the following exact lifecycle names 
 | SDD phase | Required action | Minimum auditable evidence | Approval / stop rule |
 | --- | --- | --- | --- |
 | **1. Constitución** | Read `docs/constitution.md`; verify whether v2 is ratified; check applicable invariants and any prior ratified constitution. | Source version/path, ratification status, applicable clauses and identified conflicts. | **STOP** if constitutional authority is unclear or the change violates binding rules. |
-| **2. Contexto Agente** | Read actual `.agents.md`/`AGENTS.md`, relevant subagents, existing specs, live code, migrations, tests and the season's source sections. | Current-state map; affected files/modules; preserved behavior; selected agent responsibilities. | **STOP** for missing source-of-truth context or an unresolved existing-vs-pending contradiction. |
+| **2. Contexto Agente** | Read actual `AGENTS.md`, relevant subagents, existing specs, live code, migrations, tests and the season's source sections. | Current-state map; affected files/modules; preserved behavior; selected agent responsibilities. | **STOP** for missing source-of-truth context or an unresolved existing-vs-pending contradiction. |
 | **3. Especificación** | Draft an OpenSpec change (`proposal.md`, applicable `spec.md`, EARS requirements and acceptance mapping per actual repo conventions). Assign **unique** `[REQ-<DOMAIN>-<NUMBER>]` IDs; do not collide with existing IDs. | Proposed scope, in/out, requirements and evidence IDs, migration/compatibility risks. | Present change scope to owner; no implementation before approval. |
 | **4. Clarificación** | Record every ambiguous rule, edge case and conflict; make decisions explicit instead of inventing requirements. | Decision log or clarification section with `OPEN/RESOLVED`, alternatives, owner decision and date. | **STOP** at unresolved decisions that affect data, security, finances, operations or acceptance tests. |
 | **5. Planificación** | Prepare backend-first `plan.md`: schema/transactions → APIs/services → tests → contract freeze → UI → acceptance/rollback. Map changed files and dependencies. | Architecture reasoning, incremental migration plan, risk and test matrix, contract freeze point. | Request owner approval of the plan before coding. |
-| **6. Tareas** | Prepare narrow `tasks.md` with independently verifiable ordered tasks; include owners/agents and test commands. | Task checklist, acceptance IDs, no more work than approved scope. | Only tasks approved for this season are executable. |
+| **6. Tareas** | Prepare narrow `tasks.md` with independently verifiable ordered tasks; include owners/agents and test commands. | Task checklist, acceptance IDs, no more work than approved scope. | Only tasks approved for this season are executable. Each task needs its own owner authorization (see the change's `tasks.md` execution protocol). |
 | **7. Implementación** | Execute approved tasks in sequence: **DB → API → backend validation → contract freeze → frontend → frontend validation**. | Committed diffs or working-tree references, migrations, OpenAPI/schema contract, tests and screenshots where relevant. | Do not continue after a failed gate; no unrelated refactoring or silent contract changes. |
 | **8. Validación y Auditoría** | Run relevant automated tests, security/tenant checks, regression tests, static/build checks, OpenSpec validation, domain-specific acceptance and drift audit. Submit results to owner. | Exact commands, pass/fail logs, requirement-to-test traceability, unresolved issues, rollback instructions and demo/production truthfulness. | Agent reports **AWAITING_OWNER_APPROVAL**; only explicit owner acceptance permits `COMPLETED_APPROVED` and formal archive. |
 | **9. Evolución** | After approval, archive the accepted OpenSpec change by the repository's formal process; record links/commit ID in this ledger and prepare the next season's discovery. | Archive identifier, canonical spec update (if applicable), approval record, next season prerequisites. | **No automatic activation of the next season.** Owner must authorize its scope separately. |
@@ -152,7 +152,7 @@ Within the relevant, convention-compliant `openspec/changes/<season-change-id>/`
 - `plan.md`: bounded backend-first technical design and migration plan.
 - `tasks.md`: actionable small tasks with linked requirement IDs and verification steps.
 - `clarifications.md` / `decisions.md` / QA evidence: use the existing canonical repo conventions, not a parallel documentation system if one already exists.
-- **Owner rule (2026-11-04) — five artifacts per season change:** `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md` (the latter produced in phase 6 from the approved specification and plan). This **adds to, and does not reduce,** the three artifacts required by `.agents.md` §6 (`spec.md`, `plan.md`, `tasks.md`). `spec.md` is the canonical requirements source; `ears.md` is a derived artifact kept one-to-one with it and is not an independent authority. Requirement identifiers are `[REQ-<DOMAIN>-<N>]`; task identifiers remain `T1..Tn` (cross-referenced as `S0X/Tn` in `docs/seasontasks.md`).
+- **Owner rule (2026-11-04) — five artifacts per season change:** `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md` (the latter produced in phase 6 from the approved specification and plan). This **adds to, and does not reduce,** the three artifacts required by the former `.agents.md` §6 (`spec.md`, `plan.md`, `tasks.md`; superseded by `AGENTS.md`). `spec.md` is the canonical requirements source; `ears.md` is a derived artifact kept one-to-one with it and is not an independent authority. Requirement identifiers are `[REQ-<DOMAIN>-<N>]`; task identifiers remain `T1..Tn` (cross-referenced as `S0X/Tn` in `docs/seasontasks.md`).
 - Tests, migration files, implementation diffs, API contracts, build evidence and approval evidence as appropriate.
 
 **Sizing heuristic, not a rigid arbitrary cap:** Aim for one coherent change set with about 3–7 meaningful backend tasks and one narrowly scoped frontend integration block where feasible. Split large tasks or create *owner-approved subchanges* if that boundary would otherwise produce unreadable specs. Never omit a needed requirement/test solely to satisfy a numerical limit.
@@ -877,11 +877,13 @@ next_season_authorized: false
 
 ## 11. First execution instruction — S01 only
 
-**Current authorization state:** all seasons **NOT_STARTED**. This file defines the work but does not authorize coding.
+> **Historical:** this S01 start sequence has been completed (S01 `COMPLETED_APPROVED`, D-136); it is retained as a record, not as a live instruction.
+
+**Current authorization state:** S01 `COMPLETED_APPROVED` (D-136, not archived); S02–S06 `NOT_STARTED`; no further task authorized. This file defines the work but does not authorize coding.
 
 When the owner instructs the agent to begin **S01**, follow this exact first-response sequence:
 
-1. Identify the actual root `.agents.md`/`AGENTS.md`, `docs/constitution.md` ratification status, available subagents, existing OpenSpec conventions and current Git state.
+1. Identify the actual root `AGENTS.md`, `docs/constitution.md` ratification status, available subagents, existing OpenSpec conventions and current Git state.
 2. Inspect existing identity/user/tenant/permissions code, current operational database topology, migration history, PostgreSQL connections/roles, API routes and verification suites. Determine exactly what is already implemented versus demo-only or missing, and map current tables to **central control** versus **independent tenant operational databases**.
 3. Read S01's source passages in `docs/Design Observation 2.txt`, `docs/Structure.txt` and Option C only for its designated login/topbar/admin views.
 4. Produce a small **S01 Current-State & Gap Report**, a proposed OpenSpec change and a numbered clarification list. State that **database-per-tenant is a fixed architecture requirement under ratified Constitution §3.4**, not an option to be reselected. Include a preliminary database ownership/routing/provisioning/migration/isolation-test matrix. Record existing functionality to **reuse rather than reconstruct**.
