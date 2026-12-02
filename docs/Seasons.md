@@ -54,7 +54,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 | File / location | Role in execution | Usage constraint |
 | --- | --- | --- |
-| `docs/constitution.md` | Constitutional engineering and domain invariants | Binding **only if the revision has been formally ratified**. Its current v2 heading may say “Proposed Amendment”; agents MUST establish ratification before treating it as the binding version. Until then, the previously approved constitution controls. |
+| `docs/constitution.md` | Constitutional engineering and domain invariants | Binding version: **v3** (six principles), ratified by the owner 2026-12-02 (D-137; record `openspec/changes/archive/2026-12-02-constitution-v3/`, which maps former v2 `§` anchors to v3 principles). v2 `§` references in dated entries are historical. |
 | `AGENTS.md` (verify actual path and contents; supersedes the former `.agents.md`) | Operational agent instructions; the nine-phase Season lifecycle is defined in §2 below | Use the **actual repository file**, not an assumed filename; honor any other relevant root or nested agent instructions. |
 | `.opencode/agents/` | Specialist subagent prompts and authority boundaries | Read the agents actually available before delegating. Do not invent missing roles or assume an agent can approve its own work. |
 | `openspec/specs/` | Canonical requirements (including EARS where applicable) | Check existing specifications before creating overlapping requirements. |
@@ -85,7 +85,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 | ID | Season | Primary dependency | Outcome / completion boundary | Status |
 | --- | --- | --- | --- | --- |
-| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `COMPLETED_APPROVED` (D-136, not archived) |
+| `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `COMPLETED_APPROVED` (D-136, not archived) |
 | `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | NOT_STARTED |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
@@ -133,7 +133,7 @@ For `S01` through `S06`, the agent MUST use the following exact lifecycle names 
 
 | SDD phase | Required action | Minimum auditable evidence | Approval / stop rule |
 | --- | --- | --- | --- |
-| **1. Constitución** | Read `docs/constitution.md`; verify whether v2 is ratified; check applicable invariants and any prior ratified constitution. | Source version/path, ratification status, applicable clauses and identified conflicts. | **STOP** if constitutional authority is unclear or the change violates binding rules. |
+| **1. Constitución** | Read `docs/constitution.md`; confirm the ratified version (v3, D-137); check applicable invariants. | Source version/path, ratification status, applicable clauses and identified conflicts. | **STOP** if constitutional authority is unclear or the change violates binding rules. |
 | **2. Contexto Agente** | Read actual `AGENTS.md`, relevant subagents, existing specs, live code, migrations, tests and the season's source sections. | Current-state map; affected files/modules; preserved behavior; selected agent responsibilities. | **STOP** for missing source-of-truth context or an unresolved existing-vs-pending contradiction. |
 | **3. Especificación** | Draft an OpenSpec change (`proposal.md`, applicable `spec.md`, EARS requirements and acceptance mapping per actual repo conventions). Assign **unique** `[REQ-<DOMAIN>-<NUMBER>]` IDs; do not collide with existing IDs. | Proposed scope, in/out, requirements and evidence IDs, migration/compatibility risks. | Present change scope to owner; no implementation before approval. |
 | **4. Clarificación** | Record every ambiguous rule, edge case and conflict; make decisions explicit instead of inventing requirements. | Decision log or clarification section with `OPEN/RESOLVED`, alternatives, owner decision and date. | **STOP** at unresolved decisions that affect data, security, finances, operations or acceptance tests. |
@@ -181,7 +181,7 @@ For every season:
 
 - Record `git status`, branch, HEAD, existing uncommitted changes and relevant pre-season test baseline before any write. Do not overwrite uncommitted work.
 - Compare before/after behavior for modules not in scope. Regression failures remain blocking.
-- Respect constitution §12 quality gates: all **applicable** mapped suites pass, builds/type checks and spec validation pass, and invariants remain enforced. Determine the correct project commands from the actual repo; never pretend that an example command was executed.
+- Respect Constitution principle 4 (evidence before completion): all **applicable** mapped suites pass, builds/type checks and spec validation pass, and invariants remain enforced. Determine the correct project commands from the actual repo; never pretend that an example command was executed.
 - Check stock non-negativity, immutable audit trails, authorization/tenant boundaries, atomicity, concurrency and idempotency whenever a season can affect them.
 - Record actual test results and limitations honestly (`PASS`, `FAIL`, `NOT_RUN` with reason); screenshots or code review alone are not test evidence.
 - Owner approval is **separate from** technical verification. Neither an AI review nor a green test suite is approval by the owner.
@@ -357,7 +357,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **Priority:** 2 / 6 · **Depends on:** S01 accepted.  
 **Goal:** Consistent stock classification and tenant/Unit-aware notifications without rewriting the stock engine.  
-**Source focus:** `Design Observation 2.txt` → *Alerta de Stock*, *Notificaciones*, *Inventario general*; `Structure.txt` → Gap Analysis *Alertas de Stock* and *Notificaciones*, §4(A–B), §5.1, §6.1–6.2; `constitution.md` → §§2, 4, 7, 10–12.
+**Source focus:** `Design Observation 2.txt` → *Alerta de Stock*, *Notificaciones*, *Inventario general*; `Structure.txt` → Gap Analysis *Alertas de Stock* and *Notificaciones*, §4(A–B), §5.1, §6.1–6.2; `constitution.md` v3 → principles 3–5 (former v2 §§2, 4, 7, 10–12; v2 §7 stock-health rules are S02 requirements, not constitutional).
 
 ### S02.1 Business requirements in scope
 
@@ -418,7 +418,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **Priority:** 3 / 6 · **Depends on:** S01 and baseline Unit stock operations; S02 accepted in standard sequential execution.  
 **Goal:** Remove the intermediate “Crear seguimiento” step while retaining safe, auditable stock consumption and linking consumed materials to Unit-specific activity folios.  
-**Source focus:** `Design Observation 2.txt` → *CONSUMO*, *ACTIVIDADES*; `Structure.txt` → Gap Analysis *Consumo*/*Actividades*, §4(C), §5.3; `constitution.md` → §§2, 4, 5, 8–9, 12.
+**Source focus:** `Design Observation 2.txt` → *CONSUMO*, *ACTIVIDADES*; `Structure.txt` → Gap Analysis *Consumo*/*Actividades*, §4(C), §5.3; `constitution.md` v3 → principles 2–5 (former v2 §§2, 4, 5, 8–9, 12).
 
 ### S03.1 Business requirements in scope
 
@@ -489,7 +489,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **Priority:** 4 / 6 · **Depends on:** S03 accepted and official existing report templates available.  
 **Goal:** Apply only the pending official spreadsheet changes to the existing reporting system without replacing or visually reimagining its approved templates.  
-**Source focus:** `Design Observation 2.txt` → *ACTIVIDADES* monetary result and *Reportes* column order; `Structure.txt` → Gap Analysis *Reportes*, §5.3 and report handling; `constitution.md` → §§2.7, 8, 9, 12.
+**Source focus:** `Design Observation 2.txt` → *ACTIVIDADES* monetary result and *Reportes* column order; `Structure.txt` → Gap Analysis *Reportes*, §5.3 and report handling; `constitution.md` v3 → principles 2–4 (former v2 §§2.7, 8, 9, 12).
 
 ### S04.1 Business requirements in scope
 
@@ -555,7 +555,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **Priority:** 5 / 6 · **Depends on:** S01 accepted; standard order after S04.  
 **Goal:** Organize existing catalog management under secured Configuración without inadvertently rebuilding inventory/catalog business functions.  
-**Source focus:** `Design Observation 2.txt` → *Configuración → Gestión de catálogo (Categorías y Unidades de Medida)*; `Structure.txt` → Gap Analysis *Configuración y Catálogos*, navigation hierarchy; `constitution.md` → §§2.3–2.4, 4, 11–12.
+**Source focus:** `Design Observation 2.txt` → *Configuración → Gestión de catálogo (Categorías y Unidades de Medida)*; `Structure.txt` → Gap Analysis *Configuración y Catálogos*, navigation hierarchy; `constitution.md` v3 → principles 3–6 (former v2 §§2.3–2.4, 4, 11–12).
 
 ### S05.1 Business requirements in scope
 
@@ -611,7 +611,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **Priority:** 6 / 6 · **Depends on:** reliable authorized data from S01–S05.  
 **Goal:** Build the new **Métricas** capability from real committed inventory, consumption and valuation data, not the HTML's fixed illustrative samples.  
-**Source focus:** `Design Observation 2.txt` → *Métricas* and its examples; `Structure.txt` → Gap Analysis *Módulo de Métricas*, §4(D), §5.2; `constitution.md` → §§2.7, 3–4, 7, 10–12.
+**Source focus:** `Design Observation 2.txt` → *Métricas* and its examples; `Structure.txt` → Gap Analysis *Módulo de Métricas*, §4(D), §5.2; `constitution.md` v3 → principles 3–5 (former v2 §§2.7, 3–4, 7, 10–12).
 
 ### S06.1 Business requirements in scope
 
