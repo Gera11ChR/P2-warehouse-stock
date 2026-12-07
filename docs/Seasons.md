@@ -1,50 +1,20 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **Current checkpoint (2026-12-02, D-145): S02 Checkpoint B APPROVED — `APPROVED_FOR_IMPLEMENTATION`; only T00 (S01 regression baseline) authorized.**
+> **CURRENT (2026-12-07):** S02 is promoted to `main` as `c03087e` (integration `cf00c17`); by owner decision of 2026-12-07, migration `0032` is RATIFIED and applied to the operational `p2` database, which closes rollout risk R1. S03 is not authorized.
 
-> **Previous checkpoint (2026-12-02, D-144): S02 `PLAN_REVIEW` — `plan.md` approved for task decomposition; `tasks.md` submitted for final Checkpoint B.**
-
-> **Previous checkpoint (2026-12-02, D-143): S02 `PLAN_REVIEW` — `plan.md` submitted for Checkpoint B** (independently reviewed read-only by Codex via Herdr; findings incorporated). No tasks, implementation or commits authorized.
-
-> **Previous checkpoint (2026-12-02, D-142): S02 Checkpoint A APPROVED; Phase 4 (Clarification) complete with no unresolved issue.** `spec.md` v1.1 (32 requirements, 47 scenarios) is the approved S02 requirements baseline. Phase 5, implementation and commits not authorized.
-
-> **Previous checkpoint (2026-12-02, D-141): S02 `SPEC_REVIEW` — Checkpoint A decisions D1 = M1, A2 and A3 incorporated; `spec.md` v1.1 (32 requirements, 47 scenarios) awaiting final Checkpoint A approval.** No plan, tasks or implementation authorized.
-
-> **Previous checkpoint (2026-12-02, D-140): S02 `SPEC_REVIEW` — Phase 3 artifacts submitted for Checkpoint A** (`openspec/changes/2026-12-s02-salud-stock-notificaciones/`: `proposal.md`, `spec.md` v1.0 with 32 requirements, derived `ears.md`). Owner decisions Q1–Q7 recorded (D-140); open at Checkpoint A: D1 episode capture mechanism, A2 activation, A3 cancelled-transfer display. No plan, tasks or implementation authorized.
-
-> **Previous checkpoint (2026-12-02, D-137–D-139): S01 `ARCHIVED` (Checkpoint D, D-138) at `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; S02 `IN_DISCOVERY` (D-139), no S02 artifact approved and no implementation authorized.** Constitution v3 ratified (D-137). S02 change reserved at `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (created with `proposal.md` at Phase 3); its frozen API contract will be stored under `hashrelation/s02/` without altering the S01 evidence in `hashrelation/s01/t25/`. B4 scope interpretation recorded in D-139.
-
-> **Previous S01 checkpoint (2026-11-17, D-136): S01 `COMPLETED_APPROVED`; T33 `[x]` APPROVED — NOT ARCHIVED.** The owner accepted the season on the §E.83–E.86 evidence (`docs/seasontasks.md` §E.86): T24/T26 evidence verified against the exact criteria and accepted as alternative verification under AC-ISO-008.1 (REQ-MIGR-006.2 satisfied; REQ-RBAC-010 satisfied on classification and restrictions, documented limitation: no standalone parity report); D-135 §12.3(c) equivalent (original `openspec validate` did NOT pass) and real offline smoke 13/13 preserved; TOTP elevation and writes unexercised in the browser. Checkpoint D (archive, master-spec update, cleanup, commit scope) and S02 need separate owner authorization. No commit/push.
-
-> **Previous S01 checkpoint (2026-11-17, D-135; superseded): T33 `[ ] AWAITING_OWNER_APPROVAL`; §12.3(c) equivalent approved.** Original `openspec validate` did NOT pass; the owner formally approved the equivalent (59 active requirements non-strict: 0 errors, 23 length warnings accepted as non-blocking; master specs pass; no strict PASS claimed; no spec changed). Live smoke 13/13 acknowledged; TOTP elevation and writes unexercised (T26 evidence stands). Checkpoint C package complete (`docs/seasontasks.md` §E.83–E.85); **open: owner approval of the T24/T26 alternative for REQ-RBAC-010 / REQ-MIGR-006 and the explicit final acceptance naming S01.** Not `COMPLETED_APPROVED`; nothing archived.
-
-> **Previous S01 checkpoint (2026-11-17, D-134): T33 `[ ] AWAITING_OWNER_APPROVAL` — offline verification done; §12.3(c) then open.** Real local browser-to-backend smoke (`docs/seasontasks.md` §E.84): 13/13 PASS, loopback only, no interception, read-only — the §12.4 live-integration gap is resolved within the stated limits (TOTP elevation and writes not exercised). **OpenSpec §12.3(c) remains unresolved:** the existing CLI cannot validate the root-layout package; a diagnostic copy of the 59 active requirements is valid non-strict (strict fails only on length warnings) but no PASS is claimed and no equivalent is formally approved. Not `COMPLETED_APPROVED`; nothing archived. STOP for the owner's Checkpoint C decision.
-
-> **Previous S01 checkpoint (2026-11-17, D-133):** T33 `[ ] AWAITING_OWNER_APPROVAL`; S01 `AWAITING_OWNER_APPROVAL` for Checkpoint C. Final audit/QA package submitted (`docs/seasontasks.md` §E.83): `@auditor` and `@qa-agent` PASS WITH FINDINGS (no FAIL), drift/dead-code report, rollback notes, affected files. OpenSpec CLI 2.1.0 (isolated) — master specs pass non-strict, the S01 change fails (`no deltas`): Constitution §12.3(c) NOT MET; **authenticated live frontend-to-backend integration NOT_RUN** (§12.4). Open owner decisions D-A..D-D. Not `COMPLETED_APPROVED`; nothing archived; T1–T32 approvals preserved. No commit/push/cleanup. STOP for the owner's Checkpoint C decision.
-
-> **Previous S01 checkpoint (2026-11-17, D-132; T32 approval unchanged): T32 `[x] APPROVED` / closed.** The owner approves T32 on the unchanged D-131 evidence: backend **1,479 PASS / 0 FAIL / 0 ERROR**, SQL **50 PASS**, MyPy clean (194 files), frontend **962/962** twice, TypeScript/ESLint/build/security scan PASS, frozen OpenAPI identical; F1/F2/F3 resolved. **`openspec validate` remains NOT_RUN; authenticated live-backend integration remains NOT RUN.** Prior BLOCKED record (D-130, §E.80) and corrections (D-131, §E.81) preserved. T1–T32 and T21A APPROVED; **T33 is next pending and NOT authorized.** S01 remains IMPLEMENTING, no final acceptance. Approval record: `docs/seasontasks.md` §E.82/D-132. No commit/push/cleanup. STOP.
-
-> **Previous S01 checkpoint (2026-11-17, D-131; superseded by D-132): T32 `[ ] AWAITING_OWNER_APPROVAL` after bounded test-only corrections.** Backend **1,479 PASS / 0 FAIL / 0 ERROR**; SQL **50 PASS**; MyPy clean (194 files); frontend **962/962** twice; TypeScript/ESLint/build/security scan PASS; OpenAPI export identical to the frozen snapshot. Corrections touched only three test files (T21A control clone from `dms_ctl_tpl`; production account-admin gate installed in `auth_context`; lazy module preloaded in one T31 case). `openspec validate` NOT_RUN; **authenticated live-backend integration NOT RUN**. T31 remains `[x] APPROVED D-129`; T33 not authorized or started; S01 remains IMPLEMENTING, no final acceptance. Evidence: `docs/seasontasks.md` §E.81/D-131. No commit/push/cleanup. STOP for owner approval of T32.
-
-> **Previous S01 checkpoint (2026-11-17, D-130; superseded by D-131): T32 `[ ] BLOCKED` after owner-authorized execution.** Backend **1,422 PASS / 1 FAIL / 56 ERROR of 1,479**; SQL **50 PASS**; MyPy clean (194 files); frontend first run **961 PASS / 1 FAIL** (intermittent; rerun 962/962); TypeScript/ESLint/build/security scan PASS; OpenAPI export identical to the frozen snapshot. Failures: T21A lifecycle fixture vs T26 account-admin key reference (56 errors), RBAC-008 anti-escalation 503≠404, one intermittent frontend timing failure. Nothing fixed, weakened or waived. `openspec validate` NOT_RUN; **authenticated live-backend integration NOT RUN**. T31 remains `[x] APPROVED D-129`; T33 not authorized or started; S01 remains IMPLEMENTING, no final acceptance. Evidence: `docs/seasontasks.md` §E.80/D-130. No commit/push/cleanup. STOP for owner direction.
-
-> **Previous S01 checkpoint (2026-11-17, D-129; T31 approval unchanged): T31 `[x] APPROVED` / closed.** The owner approves T31 on the unchanged D-128 evidence: **85 files / 962 PASS / 0 FAIL / 0 SKIP**, all prior cases and the five original reproducing assertions retained/passing; TypeScript/ESLint/build/scans PASS; browser simulated integration **15 PASS / 0 FAIL**. **Authenticated live-backend integration remains NOT RUN; synthetic HTTP is not live evidence.** Prior BLOCKED record (D-127, §E.77) and correction record (D-128, §E.78) preserved. T1–T31 and T21A APPROVED; **T32 is next pending and NOT authorized; T33 pending.** S01 remains IMPLEMENTING, no final acceptance; milestone "Frontend integration verified" not complete. Approval record: `docs/seasontasks.md` §E.79/D-129. No commit/push/cleanup. STOP; older checkpoints below are historical.
-
-> **Previous S01 checkpoint (2026-11-17, D-128; superseded by D-129): T31 `[ ] AWAITING_OWNER_APPROVAL`.** Owner-authorized targeted F1/F2/F3 corrections implemented and verified: **85 files / 962 PASS / 0 FAIL / 0 SKIP**, all prior cases and the five original reproducing assertions retained/passing. TypeScript/ESLint/build/scans PASS; browser simulated integration **15 PASS / 0 FAIL**. **Authenticated live-backend integration NOT RUN; synthetic HTTP is not live evidence.** T30 remains `[x] APPROVED D-126`; prior T24–T30 and §E.77 failure evidence/frozen API/backend/PostgreSQL unchanged. S01 remains IMPLEMENTING, no final acceptance; T32/T33 not authorized or started. New evidence: `docs/seasontasks.md` §E.78/D-128. No commit/push/cleanup. Owner acceptance followed in D-129 (above); older checkpoints below are historical.
-
-> **Historical S01 checkpoint (2026-11-17, D-127; superseded): T31 `[ ] BLOCKED` after owner-authorized frontend verification.** Baseline 932 PASS; final **948 PASS / 5 FAIL / 0 SKIP, 84 files**, original 932 retained/passing. Three uncorrected defects: unauthorized Unit controls, late audit-cache repopulation and stale CSRF resync across accounts. TypeScript/ESLint/build/source-bundle scans PASS; browser simulated integration **13 PASS / 2 FAIL**. **Authenticated live-backend checks NOT RUN; mocked tests are not live integration evidence.** T30 remains `[x] APPROVED D-126`; T24–T30 evidence and frozen contract preserved; S01 remains IMPLEMENTING, no final acceptance. T32–T33 not authorized or started. Evidence/proposed corrections: `docs/seasontasks.md` §E.77; STOP for owner review. The older checkpoint below is history predating T31 authorization.
-
-> **Historical S01 checkpoint (2026-11-17, D-126; superseded):** **T30 minimal Platform Administration panel owner-approved (D-126, `[x]`; evidence `docs/seasontasks.md` §§E.75–E.76; live-backend checks NOT RUN); T31 is the next pending task and is not authorized.** Earlier: **T29 Usuarios and Permisos screens owner-approved (D-124, `[x]`; evidence `docs/seasontasks.md` §§E.73–E.74; live-backend probes NOT RUN); T28 approved (D-122); T30 is the next pending task and is not authorized.** Earlier: **T27 frontend session layer, login screen and client state owner-approved (D-120, checkbox `[x]`; evidence `docs/seasontasks.md` §§E.69–E.70); T28 is the next pending task and is not authorized.** Earlier in this checkpoint: T26 actual local cutover and bounded account-runtime correction executed, verified and **owner-approved** (D-118, checkbox `[x]`); real `p2` is 0031, DMS-Telecom ACTIVE, ten approved provisional accounts operational through the loopback S01 API. T24/T25 approvals and frozen artifacts preserved. Actual evidence: `docs/seasontasks.md` §§E.66–E.68. Task approval does not by itself accept S01 or authorize progression; earlier snapshots below retain their historical meaning.
+See [historical checkpoint banners](archive/seasons_history_S01_S02.md) for the S01–S02 record.
 
 > **Document type:** Operational roadmap and execution ledger (not a constitutional amendment, canonical requirement specification, or substitute for an OpenSpec change).
 >
-> **Version:** 1.0 — Initial planning draft  
+> **Version:** 2.0 — lean rewrite *(owner-ratified 2026-12-07)*. Removed S01/S02 roadmap text remains in Git history (`git show f0fa434:docs/Seasons.md`).
 > **Target repository location:** `docs/Seasons.md`  
 > **Project:** P2 / DMS-TELECOM WMS PRO  
 > **Execution strategy:** Backend-first → Database → API → Contract Freeze → Frontend → Verification  
 > **Implementation seasons:** **6**, each executing its own **9-phase SDD lifecycle**.  
 > **Authorization:** Only the project owner may approve scope, authorize implementation, accept a completed season, or approve progression to the next season. An agent may record an approval only **after receiving an explicit owner instruction**.
+>
+> **Ratification marker:** text marked is proposed policy. It takes effect only when the owner ratifies it; until then Checkpoints A and B stay separate, each task needs its own owner authorization and is verified independently. A marker on a heading covers only what this rewrite changed in that section; unchanged rules stay in force.
 
 ---
 
@@ -80,7 +50,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 **Authority precedence:** applicable ratified Constitution → approved canonical OpenSpec requirements and active approved deltas → subordinate architecture/design specifications → code → verified test evidence → illustrative HTML demo. This roadmap is a **coordination layer** and SHALL NOT override any source higher in this hierarchy.
 
-**Repository path check:** The provided IDE screenshot showed `docs/constitution.md`, `docs/Design Observation 2.txt`, `docs/Structure.txt` and a root `.agents.md` (since superseded by `AGENTS.md`); **do not rename or duplicate `AGENTS.md` without explicit authorization**. The exact HTML filename may include a suffix. Resolve paths by inspection.
+**Paths:** **do not rename or duplicate `AGENTS.md` without explicit authorization**. The exact HTML filename may include a suffix. Resolve paths by inspection.
 
 ### 0.3 Baseline and scope protection
 
@@ -93,6 +63,33 @@ Before preparing *each* season, read and reconcile the following repository reso
 7. No batch of unrelated cosmetic “improvements” is authorized. Preserve Option C styling only where a season explicitly touches the corresponding interface.
 8. Separate **existing functionality**, **pending change**, **proposed design choice**, and **unresolved decision** in every plan and report.
 
+### 0.4 Standing invariants (every season)
+
+Restated here from the Constitution, `AGENTS.md` and the S01/S02 baselines, which prevail. No season, tier or batch rule relaxes them.
+
+**Stock, transactions and audit**
+- Balances (General, FO, each Unidad) never go negative. PostgreSQL is the sole authority for stock transactions and persisted valuations; Python/React may only compute display values.
+- Transfers, returns and consumption closure are single atomic, idempotent transactions (`operaciones_idempotencia`), atomic **inside the authorized tenant database**.
+- `auditoria_eventos` and `actas_reportes` are append-only (migration 0022); correct with counter-transactions. Never edit applied Alembic revisions; historical rows keep legacy values.
+- Notifications never replace or erase audit events; clearing a notice does not change stock.
+
+**Identity, authorization and tenancy**
+- Identity comes only from the server session cookie (+ `X-CSRF-Token`); no header/query/body selects user or organization. Privileged operations require MFA step-up. Authorization is default-deny and enforced server-side.
+- Tenant is resolved only from `principal.organization_id`, fail-closed, never from client input or a default DB. A client-supplied name, URL, schema or connection string cannot select a database; a control-plane outage or unresolved mapping denies access or returns a safe service-unavailable response, **never default to another tenant database**.
+- One central control database plus **one independent operational PostgreSQL database per organization** (they MAY share a server/instance). Shared `tenant_id` tables or per-tenant schemas are **not** an acceptable substitute. Do not put operational tenant inventory into the control database.
+- No cross-tenant transfers, cross-database joins for operational data or distributed-transaction engine.
+- Concurrent requests and reused pooled sessions never carry one tenant's context into another's.
+- Identity, permission and administrative operations leave immutable audit evidence.
+- Tenant administrator permissions never silently become platform-global; ordinary users get no self-service privilege escalation path. Notices, reports and metrics stay within the authorized tenant and Unit scope.
+
+**Operations and secrets**
+- Migrations are per database, with independent revision state; a failed tenant migration MUST NOT silently mark other tenants as migrated. A tenant is activated only after its checks succeed.
+- No destructive legacy data migration, implicit tenant assignment of ambiguous records, or automatic dropping of partially provisioned databases without explicit approved recovery rules. **STOP** on unmappable or ambiguously owned records: no blind copy, deletion or reset.
+- Database roles are least-privilege. Connection strings and secrets never appear in API responses, HTML, browser data, commits or logs.
+
+**Contracts**
+- Contract evidence under `hashrelation/` (`s01/t25/`, `s02/t09/`) is frozen and never edited to absorb drift. `hashrelation/s01/t25/openapi.snapshot.json` is the frozen HTTP contract (`tests/test_openapi_contract.py`); it does not replace DB invariants, migrations or runtime authorization.
+
 ---
 
 ## 1. Six-season execution map
@@ -100,7 +97,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 | ID | Season | Primary dependency | Outcome / completion boundary | Status |
 | --- | --- | --- | --- | --- |
 | `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `ARCHIVED` (accepted D-136; archived D-138) |
-| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `APPROVED_FOR_IMPLEMENTATION` (D-145) |
+| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `CHECKPOINT_C_SIGNED_OFF` (D-163); promoted to `main`; not archived |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
 | `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
@@ -108,30 +105,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 
 ### 1.1 Dependency and change sequencing
 
-```text
-Approved constitutional + agent baseline
-                 |
-                 v
-S01 Identity / Tenant / Authentication / RBAC
-                 |
-                 v
-S02 Stock Status / Authorized Notifications
-                 |
-                 v
-S03 Direct Unit Consumption / Folios / Activities
-                 |
-                 v
-S04 Existing XLSX Report Adaptations
-                 |
-                 v
-S05 Configuration / Existing Catalog Relocation
-                 |
-                 v
-S06 Real Metrics & Analytics
-                 |
-                 v
-Owner accepts overall delivery; next evolution proposal may be opened
-```
+`S01 → S02 → S03 → S04 → S05 → S06 → owner accepts overall delivery; next evolution proposal may be opened`
 
 **Default:** one active implementing season at a time. The owner may authorize a different order only through a recorded dependency/risk assessment. An agent MAY research downstream seasons without modifying code or claiming that work is approved.
 
@@ -149,12 +123,12 @@ For `S01` through `S06`, the agent MUST use the following exact lifecycle names 
 | --- | --- | --- | --- |
 | **1. Constitución** | Read `docs/constitution.md`; confirm the ratified version (v3, D-137); check applicable invariants. | Source version/path, ratification status, applicable clauses and identified conflicts. | **STOP** if constitutional authority is unclear or the change violates binding rules. |
 | **2. Contexto Agente** | Read actual `AGENTS.md`, relevant subagents, existing specs, live code, migrations, tests and the season's source sections. | Current-state map; affected files/modules; preserved behavior; selected agent responsibilities. | **STOP** for missing source-of-truth context or an unresolved existing-vs-pending contradiction. |
-| **3. Especificación** | Draft an OpenSpec change (`proposal.md`, applicable `spec.md`, EARS requirements and acceptance mapping per actual repo conventions). Assign **unique** `[REQ-<DOMAIN>-<NUMBER>]` IDs; do not collide with existing IDs. | Proposed scope, in/out, requirements and evidence IDs, migration/compatibility risks. | Present change scope to owner; no implementation before approval. |
+| **3. Especificación** | Draft an OpenSpec change (`proposal.md`, applicable `spec.md`, EARS requirements and acceptance mapping per actual repo conventions). Assign **unique** `[REQ-<DOMAIN>-<NUMBER>]` IDs; do not collide with existing IDs. | Proposed scope, in/out, requirements and evidence IDs, migration/compatibility risks. | No separate owner sign-off here: it goes to Checkpoint AB with plan and tasks. No implementation before AB. |
 | **4. Clarificación** | Record every ambiguous rule, edge case and conflict; make decisions explicit instead of inventing requirements. | Decision log or clarification section with `OPEN/RESOLVED`, alternatives, owner decision and date. | **STOP** at unresolved decisions that affect data, security, finances, operations or acceptance tests. |
-| **5. Planificación** | Prepare backend-first `plan.md`: schema/transactions → APIs/services → tests → contract freeze → UI → acceptance/rollback. Map changed files and dependencies. | Architecture reasoning, incremental migration plan, risk and test matrix, contract freeze point. | Request owner approval of the plan before coding. |
-| **6. Tareas** | Prepare narrow `tasks.md` with independently verifiable ordered tasks; include owners/agents and test commands. | Task checklist, acceptance IDs, no more work than approved scope. | Only tasks approved for this season are executable. Each task needs its own owner authorization (see the change's `tasks.md` execution protocol). |
-| **7. Implementación** | Execute approved tasks in sequence: **DB → API → backend validation → contract freeze → frontend → frontend validation**. | Committed diffs or working-tree references, migrations, OpenAPI/schema contract, tests and screenshots where relevant. | Do not continue after a failed gate; no unrelated refactoring or silent contract changes. |
-| **8. Validación y Auditoría** | Run relevant automated tests, security/tenant checks, regression tests, static/build checks, OpenSpec validation, domain-specific acceptance and drift audit. Submit results to owner. | Exact commands, pass/fail logs, requirement-to-test traceability, unresolved issues, rollback instructions and demo/production truthfulness. | Agent reports **AWAITING_OWNER_APPROVAL**; only explicit owner acceptance permits `COMPLETED_APPROVED` and formal archive. |
+| **5. Planificación** | Prepare backend-first `plan.md`: schema/transactions → APIs/services → tests → contract freeze → UI → acceptance/rollback. Map changed files and dependencies. | Architecture reasoning, incremental migration plan, risk and test matrix, contract freeze point. | No separate re-approval between spec and plan. No coding before Checkpoint AB. |
+| **6. Tareas** | Prepare narrow `tasks.md` with independently verifiable ordered tasks; include owners/agents and test commands. | Task checklist, acceptance IDs, no more work than approved scope. | Submit all five artifacts at Checkpoint AB (§10.2). Only tasks approved for this season are executable (§2.4). |
+| **7. Implementación** | Execute approved tasks in sequence: **DB → API → backend validation → contract freeze → frontend → frontend validation**. | Committed diffs or working-tree references, migrations, OpenAPI/schema contract, tests and screenshots where relevant. | Do not continue after a failed gate; no unrelated refactoring or silent contract changes. Batch and stop rules: §2.4. |
+| **8. Validación y Auditoría** | Run relevant automated tests, security/tenant checks, regression tests, static/build checks, OpenSpec validation, domain-specific acceptance and drift audit. Submit results to owner. Verification depth follows the season tier (§2.5). | Exact commands, pass/fail logs, requirement-to-test traceability, unresolved issues, rollback instructions and demo/production truthfulness. | Agent reports **AWAITING_OWNER_APPROVAL**; only explicit owner acceptance permits `COMPLETED_APPROVED` and formal archive. |
 | **9. Evolución** | After approval, archive the accepted OpenSpec change by the repository's formal process; record links/commit ID in this ledger and prepare the next season's discovery. | Archive identifier, canonical spec update (if applicable), approval record, next season prerequisites. | **No automatic activation of the next season.** Owner must authorize its scope separately. |
 
 ### 2.1 Required work products per season
@@ -166,7 +140,7 @@ Within the relevant, convention-compliant `openspec/changes/<season-change-id>/`
 - `plan.md`: bounded backend-first technical design and migration plan.
 - `tasks.md`: actionable small tasks with linked requirement IDs and verification steps.
 - `clarifications.md` / `decisions.md` / QA evidence: use the existing canonical repo conventions, not a parallel documentation system if one already exists.
-- **Owner rule (2026-11-04) — five artifacts per season change:** `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md` (the latter produced in phase 6 from the approved specification and plan). This **adds to, and does not reduce,** the three artifacts required by the former `.agents.md` §6 (`spec.md`, `plan.md`, `tasks.md`; superseded by `AGENTS.md`). `spec.md` is the canonical requirements source; `ears.md` is a derived artifact kept one-to-one with it and is not an independent authority. Requirement identifiers are `[REQ-<DOMAIN>-<N>]`; task identifiers remain `T1..Tn` (cross-referenced as `S0X/Tn` in `docs/seasontasks.md`).
+- **Five artifacts per season change (owner rule, 2026-11-04):** `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md`. `spec.md` is the canonical requirements source; `ears.md` is a derived artifact kept one-to-one with it and is not an independent authority. Requirement identifiers are `[REQ-<DOMAIN>-<N>]`; task identifiers remain `T1..Tn` (cross-referenced as `S0X/Tn` in `docs/seasontasks.md`).
 - Tests, migration files, implementation diffs, API contracts, build evidence and approval evidence as appropriate.
 
 **Sizing heuristic, not a rigid arbitrary cap:** Aim for one coherent change set with about 3–7 meaningful backend tasks and one narrowly scoped frontend integration block where feasible. Split large tasks or create *owner-approved subchanges* if that boundary would otherwise produce unreadable specs. Never omit a needed requirement/test solely to satisfy a numerical limit.
@@ -200,231 +174,62 @@ For every season:
 - Record actual test results and limitations honestly (`PASS`, `FAIL`, `NOT_RUN` with reason); screenshots or code review alone are not test evidence.
 - Owner approval is **separate from** technical verification. Neither an AI review nor a green test suite is approval by the owner.
 
----
+### 2.4 Batch execution inside an approved scope
 
-## 3. Season S01 — Identity, Tenant, Authentication & RBAC
+The Checkpoint AB approval authorizes the approved tasks `T01..Tn` as one continuous batch, in order, unless the owner's wording narrows it (for example, to a baseline task only). Each task is verified, as its tier requires, **before the next task starts**; no owner approval is needed between tasks.
 
-**CURRENT — T25 APPROVED / CLOSED; API CONTRACT FROZEN (2026-11-16, D-116).** The owner explicitly confirms T25 on the unchanged D-115/§E.57 evidence: backend **1,232 PASS**, SQL **50 PASS**, zero failures/errors/skips, complete 74-module coverage with the 18 contract cases included; 101 authorized changes; four fresh scoped reviewer PASS for `openapi.snapshot.json` SHA-256 `5759afb416ca6ed52be5bfb0561521db0d2cb4a83a4406420ad66313a858e141`. Full MyPy remains FAIL with eight existing B-008 errors only (187 files, zero new); no global type/build/release or final S01/production certification is claimed. T24 remains `[x]` D-114 rehearsal-only; T25 `[x]`; T26+/frontend unauthorized. Any later contract change reopens T25. Approval: `docs/seasontasks.md` §E.58/D-116. **B-008 was subsequently RESOLVED under D-117 (§E.59): global MyPy clean across 187 files, frozen T25 artifacts unchanged.** Earlier notices below are historical.
+The batch **MUST stop and hand back to the owner** on any of:
 
-**PREVIOUS — T25 SEVEN-RESPONSE EXCEPTION APPROVED D-115; INCOMPLETE REGRESSION BLOCKS FREEZE (2026-11-16).** The owner explicitly approved exactly the seven automatic `422 HTTPValidationError` removals, recorded in active `t25.approved-exceptions.json`, plan §4 and `docs/seasontasks.md` §E.55. All 101 differences are authorized and focused contract tests pass 18/18. The full backend run was terminated by the 1,200-second tool timeout without final summary/JUnit (last progress 93%); no full PASS or retry. Both disposable clusters stopped. SQL/static suites and fresh required reviewer signoffs deferred; T25 stays `[ ]` BLOCKED, API **NOT FROZEN**. T24 remains `[x]` D-114, rehearsal only; T26+/frontend unauthorized. Execution evidence §E.56 and `t25.validation-results.json`; earlier notices below are historical. STOP for owner review.
+- **(a)** a contract change (`hashrelation/` or OpenAPI);
+- **(b)** a schema or migration change;
+- **(c)** a `FAIL` from the verifier;
+- **(d)** crossing into a new season;
+- **(e)** an explicit owner gate marker in `tasks.md` (write it as `OWNER GATE`).
 
-**PREVIOUS — T25 OWNER-AUTHORIZED, BLOCKED AT CONTRACT-DIFF GATE (2026-11-16).** All prerequisites T20/T21/T21A/T22/T23/T24 APPROVED; T24 stays `[x]` under D-114 as a rehearsal only. Authentic pre-S01 code `c9b74ae…` was reconstructed and diffed against the actual current OpenAPI: 16 planned operations and 22 supporting schemas added; 58 approved `X-Actor` header removals; **seven legacy GET `422` response removals with no listed approved exception**. Actual `@arq-reviewer` confirms the blocker; other signoffs and backend regressions NOT_RUN at the owner's explicit stop gate. T25 stays `[ ]` `BLOCKED`; API **NOT FROZEN**. Owner resolution required; T26+, real cutover and frontend unauthorized. Evidence: active `t25.contract-review.md` / `t25.contract-diff.json`, `docs/seasontasks.md` §E.54. Earlier status notices below are historical; no production certification is implied.
+How the stops apply:
 
-**PREVIOUS — T24 APPROVED / CLOSED AS A RESTORED-COPY REHEARSAL (2026-11-16, D-114).** The owner explicitly approves T24 as a completed restored-copy migration rehearsal on the verified Phase B, Phase C (`PHASE_C_REHEARSAL_PASS`, §E.50) and isolated acceptance follow-up (`T24_ACCEPTANCE_FOLLOWUP_PASS`, §E.52) evidence; checkbox `[x]`. **Rehearsal acceptance is not production certification** (`production_certified: false`; `test_only_activation: true`): no real `p2` cutover, Tenant #1 registration in the real control database or real account was performed. The real-database clauses of AC-MIGR-006.1 and AC-TENANT-006.1 (database keeps the name `p2`) and the real-account inputs are carried forward to T26, unmet and unauthorized. AC-MIGR-009.1 evidence is the pre-existing `backend/tests/test_migracion_0031.py`, not re-executed. T25–T33 remain pending/unauthorized. Approval record and evidence: `docs/seasontasks.md` §§E.50–E.53/D-114. Earlier T24 snapshots below are historical.
+- Stop **before** making an (a) or (b) change or passing an (e) marker, even if the approved plan already describes it; stop at once if one is discovered mid-task.
+- Only a passing verification starts the next task: a `BLOCKED` verdict or a failed check stops the batch like a `FAIL`.
+- After a stop, work resumes only on an explicit owner instruction.
+- A verified task is recorded as verified, **not** as owner-approved. A PASS is not owner approval.
+- The batch rule relaxes none of the `AGENTS.md` Boundaries (ASK FIRST / NEVER), the STOP rules of §2 or the contract re-freeze of §2.2.
 
-**CURRENT — T23 APPROVED / CLOSED; T24 AUTHORIZED ONLY, BLOCKED AT OWNER-INPUT GATE (2026-11-12, D-113).** T23 `[x]` accepts the unchanged D-112 / §E.45 suite and results: 6 provisioning + 4 migration critical tests, focused 10 PASS, related 160 PASS, full backend 1151/0/0, SQL 50/0/0, focused MyPy clean and full MyPy eight B-008 only, on disposable T6 PostgreSQL. T24 was explicitly authorized only; dependencies T7 D-046, T8 D-050, T11 D-056, T12 D-058 and T13 D-060 are APPROVED, but execution stopped before implementation because the mandatory owner-supplied actor→login→role list is absent from the authorization and the repository. T24 remains `[ ]` **`BLOCKED`**; no code, test, restored-copy rehearsal, database or real-`p2` operation was performed. T25–T33 remain pending/unauthorized. Evidence: `docs/seasontasks.md` §E.46. **STOP for owner input.** All earlier status snapshots below are historical and superseded by this notice.
+### 2.5 Verification tiers by blast radius
 
-**PREVIOUS — T23 IMPLEMENTED / VERIFIED, `AWAITING_OWNER_APPROVAL` (2026-11-12, D-112; explicit T23-only Build authorization).** New `backend/tests/test_aprovisionamiento.py` (6 critical tests) and `backend/tests/test_migraciones_tenants.py` (4 critical tests) verify end-to-end tenant-B provisioning/idempotence, per-step failure/retry, runtime-role denials, metadata-only verification, CLI activation/routing, CLI-runner equivalence, A/B manifest independence, unexpected-revision isolation, control-chain independence and canonical 0031 schema equality, on disposable T6 PostgreSQL only. Focused **10 PASS**, related **160 PASS**, full backend **1151/0/0** (1141 baseline + 10), SQL **50/0/0**, focused MyPy clean and full MyPy eight B-008 only. Checkbox held `[ ]`; T24–T33 pending/unauthorized; no production/canonical change, commit or branch. Evidence: `docs/seasontasks.md` §E.45.
+| Season | Risk tier | Executor rule | Verification rule | Owner gates |
+| --- | --- | --- | --- | --- |
+| `S03` — direct consumption: stock mutations, atomicity, non-negative balances | **STRICT** | Implementer MUST differ from verifier | Independent verification of each task; multi-agent review (independent verifier + at least one auditor), full regression and DB-level evidence | AB · §2.4 stops · C |
+| `S04` — XLSX mapping | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB (incl. exact worksheet/cell mapping) · §2.4 stops · C |
+| `S05` — UI catalog relocation | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB · §2.4 stops · C |
+| `S06` — read-only dashboard | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB (incl. event-inclusion and valuation policy) · §2.4 stops · C |
 
-**PREVIOUS — T22 APPROVED / CLOSED; T23 AUTHORIZED ONLY, NOT STARTED (2026-11-12, D-111).** T22 `[x]` accepts the unchanged D-110 / §E.43 suite and results: 7 critical tests, focused 7 PASS, related 251 PASS, full backend 1141/0/0, SQL 50/0/0, focused MyPy clean and full MyPy eight B-008 only, on disposable T6 PostgreSQL. T23 remained `[ ]` `AUTHORIZED`; dependencies T11 D-056, T12 D-058, T13 D-060 and T19 D-072 are APPROVED, and the mandatory acceptance mapping is recorded in `docs/seasontasks.md` §E.44. No implementation, test, database, production/canonical, commit or branch change was made in that approval turn; T23 started only after the owner explicitly authorized the mode transition. T24–T33 remained pending/unauthorized.
-
-**PREVIOUS — T22 IMPLEMENTED / VERIFIED, `AWAITING_OWNER_APPROVAL` (2026-11-11, D-110; explicit T22-only authorization).** New `backend/tests/test_aislamiento_tenants.py` (7 critical tests) verifies overlapping A/B identifiers, read/write isolation with B checksum preservation, forged header/path/query/body selectors, deactivated/expired/revoked identity, forged Unit scope, anonymous/PA boundaries, concurrency/pool reuse and fail-closed control outage/missing mapping/non-ACTIVE/tenant outage/revision mismatch with no default tenant, on disposable T6 PostgreSQL only. Focused **7 PASS**, related **251 PASS**, full backend **1141/0/0** (1134 baseline + 7), SQL **50/0/0**, focused MyPy clean, full MyPy eight B-008 only. T22 checkbox held `[ ]`; T1–T21/T21A remained APPROVED; T23–T33 were pending/unauthorized; no production/canonical change, commit or branch. Evidence: `docs/seasontasks.md` §E.43.
-
-**PREVIOUS — T21A and T21 APPROVED / CLOSED (2026-11-11, separate owner decisions D-108/D-109).** T21A `[x]` accepts D-107 / `docs/seasontasks.md` §E.41 implementation, verification, completed AC-P09-C and documented limitations (D-108). T21 `[x]` separately accepts its original D-100 / §E.37 evidence together with T21A's completed residual coverage (D-109). Both evidence records remain separate and unchanged; T1–T20 and prerequisite D-106 approvals are preserved. All T22 dependencies are APPROVED: T14 D-062, T16 D-066, T6 D-048, T21 D-109 and T21A D-108. **T22 remains PENDING/unauthorized and not started; STOP for separate owner authorization.** S01 remains `IMPLEMENTING`; T23–T33 pending/unauthorized. B-008, P13's absent numeric pool-release bound, OpenSpec tooling, T25 freeze and later release/deployment gates remain unchanged. Approval/dependency record: §E.42. All earlier status snapshots below are historical and superseded by this notice.
-
-**CURRENT — T21A IMPLEMENTED / VERIFIED, `AWAITING_OWNER_APPROVAL` (2026-11-11, D-107; D-106 authorization).** Restricted lifecycle API and AC-P09-C completion verified on actual runtime/disposable PostgreSQL: focused 56 PASS, cross-module 170 PASS, full backend **1134/0/0**, SQL **50/0/0**, focused MyPy clean, full MyPy eight B-008 only. Checkbox `[ ]`; no T21/T21A acceptance inferred. Prerequisite D-104/D-105 was approved by owner D-106; T1–T20 approvals and T21's original partial evidence/status are preserved. T22–T33 remain unauthorized, T25 freeze still future. Exact evidence, traceability and limitations: `docs/seasontasks.md` §E.41. Earlier paused/in-progress summaries below are historical. **STOP for explicit owner approval.**
-
-**CURRENT — Runtime prerequisite correction verified, awaiting owner approval (2026-11-11, D-104/D-105).** Scope was only the D-103 control-runtime grant correction. Exact column privileges, actual `dms_control_rt` SQL/HTTP, denied operations, repeatability and atomic bootstrap audit evidence are in `docs/seasontasks.md` §E.40: relevant regression 219 PASS, SQL 50 PASS, focused MyPy clean, full MyPy eight B-008 only. T21A remains unchecked and BLOCKED/paused until explicit prerequisite acceptance and authorization to resume; no lifecycle endpoint or T22 work. T1–T20 approvals and T21 awaiting approval/AC-P09-C partial are preserved. Earlier blocked/pending annotations below are historical; STOP for owner approval.
-
-**CURRENT — T21A BLOCKED (2026-11-11, D-102/D-103).** Owner accepted D-101 and explicitly authorized T21A only. Actual bootstrap runtime privilege verification on disposable PostgreSQL reproduced missing organization SELECT/UPDATE and account/session SELECT; five statements denied `42501`. The D-101 missing-grant owner gate is active: no endpoint/test/grant/bootstrap implementation, no T21A completion/approval. T1–T20 remain APPROVED; T21 stays `AWAITING_OWNER_APPROVAL`/AC-P09-C partial; T22–T33 remain unauthorized. Stop for a narrowly scoped owner decision on control-runtime grants; `docs/seasontasks.md` §E.39. Earlier D-101 pending/unauthorized annotations are historical.
-
-**CURRENT — T21A governance amendment approved (2026-11-11, D-101).** T1–T20 remain APPROVED, including T19 D-072. T21 remains `AWAITING_OWNER_APPROVAL` (`[ ]`) with AC-P09-C partial; existing evidence is preserved. **T21A — Organization Lifecycle State-Change API and AC-P09-C Completion** is inserted before T22, `PENDING` and not authorized to implement. Its restricted PA/MFA lifecycle contract and session/in-flight clarifications are approved in the active S01 artifacts. The owner permits future separately authorized T21A execution before T21 approval only under the explicit exception in `tasks.md`. **T22 requires T21 and T21A APPROVED and separate authorization**; T25 explicitly depends on T21A. T22–T33 remain pending/unauthorized with their original numbering. Earlier missing-interface/pending-decision and task-state summaries below are historical; plan approval does not claim implementation or complete AC-P09-C evidence. See `docs/seasontasks.md` §E.38; STOP for T21A implementation authorization.
-
-> **Precedence note (2026-11-04, status/evidence annotation; the scope text below is unchanged — §9.4).** The approved S01 change (`openspec/changes/2026-11-s01-identidad-tenant-rbac/`; `spec.md` v3.1 approved at Checkpoint A) takes precedence over this roadmap wherever they differ (§0.2). In particular: one company = one tenant (Tenant #1 = DMS-Telecom on `p2`); each operational account belongs to exactly one organization; a separate Administrador de Plataforma exists; roles are Administrador de Plataforma, Administrador de Organización, Supervisor Zonal (assigned Units; no Zone entity) and Técnico Cuadrilla; there is **no organization selector at login and no tenant switching** for operational accounts (the header shows a read-only organization indicator), so the S01.1/S01.3/S01.4/S01.5 wording about eligible tenants, selectors, switching and multi-tenant membership does not apply; tenant lifecycle is PROVISIONING / PENDING_ADMIN_ACTIVATION / ACTIVE / FAILED / SUSPENDED; the S01.3 clarifications are resolved by decisions C1–C23 and Q1–Q12 (`spec.md` §9). Checkpoints A/B are approved; T1–T10 approved/closed (D-033/D-035/D-038/D-040/D-042/D-046/D-048/D-050/D-052/D-054); T11 was authorized alone, executed/verified and approved (D-056); T12 was authorized alone, executed/verified and approved (D-058); T13 was authorized alone, executed/verified and approved (D-060); T14 was authorized alone, executed/verified and approved (D-062); T15 was authorized alone, executed/verified and approved (D-064); T16 was authorized alone, executed/verified, corrected for F1–F6, independently revalidated and approved (D-066); T17 was authorized alone, executed/verified and approved with transfer-read option A (D-068); T18 was authorized alone, executed/verified and approved (D-070); T19 was explicitly authorized alone (Platform and Audit API only), executed/verified and awaits owner approval (D-071); T20–T33 remain pending; execution stopped, no next task authorized.
-
-**Priority:** 1 / 6 · **Initial status:** NOT_STARTED  
-**Goal:** Establish trusted, server-enforced identity and organizational/resource authorization **on the mandatory hybrid database-per-tenant architecture**: one central identity/control database plus one independent operational PostgreSQL database per organization.  
-**Source focus:** `Design Observation 2.txt` → *Inicio Sesion Usuario*, *Configuración → Usuarios / Permisos*, *Inventario general* (tenant/user selectors) and its approved database-distribution reference; `Structure.txt` → Gap Analysis *Inicio de Sesión y RBAC*, *Top Navigation Bar*, *5.1*, *5.4* and its approved architecture reference; `constitution.md` → **§3.4 (mandatory database topology)**, §§3–4, 9, 10, 11, 12.
-
-**Constitutional prerequisite:** S01 MUST implement Constitution §3.4 **once its amendment is ratified**. If the checked-in `docs/constitution.md` still says *Proposed Amendment* and ratification evidence is absent, the agent MUST mark this as `BLOCKED` for implementation, request formal ratification, and perform discovery/specification only as authorized. The topology is **not an open choice among shared tables, shared schemas, and independent databases**. Ratification controls when it becomes binding; this roadmap does not ratify it by itself.
-
-**T21 IMPLEMENTED / VERIFIED — 2026-11-11, `AWAITING_OWNER_APPROVAL` (not approved; checkbox `[ ]`).** T1–T20 approved/closed; T22–T33 pending/unauthorized. AC-P09-A/B/D/E/F verified; **AC-P09-C partial** (PA provisioning request/query, PA-visible `SUSPENDED`, no operational access/tenant checkout/operational role; the create→provision→verify→suspend lifecycle transition has no approved interface and remains pending an owner decision). Focused T21 79/0/0, cross-module 184/0/0, full backend 1031/0/0, SQL 50, MyPy eight B-008 only; disposable T6 only; no production/canonical change; no commit (`docs/seasontasks.md` §E.37).
-
-**T20 APPROVED / CLOSED (2026-11-10, D-099) — supersedes every T20 status annotation below.** T1–T20 approved/closed; T21–T33 pending and unauthorized; next in sequence T21 (not authorized). Backend 952/0/0, SQL 50, MyPy eight B-008; limitations preserved for T21/T22/T25 and B-008 (`docs/seasontasks.md` §E.36).
-
-**Latest (2026-11-10, D-097/D-098):** independent-audit findings **F1/F2 corrected and verified** (tests only): the retired section-scope test now proves General/FO read grants never authorize stock administration (exact denial, no mutation, correlated audit, OA control); E03/E04 audit assertions check exact tenant, target, correlation = `X-Trace-Id` and timestamp. Backend **952/0/0**, SQL **50**, MyPy **eight B-008 only**. T20 stays **`[ ]`, awaiting explicit owner acceptance**; evidence `docs/seasontasks.md` §E.35. T21–T33 unauthorized; no commits.
-
-**Latest (2026-11-10, D-095/D-096; supersedes the E05/E06 stop below):** E05 and E06 Option 1 **APPLIED**. Full backend **952 PASS / 0 FAIL / 0 ERROR** (918 baseline IDs retained, all 66 baseline failures recovered, zero regressions), SQL **50 PASS**, MyPy **eight B-008 only**. T20 is **`[ ]` unchecked/unapproved, awaiting the owner's explicit acceptance** (`AWAITING_OWNER_APPROVAL`); evidence in `docs/seasontasks.md` §E.34, including the review of `test_scope_general_sin_alcance…` (unchanged; section-scope premise vestigial — optional owner decision). T21–T33 unauthorized; no commits/branches.
-
-**Latest (2026-11-10, D-093/D-094; supersedes the E04 stop below):** E04 is **IMPLEMENTED and VERIFIED** (`security.py` now covers the catalog and FO-material `valor_unitario` PATCH denials; 15 focused guards). Quick-operator and multi-origin modules migrated. Backend **950 PASS / 2 FAIL / 0 ERROR** (918 baseline IDs retained, zero regressions), SQL **50 PASS**, MyPy **eight B-008 only**. T20 stays **`BLOCKED` `[ ]`**, incomplete/unapproved; **STOP at owner gates E05** (`test_REQ_P2_INV_001…`: actor literal `qa` vs R12 OA-only) **and E06** (`test_REQ_TRFM_006…`: retired section scope; observed 201) — exact evidence and proposals in `docs/seasontasks.md` §E.33. T21–T33 unauthorized; no commits/branches.
-
-**Latest (2026-11-10, D-091/D-092; supersedes the compaction checkpoint below):** E03 is **IMPLEMENTED and VERIFIED** (`backend/app/security.py`, 19 focused guards; E01/E02/security regressions 178 PASS). Valor Unitario setup migrated. Backend **884 PASS / 53 FAIL / 0 ERROR** (same 918 IDs + 19 new, zero regressions), SQL **50 PASS**, MyPy **eight B-008 only**. T20 stays **`BLOCKED` `[ ]`**, incomplete/unapproved; **STOP at new owner gate E04** — PATCH `/api/v1/fibra/materiales/{id}` expects canonical `AUTHORIZATION_FAILED` for `valor_unitario`; proposal in `docs/seasontasks.md` §E.32. 52 quick-operator/multi-origin context cases remain. T21–T33 unauthorized; no commits/branches.
-
-**Compaction checkpoint (2026-11-10, D-089/D-090; supersedes preceding status annotations only):** T1–T19 approved; T19/AC-P09-C limitation preserved (lifecycle verification remains T21). T20 **unchecked/incomplete/unapproved**; A01–A21/E01/E02 preserved. **E03's narrowly bounded correction is owner-authorized but NOT IMPLEMENTED/NOT VERIFIED.** Read `docs/seasontasks.md` §E.31 first after `/compact`; recover applicable governance/Git, then resume E03 in Build mode and subsequent authorized T20 migration until another mandatory gate. Latest verified baseline remains backend **852 PASS / 66 FAIL / 0 ERROR**, SQL **50 PASS**, **eight existing B-008 MyPy errors**, focused 111 files clean; 65 context failures plus E03, exact prior evidence §E.30. This checkpoint edits existing records only; no code/tests/DB mutation/commit/branch. T21–T33 unauthorized; no canonical requirement, architecture, scope or dependency change.
-
-### S01.1 Business requirements in scope
-
-1. Identify the signed-in **Usuario** and effective **Rol** in the header; only show allowed **Organización / Tenant** choices.
-2. Support the documented business role concepts: **Administrador**, **Supervisor Zonal**, and **Técnico Cuadrilla**, with module-level `Ver`, `Crear`, `Editar`, `Eliminar` plus explicit domain actions where needed.
-3. Enforce resource scope: organization, zone when configured, and explicitly assigned **Unidad / cuadrilla**. Tenant administrator permissions must not silently become platform-global permissions.
-4. Support **Usuarios** administration: create, edit, activate/deactivate and assign roles and Units; preserve and respect the pre-existing modules' access rules.
-5. Support **Permisos** administration: inspect/edit the authorization matrix as allowed; never give ordinary users a self-service privilege escalation path.
-6. Produce an institutional login experience aligned with the seven conceptual groups described in the observation: header, optional demo-profile selection, permission summary, credentials, eligible organization, session preference, and actions.
-7. Production sessions, password processing, MFA for privileged actions, login failure handling, account deactivation and tenant switching must be enforced through trusted backend/security boundaries. Demo profile switching is **only** a test/demo affordance and must not change identity through a client-side dropdown.
-8. Add only the necessary **Usuarios / Permisos** navigation scaffolding under Configuración. **Catalog relocation is reserved for S05.**
-9. **Mandatory central control database:** Provide one centralized PostgreSQL database for organizational identities, accounts, authentication/session-related authoritative records, memberships, roles, permissions, Unit/zone assignments as designed, and a protected tenant-to-database routing registry. Do not put operational tenant inventory into this control database.
-10. **Mandatory independent operational database per tenant:** Provision a separate PostgreSQL **database** for every organization/tenant containing that organization's operational inventory, Units, stock movements, consumption, activities, and operational report records. A shared database with per-tenant `tenant_id` tables or separate schemas within one operational database is **not** an acceptable substitute.
-11. **Shared physical infrastructure is allowed:** `dms_control` and tenant databases MAY run in the same PostgreSQL instance/server. Separate physical servers are NOT required by this season; preserving the ability to relocate a tenant database later is a design consideration, not permission for an unrequested deployment project.
-12. **Tenant lifecycle and routing:** Tenant creation/onboarding, database provisioning, schema setup/migrations, activation, suspension, connection selection, database permissions, backups/recovery boundaries, and access failures MUST be specified and verified. Only the authenticated and authorized server-side tenant context may determine the operational database; a client-supplied name, URL, schema, or connection string cannot select it. A control-plane outage or unresolved mapping must fail closed.
-
-### S01.2 Explicit exclusions and unchanged behavior
-
-- No rewrite of General/FO/Unit inventory or transfer/return transaction engines.
-- No full redesign of all module screens to match the HTML; implement only relevant authentication, header context and configuration interfaces.
-- No presumption that branches, subsidiaries or zones are identical to independent tenants. **Database-per-tenant is mandatory under ratified Constitution §3.4**; deciding which business entities qualify as distinct tenants still requires approved domain mapping. Do not substitute a shared-table or schema-per-tenant model.
-- No production use of the HTML's fictitious users, `Demo123!`, localStorage sessions or simulated MFA.
-- No work on stock notifications, direct consumption, report recalculation, catalog movement or metrics beyond a minimal protected placeholder strictly required by the approved integration plan.
-- No tenant-to-tenant stock transfers, cross-database joins for operational data, new distributed-transaction engine, forced separate physical servers, or unrelated SaaS billing/infrastructure work. Existing same-tenant transaction invariants MUST remain intact.
-- No destructive legacy data migration, implicit tenant assignment of ambiguous records, or automatic dropping of partially provisioned databases without explicit approved recovery rules.
-
-### S01.3 Clarifications requiring explicit decisions
-
-- Definition of tenant versus company, branch, subsidiary and operational zone; **mapping into independent operational databases is fixed by Constitution §3.4**. Clarify only tenant boundaries, database routing mechanics, provisioning and recovery—not whether shared schemas/tables could replace independent databases.
-- Can a user belong to several tenants? How is membership provisioned/revoked? Are roles tenant-scoped? Which identities are global?
-- Which Unit/zone resources can each role read, edit, transfer from, or export? Distinguish admin of one tenant from platform superadmin.
-- Existing production identity model, accounts and migrations: retain/extend/migrate rather than replace by assumption; identify where legacy operational data belongs and obtain owner approval for any ambiguous tenant attribution.
-- Control database versus tenant database ownership of each entity; handling of shared catalogs, identity references, operational audit records, and cross-database identifiers without assuming direct PostgreSQL foreign keys across databases.
-- Provisioning workflow: who can create a tenant, unique database identifiers, naming/connection registry, roles/credentials, migration baseline, activation criteria, suspended/incomplete tenant behavior, retry and compensating cleanup policy.
-- Runtime connections: per-request tenant resolution, connection pools and cache invalidation, credential rotation, tenant switching, maximum connections, outage behavior, and avoidance of tenant context reuse across sessions/requests.
-- Independent schema-version rollout and data migration strategy for all existing/new tenant databases, including dry runs, backfills, database-by-database tracking, rollback/restore evidence, and partial migration failures.
-- Backup/restore and recovery scope for the control database and each tenant database, plus explicit boundaries for operations that could otherwise require a cross-database transaction.
-- MFA enrollment, step-up frequency, recovery policy; secure session persistence and revocation rules.
-- Role matrix for any sensitive action not covered by simple CRUD (e.g., stock adjustment, export, confirmation, permission modification).
-- Whether demo-profile cards exist only in a non-production environment and how that environment is segregated.
-
-### S01.4 Backend-first execution packages
-
-**Mandatory architecture target (Constitution §3.4)**
-
-```text
-PostgreSQL instance(s) — may be on ONE physical server
-├── dms_control                 [example name only]
-│   ├── organizations / tenants
-│   ├── identities / users / sessions
-│   ├── memberships / roles / permissions / assignments
-│   └── secure tenant database routing metadata
-├── dms_tenant_a                [independent PostgreSQL database]
-│   └── General / FO / Units / movements / consumption / activities / reports
-└── dms_tenant_b                [independent PostgreSQL database]
-    └── General / FO / Units / movements / consumption / activities / reports
-```
-
-Database names and table boundaries in this diagram are **illustrative**, not a new naming mandate. An organization's operational records MUST be in its own PostgreSQL database, even when instances/hosts are shared. The central database stores the data needed for identity/control/routing, **not pooled operational inventory**. The approved specs MUST define any shared/global reference data and where audit evidence is stored without violating tenant boundaries.
-
-**DB / inventory of the current system (before migrations)**
-- Inspect existing account, role, Unit, catalog, inventory, reports, audit schema, stored functions, Alembic revision history (or the repository's actual migration system), credentials and authorization checks. Produce a central-versus-tenant **data ownership matrix** for each existing entity/table.
-- Identify any existing single-database operational records, map them to their correct organization with evidence, record row counts/checksums and references, and **STOP** on unmappable or ambiguously owned records. Preserve history and business invariants; no blind copy, deletion or reset.
-- Specify which tables belong in the central control DB (identity, organizations, memberships, roles, permissions, authorized routing metadata) and which must reside in each independent operational tenant DB (inventory/Units/movements/consumptions/activities/reports and their operational support records). No cross-database foreign key is to be assumed.
-
-**DB / provisioning, migrations and recoverability**
-- Implement an **idempotent, authorized tenant provisioning workflow** as approved in `plan.md`: allocate a unique operational PostgreSQL database, set least-privilege DB roles/credentials, apply approved schema and initial migrations, register the database in the protected central control registry, and mark the tenant active **only after checks succeed**.
-- Distinguish `PENDING/PROVISIONING/ACTIVE/FAILED/SUSPENDED` or an owner-approved equivalent for tenant lifecycle; handle retries/partial failures without exposing a half-initialized database or automatically destroying business data.
-- Make migration execution **per database**, with independent revision/state tracking and a manifest of target databases, applied versions, dry-run results and failures. Establish safe sequencing for control-plane and operational schemas; a failed tenant migration MUST NOT silently mark other tenants as migrated.
-- Define backup/restore and rollback procedures for **each tenant database and the central control database**, including a recovery drill for provisioning or migrations. Cross-database operations are not assumed atomic; design safe staged control-plane coordination without expanding the existing intra-tenant stock transaction engine.
-- Migrate pre-existing records to the correct operational database only through an owner-approved, tested reconciliation/cutover plan. Verify counts, relationships, stock balances, movements, audit/folio history, and the ability to restore the pre-migration state.
-
-**API / services and safe connection resolution**
-- Keep identity, login, memberships, role/action assignments, and tenant routing decisions authoritative in the **central control database**. Resolve tenant from the authenticated principal's authorized membership (and explicit permitted selection), **not** from arbitrary request headers, database names, schema parameters or user-controlled connection URLs.
-- Implement a server-side tenant database connection resolver with a **deny-by-default** allowlisted registry and well-scoped request/unit-of-work session lifecycle. Prevent accidental reuse of a previous tenant's connection or ORM session; handle pooling, timeouts, connection failures and credential rotation without secret leakage.
-- Establish separate, least-privilege database credentials/permissions as approved; store connection secrets using the project's secure runtime secret mechanism rather than browser data, logs or source files.
-- Apply authenticated tenant and Unit/zone authorization to existing read/write/search/export/admin routes; preserve the current API and PostgreSQL stock functions as far as compatible with the approved migration. A failed/unknown tenant mapping MUST deny access or return a safe service-unavailable response, **never default to another tenant database**.
-- Ensure each committed transfer, return or consumption stays atomic **inside the authorized tenant database**. No cross-tenant transfer or simulated distributed transaction is authorized under S01. Record tenant identity in relevant server-side audit/correlation context.
-- Implement authorized Users/Permissions operations with immutable audit evidence and deterministic denial behavior; do not create a duplicate authentication subsystem if existing trusted components can be adapted.
-
-**Contract freeze**
-- Freeze login/session shapes, eligible tenants, role/Unit scopes, central tenant registry resolution and error semantics, provisioning/tenant lifecycle API where authorized, per-tenant database access boundary, and administrative Users/Permissions interfaces.
-- Review real two-tenant test fixtures and the versioned control/operational schema migration contract with `@arq-reviewer`, `@sec-ops`, and `@dba-guard` (or authorized equivalents) before any UI integration.
-
-**Frontend**
-- Implement login/header tenant and user context selectors and `Configuración → Usuarios / Permisos` after contract freeze. Organization switching uses an authenticated backend operation and refreshed authorized data context, never a browser-side database connection.
-- Show only authorized tenant options, navigation and data; changes of tenant must clear stale client-side tenant-specific views/caches without silently granting another role or session.
-- Retain approved Spanish labels and Option C visual conventions. No additional inventory redesign is authorized.
-
-### S01.5 Acceptance evidence
-
-**Architecture and provisioning**
-- Show **one central control DB and at least two distinct PostgreSQL operational databases** in the integration environment; they MAY share a host and instance. Verify the two tenant databases have separate physical database identities and operational tables, **not merely different schemas or `tenant_id` values in shared operational tables**.
-- Authorized provisioning of a new tenant creates its own DB, deploys the correct schema/migration baseline, assigns least-privilege credentials and activates the tenant only when fully ready. Re-running provisioning is safe; interrupted provisioning cannot yield an accidentally active or cross-routed tenant.
-- Control-plane credentials, registry entries and operational database access are restricted and do not expose connection strings or secrets in API responses, HTML, commits or logs.
-
-**Connection routing and isolation (automated negative tests)**
-- With two tenants A/B containing overlapping SKU/Unit/folio identifiers but different data, authenticated A sees/modifies **only A's DB** and B **only B's DB**; A requests against B's IDs, routes, report links and API payloads are denied and leave B unchanged.
-- Forged tenant selection/header/path, unauthorized membership, direct API access, deactivated identity and forged Unit scope cannot change operational DB selection. A user legitimately assigned to multiple tenants switches only among approved memberships and receives isolated results.
-- Concurrent requests or sequential reused pooled sessions for A and B cannot leak tenant context; missing/disabled tenant mapping, DB outages and expired authorization fail closed rather than falling back to a default tenant.
-- Technician/Supervisor/Admin permissions are enforced at module, action, Unit, zone and tenant level. Unauthorized Users/Permisos edits and sensitive actions are denied; privileged operations require approved MFA/re-authentication.
-
-**Migrations, operations and regression**
-- Independent per-tenant migration version/state is observable. A migration succeeds for A while B is intentionally not yet migrated (or fails in a controlled test) without falsely marking B complete or corrupting B's records; compatible rollout/fail-closed behavior is documented.
-- Prove legacy cutover reconciliation: authorized tenant placement, row counts, references, stock invariants and immutable movement/audit/folio evidence match the approved baseline. Test rollback or restore of the control database and a selected tenant DB without affecting another tenant's records.
-- Existing intra-tenant inventory/transfer/report/audit regression suites remain green, including non-negative stock, atomicity and idempotency. No cross-tenant operation or distributed transaction is introduced.
-- Document exact verification commands, output, failed/not-run cases, affected DBs, migration revisions, restore procedure, and OpenSpec requirement-to-test IDs. Visual demo-only behavior is not proof of data isolation.
-
-**S01 ready-for-approval definition:** mandatory database-per-tenant topology provisioned and test-verified, central authentication and authorized routing operational, per-database migrations and recovery evidenced, API/UI integrated after contract freeze, cross-database security tests and unchanged-module regressions passing, and no unresolved constitutional issue. Submit the evidence package to the owner. **Do not mark completed until expressly accepted.**
-
-### S01.6 Specialist review sequence
-
-`@arq-reviewer` (scope/security design) → `@sec-ops` (auth/MFA threat review) → `@dba-guard` (tenancy/migration constraints) → `@coder` (backend) → `@tester` → `@ux-agent` / `@ui-agent` (approved UI) → `@qa-agent` / `@auditor` (acceptance, drift). Use only agents actually present in repo; if a named role is unavailable, route through the repository's authorized equivalent.
+- **Independent** means the reviewer authored none of the diff under review. Verifiers and auditors do not fix what they review.
+- **DB-level evidence** means results observed in PostgreSQL on the private disposable cluster: atomic rollback, concurrency, idempotency, negative-balance rejection and the resulting ledger/audit rows.
+- In the single-agent tier, "verifier" in §2.4(c) means the executor's per-task checks and the final independent reviewer.
+- Every tier keeps the evidence rules of §2.3 and needs owner acceptance. `S01` and `S02` are not re-tiered.
 
 ---
 
-## 4. Season S02 — Three-State Stock Health & Notifications
+## 3. Season S01 — Identity, Tenant, Authentication & RBAC (closed)
 
-**Priority:** 2 / 6 · **Depends on:** S01 accepted.  
-**Goal:** Consistent stock classification and tenant/Unit-aware notifications without rewriting the stock engine.  
-**Source focus:** `Design Observation 2.txt` → *Alerta de Stock*, *Notificaciones*, *Inventario general*; `Structure.txt` → Gap Analysis *Alertas de Stock* and *Notificaciones*, §4(A–B), §5.1, §6.1–6.2; `constitution.md` v3 → principles 3–5 (former v2 §§2, 4, 7, 10–12; v2 §7 stock-health rules are S02 requirements, not constitutional).
+`COMPLETED_APPROVED` (D-136) and `ARCHIVED` (D-138). The approved requirements baseline is `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; it governs identity, tenant, authentication, MFA and RBAC behavior, including that operational accounts belong to exactly one organization, with **no organization selector at login and no tenant switching**. Its permanent rules are in §0.4.
 
-### S02.1 Business requirements in scope
+- **API contract frozen** (D-116). Any later contract change reopens T25.
+- **Accepted limitations, still true:** strict `openspec validate` never passed (D-135 equivalent); REQ-RBAC-010 has no standalone parity report and REQ-MIGR-006.2 rests on accepted alternative verification; TOTP elevation and administrative writes were not exercised in a browser; T24 was a rehearsal only, not production certification (D-114).
 
-1. Apply the same stock-state thresholds to the **stock balance and stock minimum of the same specific inventory**:
-   - **Rojo / Crítico:** `stock_actual <= stock_minimo`.
-   - **Amarillo / Bajo:** `stock_minimo < stock_actual <= 1.25 * stock_minimo`.
-   - **Verde / Óptimo:** `stock_actual > 1.25 * stock_minimo`.
-2. Apply to General, FO and each Unit independently (a Unit's stock minimum may differ from General/FO).
-3. Show a notification bell with the count of relevant, current notifications and a popover detailing originating inventory and short material description for **red** stock notices.
-4. Show a simple successful-transfer notice identifying the destination Unit **without listing transferred materials**.
-5. Support read status and individual deletion when allowed by the source requirement; stock notices automatically disappear from the notification list once the material exits red.
-6. Clear unacted-upon notices from the UI after **24 hours**, while maintaining the actual current critical state in inventory and preserving immutable audit events.
-7. Restrict notifications to the current tenant and authorized Unit/warehouse scope.
+---
 
-### S02.2 Explicit exclusions
+## 4. Season S02 — Three-State Stock Health & Notifications (closed to implementation)
 
-- Do not modify transfer stock calculations or invent a new Transfer/DEVOL workflow.
-- Do not introduce stock auto-replenishment, purchase orders, SMS/email alerts or predictive forecasting.
-- Do not replace existing audit events with deleteable UI notifications.
-- Do not implement analytic dashboards here: S06 consumes this stock-state contract later.
+Checkpoint C signed off (D-163, 47/47 ACs traced) and promoted to `main`. Requirements: `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; contract: `hashrelation/s02/t09/`; accepted residuals: `docs/archive/seasons_history_S01_S02.md`. Archive (Checkpoint D) is not recorded.
 
-### S02.3 Clarifications requiring decisions
+**Shared stock-state contract (consumed by S06)**, applied to the balance and minimum of the same specific inventory (General, FO and each Unit independently):
 
-- Notification lifecycle when a red condition remains beyond the 24-hour UI lifetime: whether/how it generates a fresh notice, and avoidance of alert spam.
-- Whether the “read before manual delete” rule applies to every type of notice; source says notices can be deleted once read.
-- Same-event deduplication and race behavior with concurrent transfers or repeated stock checks.
-- Meaning of `stock_minimo = 0`, zero/decimal quantities and precision of the 125% boundary; do not invent a special threshold exception.
-- Visibility when users have mixed warehouse/Unit rights; what happens when switching tenants/sessions.
+- **Rojo / Crítico:** `stock_actual <= stock_minimo`.
+- **Amarillo / Bajo:** `stock_minimo < stock_actual <= 1.25 * stock_minimo`.
+- **Verde / Óptimo:** `stock_actual > 1.25 * stock_minimo`.
 
-### S02.4 Backend-first execution packages
-
-**DB / domain**: Inspect existing stock and minimum fields per inventory; define shared state classification as a deterministic rule, preferably implemented in a trusted domain/query layer and mirrored by a pure UI display helper. If a persistent notification model is needed, specify tenant, subject, event, actor, timestamps, read/expiry/resolution and dedupe keys; avoid unnecessary new tables.
-
-**API / events**: Connect real committed stock/transfer events to authorized notifications; ensure retries or duplicate event delivery do not multiply notices. Define collection/list, read/ack and delete operations with server authorization; keep audit ledger separate. Avoid relying only on browser timers.
-
-**Contract freeze**: Agree on status enums, notice types, source inventory IDs, expiry semantics, read/clear actions and pagination/filters if applicable.
-
-**Frontend**: Apply red/amber/green badges where currently displayed and add Option C-compatible bell/count/popover. Maintain existing inventory tables and sidebars; only touch relevant columns/header.
-
-### S02.5 Acceptance evidence
-
-- Boundaries tested at `S = min`, slightly above `min`, `S = 1.25 × min`, and above `1.25 × min`.
-- Two Units containing the same SKU but different minimums show independently computed colors.
-- A confirmed transfer yields the correct Unit-level notice once, without a material list.
-- A red item displays its actual origin and short description; a switch to amber/green resolves the stock notice.
-- Read/individual delete, 24h UI expiry and unresolved-stock visibility obey the approved lifecycle.
-- Unauthorized users never see another tenant's/Unit's notices; clearing a notice does not erase Audit or change stock.
-
-**S02 ready-for-approval definition:** thresholds and notification lifecycle tested on actual persisted data; UI integration complete; no stock-engine regressions; owner explicitly accepts.
-
-### S02.6 Specialist review sequence
-
-`@arq-reviewer` / `@dba-guard` (events/consistency) → `@coder` → `@tester` (boundary/lifecycle) → `@ux-agent` / `@ui-agent` → `@sec-ops` (notice visibility) → `@qa-agent` / `@auditor`.
+The approved S02 spec governs the remaining cases (including no minimum defined) and the notification lifecycle.
 
 ---
 
@@ -495,7 +300,7 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 ### S03.6 Specialist review sequence
 
-`@arq-reviewer` → `@dba-guard` (atomic stock/folio model) → `@coder` → `@tester` (concurrency/idempotency) → `@form-agent` / `@ux-agent` / `@ui-agent` → `@qa-agent` / `@auditor`.
+**Tier: STRICT (§2.5).** `@arq-reviewer` → `@dba-guard` (atomic stock/folio model) → `@coder` → `@tester` (concurrency/idempotency) → `@form-agent` / `@ux-agent` / `@ui-agent` → `@qa-agent` / `@auditor`.
 
 ---
 
@@ -559,9 +364,9 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **S04 ready-for-approval definition:** company-approved XLSX fixtures visually and programmatically compared, source traceability validated, previous reports preserved and owner signs off.
 
-### S04.6 Specialist review sequence
+### S04.6 Review focus
 
-`@form-agent` (template/cell contracts) → `@arq-reviewer` / `@coder` (read-only reporting integration) → `@tester` (XLSX assertions) → `@qa-agent` / `@auditor` (fidelity/drift), with UI agent only if required.
+**Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: template/cell contracts, read-only reporting integration, XLSX assertions, template fidelity and drift.
 
 ---
 
@@ -615,9 +420,9 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **S05 ready-for-approval definition:** relocation done with minimal diff, all pre-existing catalog operations preserved and permission/stock regression tests green; owner signs off.
 
-### S05.6 Specialist review sequence
+### S05.6 Review focus
 
-`@arq-reviewer` / `@dba-guard` (baseline/no unnecessary migration) → `@sec-ops` (admin scope) → `@coder` if needed → `@ux-agent` / `@ui-agent` → `@tester` / `@qa-agent` / `@auditor`.
+**Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: baseline with no unnecessary migration, administrative permission scope, preserved selectors and references, regression and drift.
 
 ---
 
@@ -691,9 +496,9 @@ Database names and table boundaries in this diagram are **illustrative**, not a 
 
 **S06 ready-for-approval definition:** three data-proven metrics, approved scope/source lineage, frontend rendered with real data, no misleading demo numbers and final owner approval.
 
-### S06.6 Specialist review sequence
+### S06.6 Review focus
 
-`@arq-reviewer` → `@dba-guard` (read-model/source lineage) → `@coder` → `@tester` (fixture mathematics) → `@ux-agent` / `@ui-agent` → `@qa-agent` / `@auditor`.
+**Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: read-model source lineage, fixture mathematics, tenant/Unit scope, real data in the UI, drift.
 
 ---
 
@@ -723,7 +528,8 @@ Avoid repeatedly feeding all six seasons, the entire repository, every agent pro
 - **QA/Auditor:** tests, compatibility, requirement traceability, security review, drift reports and release readiness.
 - **State agent / coordinator:** maintains status and evidence; never self-approves a season.
 
-Specialist names should map to the actual installed `.opencode/agents/` filenames or current repository agent registry. Any missing/renamed agent is an assignment issue, **not** permission to fabricate its files or authority.
+
+Specialist names should map to the actual installed `.opencode/agents/` filenames or current repository agent registry. Any missing/renamed agent is an assignment issue, **not** permission to fabricate its files or authority. These are responsibilities, not a required headcount: the season tier (§2.5) sets how many agents take part.
 
 ### 9.3 Agent handoff protocol
 
@@ -753,8 +559,6 @@ Never mark a test as passing if it was not run. Never assume an uncommitted chan
 - When an approved season is rejected by the owner, keep status `CHANGES_REQUESTED`, preserve evidence and implement corrections **within the same season's approved change scope**. Re-enter clarification/planning for any new requirement.
 - Changes to `docs/Seasons.md` should normally be **status/evidence-only** after its first approval. Any alteration of season scope, priority or dependencies requires separate owner approval.
 
----
-
 ## 10. Owner approval and state-machine protocol
 
 ### 10.1 Allowed status values
@@ -763,9 +567,9 @@ Never mark a test as passing if it was not run. Never assume an uncommitted chan
 | --- | --- | --- |
 | `NOT_STARTED` | No approved execution has begun. | Initial state / coordinator. |
 | `IN_DISCOVERY` | Inspecting baseline and drafting proposal; no implementation authority. | Agent after owner authorizes discovery. |
-| `SPEC_REVIEW` | Requirement/specification and clarifications awaiting review. | Agent with evidence. |
-| `PLAN_REVIEW` | Plan/task decomposition awaiting owner approval. | Agent with evidence. |
-| `APPROVED_FOR_IMPLEMENTATION` | Owner explicitly accepted the season's scope and plan. | Agent **only after explicit owner instruction**. |
+| `SPEC_REVIEW` | Specification and clarifications being drafted and resolved; not a separate approval gate. | Agent with evidence. |
+| `PLAN_REVIEW` | Full Checkpoint AB package awaiting owner approval. | Agent with evidence. |
+| `APPROVED_FOR_IMPLEMENTATION` | Owner explicitly approved Checkpoint AB (scope, plan and tasks). | Agent **only after explicit owner instruction**. |
 | `IMPLEMENTING` | Executing approved changes. | Agent after valid plan approval. |
 | `VALIDATING` | Code complete; evidence and QA in progress. | Agent with accurate test status. |
 | `AWAITING_OWNER_APPROVAL` | QA is complete; owner acceptance of whole season pending. | Agent after gate evidence is available. |
@@ -778,37 +582,40 @@ Never mark a test as passing if it was not run. Never assume an uncommitted chan
 
 ### 10.2 Approval checkpoints (per season)
 
-- **Checkpoint A — Scope/Specification:** Owner approves the season's `proposal.md` and EARS/acceptance scope after clarifications. Until then, only analysis and revisions are allowed.
-- **Checkpoint B — Plan/Tasks:** Owner approves `plan.md`, task breakdown and migration/security choices. Only then may implementation begin.
+- **Checkpoint AB — Spec + Plan sign-off:** one owner approval covers `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md`, including migration/security choices and any owner gate markers. There is no separate re-approval between spec and plan. Until then, only analysis and revisions are allowed; only after it may implementation begin.
+  - Clarifications that affect data, security, finances, operations or acceptance tests are resolved by the owner before the package is submitted.
+  - **Traceability:** every requirement and scenario/AC maps to at least one task and its verification; before Checkpoint C every AC is traced to evidence, with any indirect proof declared (the S02 standard: 47/47 ACs).
+  - A later change to approved requirements, scope or plan returns that change to Checkpoint AB.
 - **Checkpoint C — Final Acceptance:** Agent submits tests, drift review, verification results, affected files, rollback notes, and demonstrated behavior. Only explicit owner approval may complete the season.
-- **Checkpoint D — Archive/Evolution:** Archive accepted change using the repository process and record evidence. Opening the next season for implementation requires its own A/B approvals.
+- **Checkpoint D — Archive/Evolution:** Archive accepted change using the repository process and record evidence. Opening the next season for implementation requires its own AB approval.
 
-Suggested exact owner acceptance statement: **`APPROVE S0X FINAL — accepted for completion and formal archive.`** This is an *example* of unambiguous intent, not a requirement for a password-like phrase. Any equally explicit owner instruction naming the season and approval is sufficient.
+Every season needs owner acceptance. Suggested exact owner acceptance statement: **`APPROVE S0X FINAL — accepted for completion and formal archive.`** This is an *example* of unambiguous intent, not a requirement for a password-like phrase. Any equally explicit owner instruction naming the season and approval is sufficient.
+
+S01 and S02 passed under the former separate A and B checkpoints; their records are not rewritten.
 
 ### 10.3 Season register — update status only with evidence
 
-> **Initial register. All seasons remain unstarted until the owner authorizes each step.** Agents may update timestamps/links when events actually occur, never prefill an approval or claim that work passed.
+> Agents may update timestamps/links when events actually occur, never prefill an approval or claim that work passed.
 
-| Season | Status | Approved spec? | Approved plan/tasks? | Final owner acceptance? | Evidence/change reference |
-| --- | --- | --- | --- | --- | --- |
-| S01 — Tenant/Auth/RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | ☑ (2026-11-04; D-101 clarification addendum 2026-11-11) | ☑ (2026-11-04; T21A amendment D-101, 2026-11-11) | ☑ (2026-11-17; D-136, limitations preserved) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; T1–T33 and T21A APPROVED. T24 D-114 rehearsal-only evidence (§§E.49–§E.53), T25 D-116 frozen snapshot `5759afb4…` (§§E.57–§E.58), B-008 resolution D-117, T26 cutover/approval D-118 (§§E.66–§E.68), T27 D-120, T28 D-122, T29 D-124, T30 D-126, T31 D-129, T32 D-132 and T33 D-136 (§§E.69–§E.86) preserved. **S01 `COMPLETED_APPROVED` (D-136, 2026-11-17), not archived; Checkpoint D separate.** Limitations preserved: §12.3(c) by D-135 equivalent (no strict PASS); RBAC-010/MIGR-006.2 by accepted alternative verification; TOTP elevation and administrative writes not exercised in the browser. Post-acceptance maintenance commit `1b08f29` is recorded in `docs/seasontasks.md` §E.87 and is not part of the D-136 evidence. |
-| S02 — Stock/Notifications | `APPROVED_FOR_IMPLEMENTATION` (Checkpoint A D-142; Checkpoint B D-145; T00 only authorized) | ☑ (2026-12-02; D-142) | ☑ (2026-12-02; D-145) | ☐ | Phase 3 artifacts `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (`proposal.md`, `spec.md`, `ears.md`); change `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; branch `feature/s02-salud-stock-notificaciones`; contract freeze target `hashrelation/s02/` |
-| S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
-| S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
-| S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
-| S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
+| Season | Status | Checkpoint AB (spec + plan/tasks)? | Final owner acceptance? | Evidence/change reference |
+| --- | --- | --- | --- | --- |
+| S01 — Tenant/Auth/RBAC | `ARCHIVED` | ☑ (A and B 2026-11-04; amendment D-101) | ☑ (D-136, 2026-11-17) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (D-138); `docs/archive/seasons_history_S01_S02.md` |
+| S02 — Stock/Notifications | `CHECKPOINT_C_SIGNED_OFF` | ☑ (A D-142; B D-145) | ☑ (D-163, 2026-12-04) | `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; `hashrelation/s02/t09/`; `main` `c03087e` |
+| S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | — |
+| S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | — |
+| S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | — |
+| S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | — |
 
 ### 10.4 Per-season immutable acceptance record (fill after actual owner approval)
+
 
 Copy this block beneath the relevant season's **approval record** section or maintain an append-only log below this template. Do not erase previous rejected/revised decisions.
 
 ```yaml
 season_id: S0X
 change_id: null
-scope_spec_approved_at: null
-scope_spec_approval_reference: null
-plan_tasks_approved_at: null
-plan_tasks_approval_reference: null
+spec_plan_approved_at: null
+spec_plan_approval_reference: null
 baseline_commit: null
 completion_commit: null
 contract_version_or_ref: null
@@ -823,31 +630,8 @@ next_season_authorized: false
 
 **Recording rule:** When the owner approves completion, the assigned coordinating agent MAY edit only the matching season's status, checkboxes, timestamp/evidence and archive field; it MUST preserve all other seasons and requirement text verbatim. If approval concerns only a specification or intermediate milestone, update only that checkpoint—**not final completion**.
 
+
 ### 10.5 Detailed completion checklists (initially unchecked)
-
-#### S01 — Approval checklist
-
-- [x] Binding constitutional baseline/ratification verified. *(Owner ratified Constitution v2.0 on 2026-11-03; evidence: `docs/constitution.md` Ratification Record, `docs/seasontasks.md` D-001.)*
-- [x] Current auth/tenant/RBAC implementation and migrations inspected. *(Read-only static inspection recorded in the S01 `proposal.md` §3, §5, §6; no tests executed.)*
-- [x] EARS requirements, identity decisions and **mandatory Constitution §3.4 central-control + independent operational database-per-tenant topology** approved by owner (ratification status confirmed). *(Checkpoint A closed 2026-11-04; evidence: `docs/seasontasks.md` D-029.)*
-- [x] Central DB and at least two separate tenant DBs provisioned in test; authorized onboarding, failure recovery and least-privilege access verified. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T21/T21A/T22.)*
-- [x] Per-database migrations, legacy reconciliation, backup/restore and rollback evidence recorded. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T24 rehearsal-only D-114, T26 D-118; REQ-MIGR-006.2 by accepted alternative verification.)*
-- [x] Server-side tenant-to-DB connection resolver, pooled-session isolation and cross-tenant negative-security tests completed. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T22 D-111, T32 D-132.)*
-- [x] Backend identity/RBAC DB/API and negative-security tests completed. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T32 D-132; REQ-RBAC-010 limitation: no standalone parity report.)*
-- [x] API contract frozen and UI integrated. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T25 D-116, T27–T31; TOTP elevation and writes not exercised in the browser.)*
-- [x] Full applicable verification and audit evidence submitted. *(Reconciled at Checkpoint D, D-138, from the recorded evidence in `docs/seasontasks.md` §D/§E and D-136; T33 §E.83–E.86; strict `openspec validate` never passed, D-135 equivalent.)*
-- [x] **Owner explicitly approved S01 final completion.** *(D-136, 2026-11-17.)*
-- [x] OpenSpec change archived and archive link recorded. *(D-138, 2026-12-02: `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`.)*
-
-#### S02 — Approval checklist
-
-- [x] S01 owner-approved; applicable baseline verified. *(T00 baseline ACCEPTED, D-146, 2026-12-02: backend 1,484 passed; SQL 50 passed; mypy clean; frontend 962 passed; eslint and vite build clean — all EXIT=0 on the private disposable cluster; the first `pg_ctl` start can fail with a socket-bind error and passes on retry.)*
-- [x] Stock/notification lifecycle decisions approved. *(D-140, D-141; Checkpoint A D-142.)*
-- [ ] Threshold and per-inventory minimum tests passed.
-- [ ] Server-authorized notice events, lifecycle and API tested.
-- [ ] Bell/UI integrated and regression evidence submitted.
-- [ ] **Owner explicitly approved S02 final completion.**
-- [ ] OpenSpec change archived and archive link recorded.
 
 #### S03 — Approval checklist
 
@@ -889,23 +673,17 @@ next_season_authorized: false
 
 ---
 
-## 11. First execution instruction — S01 only
+## 11. Starting a season (S03–S06)
 
-> **Historical:** this S01 start sequence has been completed (S01 `COMPLETED_APPROVED`, D-136); it is retained as a record, not as a live instruction.
+Discovery starts only when the owner instructs it. This file defines the work but does not authorize coding.
 
-**Current authorization state:** S01 `ARCHIVED` (D-136, D-138); S02 `IN_DISCOVERY` (D-139); S03–S06 `NOT_STARTED`; no implementation task authorized. This file defines the work but does not authorize coding.
-
-When the owner instructs the agent to begin **S01**, follow this exact first-response sequence:
-
-1. Identify the actual root `AGENTS.md`, `docs/constitution.md` ratification status, available subagents, existing OpenSpec conventions and current Git state.
-2. Inspect existing identity/user/tenant/permissions code, current operational database topology, migration history, PostgreSQL connections/roles, API routes and verification suites. Determine exactly what is already implemented versus demo-only or missing, and map current tables to **central control** versus **independent tenant operational databases**.
-3. Read S01's source passages in `docs/Design Observation 2.txt`, `docs/Structure.txt` and Option C only for its designated login/topbar/admin views.
-4. Produce a small **S01 Current-State & Gap Report**, a proposed OpenSpec change and a numbered clarification list. State that **database-per-tenant is a fixed architecture requirement under ratified Constitution §3.4**, not an option to be reselected. Include a preliminary database ownership/routing/provisioning/migration/isolation-test matrix. Record existing functionality to **reuse rather than reconstruct**.
-5. Verify formal ratification of Constitution §3.4 and request it if still pending. Request owner decisions on tenant identity boundaries, existing-data attribution, secure routing, provisioning, rollout/recovery and MFA details, along with approval of the specification. **Do not create databases/migrations, change APIs or modify frontend yet.**
-6. After constitutional ratification and specification/clarification approval, draft the concrete **S01 `plan.md` and `tasks.md`** for a second approval checkpoint. Explicitly order: current-state/backups → control DB → tenant provisioning → per-database migrations/data reconciliation → secure backend routing/auth/RBAC → multi-database tests → API contract freeze → frontend → final QA.
-7. Execute the approved backend-first tasks only when the owner explicitly authorizes implementation, then follow SDD phases 7–9 and the register above.
-
-**Stop condition after S01:** report `AWAITING_OWNER_APPROVAL`, provide objective evidence and ask for the owner's acceptance decision. Do not mark S01 completed or start S02 without explicit approval.
+1. Record the baseline (§2.3). Identify the actual `AGENTS.md`, `docs/constitution.md` ratification status, available subagents, OpenSpec conventions and Git state.
+2. Inspect the current code, schema, migrations, APIs and tests the season touches; classify each capability (§0.3.1) and record existing functionality to **reuse rather than reconstruct**.
+3. Read only the season's cited source passages (§9.1).
+4. Report current state and gaps with a numbered clarification list; get owner decisions on the open items.
+5. Draft the five artifacts and submit them once, as the Checkpoint AB package. **Do not create databases/migrations, change APIs or modify frontend yet.**
+6. After AB approval, execute backend-first under the batch rule (§2.4) and the season tier (§2.5).
+7. Report `AWAITING_OWNER_APPROVAL` with objective evidence and ask for the acceptance decision. Do not mark the season completed or start the next one without explicit approval.
 
 ---
 
@@ -919,4 +697,4 @@ This file is intended to be long-lived. The only routine edits after adoption ar
 
 **No agent may** change season order, mark seasons complete without owner approval, rewrite the Constitution, silently resolve report-label ambiguities, treat the HTML as production code, or replace already implemented P2 functionality simply to satisfy this roadmap.
 
-**End of file — initial state: six seasons pending; no season approved or completed.**
+**End of file.**
