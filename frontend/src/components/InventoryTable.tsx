@@ -1,13 +1,6 @@
 import type { InventoryRow } from '../types'
-import { stockLevel } from '../utils/stockLevel'
-import type { StockLevel } from '../utils/stockLevel'
+import { STOCK_LEVEL_CLASS, STOCK_LEVEL_LABEL, stockLevel } from '../utils/stockLevel'
 import MonedaMxn from './MonedaMxn'
-
-const LEVEL_CLASS: Record<StockLevel, string> = {
-  normal: 'bg-green-100 text-green-700',
-  low: 'bg-amber-100 text-amber-700',
-  critical: 'bg-red-100 text-red-700',
-}
 
 interface InventoryTableProps {
   rows: InventoryRow[]
@@ -47,7 +40,7 @@ export default function InventoryTable({
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((row, index) => {
-            const level = stockLevel(row)
+            const level = stockLevel(row.estado_stock)
             const selected = selectedCodigo === row.codigo
             return (
               <tr
@@ -68,7 +61,7 @@ export default function InventoryTable({
                 <td className="px-4 py-3 text-slate-500">{row.u_m ?? '—'}</td>
                 <td className="px-4 py-3">
                   <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}
+                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
                   >
                     {row.stock_actual.toLocaleString('es-MX')}
                   </span>
@@ -80,9 +73,11 @@ export default function InventoryTable({
                   {row.stock_minimo != null ? row.stock_minimo : '—'}
                 </td>
                 <td className="px-4 py-3">
-                  {row.alerta_stock ? (
-                    <span className="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                      Alerta Stock
+                  {STOCK_LEVEL_LABEL[level] ? (
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
+                    >
+                      {STOCK_LEVEL_LABEL[level]}
                     </span>
                   ) : (
                     <span className="text-slate-400">—</span>

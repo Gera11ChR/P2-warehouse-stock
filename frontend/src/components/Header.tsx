@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Building2, LogOut, Search } from 'lucide-react'
+import NotificationBell from './NotificationBell'
 
 interface HeaderProps {
   breadcrumb: string
@@ -8,6 +9,8 @@ interface HeaderProps {
    * T28 (REQ-UI-002): organización de la sesión como indicador de solo lectura
    * (arriba a la izquierda). Sin selector: no existe cambio de organización.
    * Se omite si la cuenta no tiene organización (Administrador de Plataforma).
+   * S02 T11 (REQ-NOTIF-011): la campana de notificaciones solo se muestra
+   * cuando la sesión tiene organización.
    */
   organizationName?: string | null
   /** Usuario efectivo (de /auth/me), arriba a la derecha. */
@@ -95,8 +98,9 @@ export default function Header({
       ) : (
         <div className="flex-1" />
       )}
-      {(onLogout || userLabel) && (
+      {(organizationName || onLogout || userLabel) && (
         <div className="flex shrink-0 items-center gap-2">
+          {organizationName && <NotificationBell />}
           {userLabel && (
             <div role="group" aria-label="Usuario" className="flex items-center gap-2.5">
               <span

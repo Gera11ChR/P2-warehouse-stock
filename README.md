@@ -1,565 +1,125 @@
-# DMS-TELECOM — Sistema de Gestión de Inventario (WMS) para Operaciones de Fibra Óptica
+# DMS-TELECOM (P2)
 
-**DMS-TELECOM** es una plataforma de gestión de inventario y logística para operaciones de fibra óptica. Controla la custodia de materiales críticos —herrajes, carretes, splitters, conectores, módems y cable de acometida— desde el almacén central hasta las unidades de campo y su retorno, con trazabilidad transaccional y auditoría inmutable.
+Multi-tenant telecom inventory and material-traceability system. Fiber-optic and other materials move from General / FO inventory to field Units under an auditable ledger. Operators (Administrador, Supervisor, Técnico) run transfers, returns, consumption closures, Actividades and XLSX reports in a Spanish-language console.
 
-El sistema implementa un modelo **database-authoritative**: la API actúa como transporte y validación estricta, mientras que PostgreSQL concentra los bloqueos, la aritmética de stock, las transiciones de estado y el registro de auditoría.
+> This README is an onboarding and navigation guide. It is **not** a governance authority: rules live in the documents listed in the [Documentation map](#documentation-map).
 
-> **Estado documentado:** código presente en `backend/` y `frontend/` al 2026-10-30. Este documento describe exclusivamente funcionalidades implementadas; no incluye planes, propuestas pendientes ni trabajo futuro.
-
----
-
-## 1. Arquitectura General
-
-### 1.1 Flujo de la plataforma
+## Architecture
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│ React 19 + Vite (TypeScript, TanStack Query, Tailwind CSS 4) │
-│ 6 pantallas operativas                                       │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ HTTP/JSON · /api/v1 · X-Actor
-                               ▼
-┌──────────────────────────────────────────────────────────────┐
-│ FastAPI + Pydantic V2 (extra="forbid")                        │
-│ Routers · Services · Schemas · RBAC por scopes · Telemetría   │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ SQLAlchemy 2 async / psycopg 3
-                               ▼
-┌──────────────────────────────────────────────────────────────┐
-│ PostgreSQL 18 — autoridad transaccional (PL/pgSQL)            │
-│ Stock · bloqueos FOR UPDATE · triggers · ledger · snapshots   │
-└──────────────────────────────────────────────────────────────┘
+React 19 + Vite (TypeScript, TanStack Query, Zod, Tailwind 4)
+        │  /api/v1 · session cookie + X-CSRF-Token
+FastAPI + Pydantic v2 (authentication, MFA, RBAC, tenant resolver)
+        ├── control database (PostgreSQL): identities, sessions, organizations,
+        │   permissions, security audit
+        └── one operational database per tenant (PostgreSQL + PL/pgSQL `fn_*`):
+            inventory, ledger, movements, consumption, reports
 ```
 
-La API se publica bajo `/api/v1`; la documentación interactiva está disponible en `/docs` (Swagger) y `/redoc`.
+- **PostgreSQL is the authority** for stock and persisted valuations; Python and React only compute display values. Balances never go negative.
+- Transfers, returns and consumption closure are single atomic, idempotent transactions; `auditoria_eventos` is append-only.
+- Identity comes only from the server session; the tenant is resolved only from the session's organization. Authorization is default-deny and server-side, with MFA step-up for privileged operations.
+- UI labels are Spanish (`Unidad`, `Inventario FO`, `Confirmar Transferencia`); technical values (`TEAMS`, `DEVOL`), API paths and database names are not translated.
 
-### 1.2 Invariantes de dominio
+Full invariants: [`docs/constitution.md`](docs/constitution.md) and [`AGENTS.md`](AGENTS.md).
 
-- **Stock no negativo:** ninguna operación puede dejar existencias por debajo de cero.
-- **Custodia única:** el stock pertenece a un almacén, a una unidad de campo o al Inventario FO; los inventarios están aislados y no se mezclan.
-- **Serialización:** las transiciones de stock usan bloqueos `FOR UPDATE` y se ejecutan en una única transacción.
-- **Ledger inmutable:** `auditoria_eventos` es append-only; las correcciones se registran como contra-ajustes trazables.
-- **Atomicidad:** una operación multientidad no deja estados parciales.
-- **Idempotencia:** `+Cantidad`, `Mover` y `Agregar todo` aceptan `clave_idempotencia`; un reenvío del mismo actor devuelve el resultado original sin duplicar efectos.
-- **Aritmética delegada:** el cálculo de stock y de valor económico se ejecuta exclusivamente en PostgreSQL; Python y React no recalculan saldos.
+## Stack and layout
 
-### 1.3 Funciones transaccionales
-
-El contrato canónico (`openspec/openspec.yaml`) declara catorce funciones mutadoras obligatorias:
+- **Backend:** Python ≥ 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, PostgreSQL, openpyxl (XLSX templates). Versions: [`backend/pyproject.toml`](backend/pyproject.toml), locked in `backend/uv.lock`.
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind 4, TanStack Query, Zod, Vitest, pnpm. Versions: [`frontend/package.json`](frontend/package.json).
 
 ```text
-fn_procesar_movimiento          fn_cancelar_movimiento
-fn_cargar_stock_inicial         fn_cargar_stock_inicial_fibra
-fn_ajustar_stock_almacen        fn_ajustar_stock_general
-fn_ajustar_stock_fibra          fn_eliminar_inventario_fibra
-fn_crear_seguimiento            fn_cerrar_seguimiento
-fn_sumar_cantidad               fn_mover_material
-fn_agregar_todo_seguimiento     fn_crear_actividad
+backend/
+  app/            auth/ control/ tenancy/ provisioning/ services/ api/v1/ schemas/ models/ templates/
+  alembic/        tenant migrations (0001–0031)      alembic_control/   control migrations
+  tests/          pytest suite                       sql_tests/         SQL suites (pytest)
+frontend/src/     pages/ components/ hooks/ services/ schemas/ auth/ layouts/
+docs/  openspec/  hashrelation/  .opencode/ (agents, skills)  AGENTS.md  MEMORY.md
 ```
 
-Además existen dos funciones de solo lectura: `fn_valor_total_inventario()` y `fn_actividad_pendiente()`.
+## Local setup
 
-### 1.4 Modelo de datos principal
+**Prerequisites:** Python 3.12+ with [uv](https://docs.astral.sh/uv/); PostgreSQL 18 (the version the repository scripts target); Node.js `^20.19.0 || >=22.12.0` (Vite 8 engine requirement) with pnpm.
 
-| Dominio | Tablas |
-|---|---|
-| Catálogo | `categorias`, `ums`, `catalogo_materiales` |
-| Almacenes e inventarios | `secciones`, `inventario_almacen`, `inventario_fibra`, `inventario_equipos`, `equipo_material_config` |
-| Unidades y personal | `equipos`, `equipos_integrantes` |
-| Movimientos | `movimientos_cabecera`, `movimientos_detalle` |
-| Consumo | `seguimientos`, `seguimiento_items` |
-| Actividades | `actividades_reportes` |
-| Referencia | `referencia_materiales` |
-| Actas | `actas_reportes` |
-| Auditoría y control | `auditoria_eventos`, `operaciones_idempotencia`, `actor_almacen_scopes`, `administradores` |
-
-Características relevantes del modelo:
-
-- `catalogo_materiales.id_lista` es inmutable y nunca se renumera; las bajas de catálogo son lógicas.
-- `inventario_equipos` es disperso: solo contiene filas con existencias o movimientos reales.
-- Las cantidades usan `NUMERIC(12,3)`, con hasta tres decimales.
-- `catalogo_materiales.valor_unitario` almacena el valor unitario en MXN.
-- Las actas y actividades conservan snapshots `jsonb` generados por PostgreSQL.
-
----
-
-## 2. Módulos Operativos Implementados
-
-La consola tiene **6 pantallas** y **14 routers** backend.
-
-| Pantalla | Routers principales | Capacidades |
-|---|---|---|
-| **Sección General** | `catalog`, `inventario`, `ajustes` | Catálogo maestro, categorías, U.M., inventario de almacén, carga inicial, ajustes y operadores rápidos |
-| **Inventario por Unidad** | `equipos`, `seguimientos`, `actividades`, `referencia` | Unidades, integrantes, configuración local, CONSUMO, ACTIVIDADES y Referencia |
-| **Inventario FO** | `fibra` | Inventario unificado de fibra óptica, carga inicial, ajuste, edición y baja |
-| **Transferencias** | `movimientos`, `cancelaciones` | TRANSF (TEAMS) y DEVOL, carrito, confirmación, historial y cancelación |
-| **Reportes** | `reportes`, `reportes_actividades`, `reportes_unidad` | Entrega, Consumo, Actividades e Inventario/Referencia en JSON o XLSX |
-| **Auditoría** | `auditoria` | Ledger inmutable de solo lectura con filtros |
-
-### 2.1 Sección General
-
-- Catálogo oficial de materiales con SKU (`id_lista`), descripción, categoría, unidad de medida, stock mínimo y valor unitario.
-- Alta, edición y baja lógica de materiales.
-- Administración de categorías y unidades de medida (operaciones administrativas restringidas).
-- Inventario por almacén/sección con búsqueda unificada.
-- Carga inicial idempotente mediante `fn_cargar_stock_inicial`.
-- Ajustes diferenciales de almacén mediante `fn_ajustar_stock_almacen`.
-- Operadores rápidos `+Cantidad` y `Mover` (General ↔ FO) con idempotencia.
-- KPI **Valor Total** en MXN, calculado por `fn_valor_total_inventario()`.
-
-### 2.2 Inventario por Unidad
-
-- Alta, edición, baja lógica y consulta de unidades de campo.
-- Gestión de integrantes de la unidad.
-- **Consulta** con tres vistas: Inventario Unidad, Descripción e Integrantes.
-- **Configuración** local por material: stock mínimo, categoría y unidad de medida propias de la unidad, sin alterar el catálogo maestro.
-- **CONSUMO:** apertura de seguimiento, carga de líneas con stock, `Agregar todo` y cierre. El cierre registra únicamente la cantidad **consumida** por material y genera el Acta de Consumo en la misma transacción.
-- **ACTIVIDADES:** registro inmutable por seguimiento cerrado. PostgreSQL asigna folio global, fecha y snapshot de materiales consumidos con su valor unitario. La UI confirma el seguimiento cerrado pendiente más reciente; el backend acepta cualquier seguimiento cerrado de la unidad que aún no tenga actividad.
-- **Referencia de materiales:** configuración visual por unidad con cantidades semanales; se administra en bloques de 1 a 50 líneas y no modifica stock, catálogo, movimientos, seguimientos, actividades ni actas.
-
-### 2.3 Inventario FO
-
-- Inventario unificado de fibra óptica: una fila por material.
-- Carga inicial mediante `fn_cargar_stock_inicial_fibra`.
-- Ajuste de stock mediante `fn_ajustar_stock_fibra`.
-- Edición de catálogo y stock en una sola operación atómica.
-- Baja física de la fila de `inventario_fibra`; el catálogo y el Inventario General permanecen intactos. El motivo es obligatorio únicamente cuando el stock es mayor que cero.
-- El campo `valor_unitario` solo puede modificarse por un administrador.
-- No existen las subsecciones legadas de Paquete / En Uso.
-
-### 2.4 Transferencias
-
-- **TRANSF** (valor técnico `TEAMS`): transferencia desde almacén o Inventario FO hacia una unidad.
-- **DEVOL** (valor técnico `DEVOL`): devolución desde una unidad hacia almacén o Inventario FO.
-- Carrito de revisión con cantidades y motivos.
-- Un carrito TRANSF puede combinar líneas de Inventario General y de Inventario FO; cada línea conserva su origen y se valida y descuenta contra él en una sola transacción.
-- Confirmación atómica, generación del Acta de Entrega (TEAMS) e historial de movimientos.
-- Cancelación con reversión atómica y registro en auditoría.
-
-### 2.5 Reportes
-
-La pantalla **Reportes** contiene cuatro subsecciones:
-
-| Subsección | Contenido | Formatos |
-|---|---|---|
-| **Entrega** | Actas de Entrega generadas al confirmar una transferencia | JSON, XLSX normal, XLSX extenso |
-| **Consumo** | Actas de Consumo generadas al cerrar un seguimiento | JSON, XLSX normal, XLSX extenso |
-| **Actividades** | Reporte de actividades confirmadas, una hoja por folio | JSON, XLSX |
-| **INVENTARIO** | Stock actual de la unidad; exportación XLSX del inventario (INV) y de la Referencia semanal (REF) | JSON (inventario), XLSX INV, XLSX REF |
-
-- Los XLSX se generan inyectando datos sobre las plantillas corporativas de `backend/app/templates/`; nunca se crea un libro desde cero.
-- Entrega y Consumo permiten filtrar por unidad, rango de fechas y acta individual.
-- Actividades limita el libro a 100 hojas y 10 000 filas inyectadas.
-- Inventario y Referencia requieren `equipo_id`, usan la zona horaria `P2_REPORTES_TZ` y limitan el XLSX a 1000 líneas.
-- El frontend no agrega, ordena ni recalcula los datos de los reportes.
-
-### 2.6 Auditoría
-
-- Consulta de solo lectura sobre `auditoria_eventos`.
-- Filtros por material, tipo de acción, usuario y descripción.
-- Límite por consulta: 100 registros por defecto, máximo 500.
-- El administrador ve el ledger completo; un actor regular ve únicamente eventos de sus secciones o unidades, más los eventos sin ubicación.
-
----
-
-## 3. Stack Tecnológico
-
-### 3.1 Backend
-
-| Tecnología | Versión declarada | Uso |
-|---|---|---|
-| Python | `>=3.12` | Runtime de la API y de la suite de pruebas |
-| FastAPI | `>=0.115` | Routers, dependencias, OpenAPI/Swagger |
-| Pydantic | V2, `extra="forbid"` | Contratos estrictos de entrada y salida |
-| SQLAlchemy | `[asyncio]>=2.0.41` | ORM asíncrono para lecturas y modelos |
-| psycopg | `[binary]>=3.2` | Driver PostgreSQL asíncrono |
-| PostgreSQL | 18 | Sistema de registro, PL/pgSQL, bloqueos, triggers |
-| Alembic | `>=1.16` | 30 migraciones, `0001_initial` → `0030_referencia_materiales_unidad` |
-| openpyxl | `3.1.5` | Inyección de datos en plantillas XLSX |
-| Pillow | `13.0.0` | Conservación del logo en las plantillas |
-| tzdata | `2026.5` | Zona horaria de reportes |
-| uvicorn | `>=0.54.0` | Servidor ASGI |
-| python-dotenv / pydantic-settings | `>=1.2.4` / `>=2.10` | Configuración por entorno |
-| pyotp / cryptography | `>=2.9` / `>=44` | Configuración MFA/TOTP (sin endpoints expuestos) |
-| pytest / pytest-asyncio | `>=8` / `>=1.0` | Pruebas backend |
-| HTTPX | `>=0.27` | Cliente ASGI de pruebas |
-| mypy | `>=1.11` | Verificación estática |
-
-La fuente de verdad del esquema son las migraciones de `backend/alembic/versions/` (cabeza `0030`). `backend/db/ddl.sql` es un snapshot de referencia de la cabeza `0029` y no debe ejecutarse como mecanismo de migración.
-
-### 3.2 Frontend
-
-| Tecnología | Versión declarada | Uso |
-|---|---|---|
-| React / React DOM | `^19.3.1` | Runtime de la interfaz |
-| TypeScript | `~6.0.2` | Tipado y compilación (`tsc -b`) |
-| Vite | `^8.3.5` | Servidor de desarrollo y bundler; proxy `/api` → backend |
-| TanStack Query | `^5.104.5` | Estado del servidor, cachés e invalidación |
-| axios | `^1.20.0` | Cliente HTTP; inyecta `X-Actor` |
-| Zod | `^4.6.7` | Validación de formularios |
-| Tailwind CSS | `^4.3.3` | Estilos mediante `@tailwindcss/vite` |
-| lucide-react | `^1.61.0` | Iconografía |
-| Vitest | `^5.0.5` | Suite de pruebas frontend |
-| Testing Library / jsdom | `^16.3.3` / `^30.1.3` | Pruebas de componentes |
-| Playwright | `^1.64.1` | Verificación visual en Chromium |
-| ESLint | `^10.13.0` | Lint con configuración flat |
-| pnpm | `pnpm-lock.yaml` | Gestor de paquetes del proyecto |
-
-### 3.3 Datos y herramientas
-
-| Activo | Función |
-|---|---|
-| `backend/scripts/dev-db.sh` | Arranca un clúster PostgreSQL 18 local desechable |
-| `backend/scripts/seed_catalogo_oficial.py` | Siembra idempotente del catálogo oficial de 53 materiales |
-| `backend/scripts/generar_ddl.py` | Regenera el snapshot `ddl.sql` |
-| `backend/app/templates/` | Plantillas corporativas XLSX y logo |
-| `openspec/openspec.yaml` | Contrato canónico de arquitectura y API |
-| `docs/constitution.md` | Constitución de ingeniería no negociable |
-
----
-
-## 4. Estructura del Repositorio
-
-```text
-P2/
-├── backend/
-│   ├── alembic/versions/          # 30 migraciones (cabeza 0030)
-│   ├── app/
-│   │   ├── api/v1/                # 14 routers
-│   │   ├── models/                # Modelos SQLAlchemy
-│   │   ├── schemas/               # Contratos Pydantic V2
-│   │   ├── services/              # Servicios y delegación transaccional
-│   │   ├── templates/             # Plantillas XLSX corporativas
-│   │   └── main.py config.py db.py errors.py security.py telemetry.py
-│   ├── db/ddl.sql                 # Snapshot de referencia (0029)
-│   ├── scripts/                   # dev-db.sh, seed_catalogo_oficial.py, generar_ddl.py
-│   ├── sql_tests/                 # Suite SQL independiente
-│   ├── tests/                     # Suite pytest de la API
-│   ├── pyproject.toml
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── pages/                 # 6 pantallas
-│   │   ├── components/ hooks/ services/ schemas/ utils/
-│   │   ├── layouts/               # Shell de navegación
-│   │   ├── types.ts
-│   │   └── test/setup.ts
-│   ├── package.json
-│   ├── pnpm-lock.yaml
-│   └── .env.example
-├── openspec/
-│   ├── openspec.yaml
-│   ├── changes/                   # 0 cambios activos; archive/ con paquetes completados
-│   └── specs/                     # 001_core_logistics, 002_stock_transfer, 003_inventory_dashboard
-├── docs/
-│   ├── constitution.md
-│   └── archive/
-├── data/                          # Fuentes DMS
-├── .opencode/                     # Agentes y comandos de gobernanza
-├── LICENSE
-└── README.md
-```
-
----
-
-## 5. API REST
-
-- **Base:** `/api/v1`
-- **Documentación:** `/docs` (Swagger), `/redoc`
-- **Identidad:** header `X-Actor` (obligatorio en las rutas protegidas; no autenticado)
-- **Trazabilidad:** header de respuesta `X-Trace-Id`
-
-### 5.1 Contrato de errores
-
-| Tipo | HTTP | Cuerpo |
-|---|---|---|
-| Regla de negocio / autorización / no encontrado / conflicto | 400, 403, 404, 409, 422 | `{"error":{"code","message","coordinates",...}}` |
-| Validación Pydantic / parámetros inválidos | 422 | `{"detail":[{...}]}` |
-| Identificador entero fuera de rango INT4 | 400 | `{"error":{"code":"NUMERIC_OUT_OF_RANGE",...}}` |
-
-### 5.2 Endpoints
-
-#### Catálogo
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/catalogo` | Listado de materiales |
-| POST | `/catalogo` | Alta de material |
-| GET | `/catalogo/{id_lista}` | Detalle de material |
-| PATCH | `/catalogo/{id_lista}` | Edición; `valor_unitario` requiere administrador |
-| DELETE | `/catalogo/{id_lista}` | Baja lógica |
-| GET | `/catalogo/categorias` | Listado de categorías |
-| POST | `/catalogo/categorias` | Alta de categoría (administrador) |
-| PUT | `/catalogo/categorias/{categoria_id}` | Edición de categoría (administrador) |
-| DELETE | `/catalogo/categorias/{categoria_id}` | Baja lógica de categoría (administrador) |
-| GET | `/catalogo/um` | Listado de unidades de medida |
-| POST | `/catalogo/um` | Alta de U.M. (administrador) |
-| PUT | `/catalogo/um/{um_id}` | Edición de U.M. (administrador) |
-| DELETE | `/catalogo/um/{um_id}` | Baja lógica de U.M. (administrador) |
-
-#### Inventario General
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/inventario/secciones` | Secciones/almacenes |
-| GET | `/inventario/secciones/transferibles` | Orígenes y destinos transferibles |
-| GET | `/inventario/secciones/{almacen_id}` | Stock de una sección |
-| GET | `/inventario/resumen-general` | Valor Total en MXN calculado en PostgreSQL |
-| POST | `/inventario/sumar-cantidad` | Operador `+Cantidad` (General o FO), idempotente |
-| POST | `/inventario/mover` | Operador `Mover` entre General y FO, idempotente |
-
-#### Movimientos y transferencias
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/movimientos` | Crear borrador TEAMS/DEVOL |
-| GET | `/movimientos` | Listar movimientos; filtros `estado`, `tipo_movimiento` |
-| GET | `/movimientos/{movimiento_id}` | Detalle de movimiento |
-| PATCH | `/movimientos/{movimiento_id}` | Editar borrador |
-| DELETE | `/movimientos/{movimiento_id}` | Eliminar borrador |
-| POST | `/movimientos/procesar` | Confirmar movimiento vía `fn_procesar_movimiento` |
-| POST | `/movimientos/{movimiento_id}/cancelar` | Reversión atómica vía `fn_cancelar_movimiento` |
-
-#### Ajustes
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/ajustes/carga-inicial` | Carga inicial idempotente en almacén |
-| POST | `/ajustes/stock-almacen` | Ajuste diferencial de almacén |
-
-#### Unidades
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/equipos` | Listado de unidades |
-| POST | `/equipos` | Alta de unidad |
-| GET | `/equipos/{equipo_id}` | Detalle de unidad |
-| PATCH | `/equipos/{equipo_id}` | Edición de unidad e integrantes |
-| DELETE | `/equipos/{equipo_id}` | Baja lógica de unidad |
-| GET | `/equipos/{equipo_id}/inventario` | Inventario de la unidad |
-| PATCH | `/equipos/{equipo_id}/inventario/{material_id}` | Configuración local del material |
-
-#### CONSUMO
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/equipos/{equipo_id}/seguimientos` | Abrir seguimiento |
-| GET | `/equipos/{equipo_id}/seguimientos` | Historial de seguimientos |
-| GET | `/equipos/{equipo_id}/seguimientos/{seguimiento_id}` | Detalle de seguimiento |
-| POST | `/equipos/{equipo_id}/seguimientos/{seguimiento_id}/agregar-todo` | Agregar todas las líneas con stock, idempotente |
-| POST | `/equipos/{equipo_id}/seguimientos/{seguimiento_id}/cerrar` | Cerrar y registrar cantidades consumidas + Acta de Consumo |
-
-#### ACTIVIDADES
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/equipos/{equipo_id}/actividades/pendiente` | Seguimiento cerrado más reciente sin actividad |
-| POST | `/equipos/{equipo_id}/actividades` | Confirmar actividad (folio, fecha y snapshot los asigna PostgreSQL) |
-| GET | `/equipos/{equipo_id}/actividades` | Historial de actividades confirmadas |
-
-#### Referencia de materiales
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/equipos/{equipo_id}/referencia` | Consultar Referencia |
-| POST | `/equipos/{equipo_id}/referencia` | Alta masiva 1..50 líneas, todo-o-nada |
-| PATCH | `/equipos/{equipo_id}/referencia/{material_id}` | Modificar cantidad semanal |
-| DELETE | `/equipos/{equipo_id}/referencia/{material_id}` | Eliminar línea con auditoría |
-
-#### Inventario FO
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/fibra` | Inventario FO unificado |
-| POST | `/fibra/carga-inicial` | Carga inicial FO |
-| POST | `/fibra/ajuste` | Ajuste de stock FO |
-| PATCH | `/fibra/materiales/{material_id}` | Edición de catálogo/stock; `valor_unitario` requiere administrador |
-| DELETE | `/fibra/materiales/{material_id}` | Baja física de la fila FO; `motivo` obligatorio si hay stock |
-
-#### Reportes
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/reportes/entrega` | Actas de Entrega; `formato=json\|normal\|extenso`, filtros `equipo_id`, `desde`, `hasta`, `acta_id` |
-| GET | `/reportes/consumo` | Actas de Consumo; `formato=json\|normal\|extenso`, mismos filtros |
-| GET | `/reportes/actividades` | Actividades; `formato=json\|xlsx`, filtros `equipo_id`, `desde`, `hasta`, `actividad_id` |
-| GET | `/reportes/inventario` | Inventario actual por unidad; `equipo_id` obligatorio, `formato=json\|xlsx` |
-| GET | `/reportes/referencia` | Referencia semanal por unidad; `equipo_id` obligatorio, `formato=json\|xlsx` |
-
-#### Auditoría
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/auditoria` | Ledger inmutable; filtros `material_id`, `tipo_accion`, `usuario`, `descripcion`; `limit` máximo 500 |
-
----
-
-## 6. Seguridad, Auditoría y Alcance Actual
-
-### 6.1 Identidad y autorización
-
-- `X-Actor` se valida en forma: 1 a 100 caracteres, al menos un carácter no blanco y sin caracteres de control.
-- **La identidad no está autenticada:** no existe login, proveedor de identidad, JWT ni endpoint MFA en la implementación actual. El frontend envía el valor fijo `demo-operador`.
-- La autorización es default-deny y se resuelve en el servidor:
-  - `actor_almacen_scopes` limita el acceso a secciones de almacén.
-  - `administradores` habilita acceso transversal administrativo.
-  - Los flujos operativos por unidad (inventario, CONSUMO, ACTIVIDADES, Referencia y configuración) exigen pertenencia a `equipos_integrantes`, salvo administrador.
-- La edición de `valor_unitario`, la administración de categorías y la administración de unidades de medida requieren rol administrador.
-- CORS usa orígenes explícitos desde `ALLOWED_ORIGINS`; no se admite `*` con credenciales.
-
-### 6.2 Auditoría y telemetría
-
-- `auditoria_eventos` es un ledger append-only; las mutaciones de catálogo, inventario, movimientos, seguimientos, actividades, referencia y ajustes quedan registradas.
-- Los triggers de auditoría conservan valores previos y atribuyen el actor mediante la configuración `app.actor`.
-- Cada solicitud recibe o propaga `X-Trace-Id`; los logs estructurados registran el ciclo de la petición.
-- Las actas y actividades son snapshots inmutables generados por PostgreSQL.
-
-### 6.3 Limitaciones verificadas del estado actual
-
-- No hay autenticación real ni endpoints de MFA/TOTP; solo existen variables de configuración relacionadas.
-- Las rutas `/fibra/*` no aplican scopes de almacén; validan actor y, para `valor_unitario`, rol administrador.
-- No hay router cliente: la navegación es estado en memoria, sin URLs profundas.
-- El listado JSON de Actividades no tiene paginación.
-- `backend/db/ddl.sql` es un snapshot de referencia de la cabeza Alembic `0029`; la fuente de verdad es la cadena de migraciones hasta `0030`.
-
----
-
-## 7. Guía de Instalación y Ejecución Local
-
-### 7.1 Prerrequisitos
-
-- Python **3.12+**
-- PostgreSQL **18** (el script local usa por defecto `/usr/lib/postgresql/18/bin`)
-- Node.js `^20.19.0 || >=22.12.0` (requisito de Vite 8.3.5) y **pnpm**
-- Bash para `backend/scripts/dev-db.sh`
-
-### 7.2 Variables de entorno
-
-Backend:
-
-```bash
-cp backend/.env.example backend/.env
-```
-
-Configuración mínima:
-
-```env
-P2_DATABASE_URL=postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/p2
-ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-```
-
-Variables opcionales: `P2_REPORTES_TZ` (default `America/Mexico_City`), `P2_TRANSFER_APPROVAL_THRESHOLD`, `P2_MFA_ENCRYPTION_KEY`, `P2_MFA_ELEVATION_TTL_SECONDS`, `P2_TOTP_MAX_ATTEMPTS`, `P2_TOTP_WINDOW_SECONDS`, `P2_TOTP_LOCKOUT_SECONDS`.
-
-Frontend:
-
-```bash
-cp frontend/.env.example frontend/.env
-```
-
-```env
-VITE_API_BASE_URL=/api/v1
-DEV_API_PROXY_TARGET=http://127.0.0.1:8000
-DEV_SERVER_HOST=127.0.0.1
-DEV_SERVER_PORT=5173
-```
-
-No versionar credenciales reales. `backend/.env` y `frontend/.env` están cubiertos por `.gitignore`.
-
-### 7.3 Base de datos
-
-Opción A — clúster local desechable:
-
-```bash
-bash backend/scripts/dev-db.sh
-```
-
-El script crea/arranca un clúster PostgreSQL 18 con autenticación `trust` en el puerto `5432` y la base `p2`. Se puede configurar con `PGBIN`, `P2_PGDATA` y `P2_PGPORT`.
-
-Opción B — instancia PostgreSQL propia:
+### Backend
 
 ```bash
 cd backend
-alembic upgrade head
-.venv/bin/python scripts/seed_catalogo_oficial.py   # opcional: catálogo oficial de 53 materiales
+uv sync --locked --extra dev          # creates backend/.venv
+cp .env.example .env                  # set P2_ENV=development and the two database URLs
 ```
 
-`seed_catalogo_oficial.py` es idempotente y debe ejecutarse desde `backend/` para que `app.config` cargue `.env`.
-
-### 7.4 Backend
+`P2_ENV` is mandatory (`development` or `production`). `P2_DATABASE_URL` points to a tenant database and `P2_CONTROL_DATABASE_URL` to the control database; never commit real credentials. The control database, the first Platform Admin and the tenants are created with the local provisioning CLI:
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+.venv/bin/python -m app.provisioning --help
+# subcommands: init-control, create-platform-admin, provision-tenant, adopt-tenant,
+#              activate-org-admin, migrate, recover-admin, run-requests
 ```
 
-Servicios:
+Then start the API (Swagger at `/docs` and `/redoc` is served only when `P2_ENV=development`):
 
-- API: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+```bash
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
-### 7.5 Frontend
+`backend/scripts/dev-db.sh` can start a throwaway PostgreSQL 18 cluster with a `p2` database only; it does not create the control database.
+
+### Frontend
 
 ```bash
 cd frontend
 pnpm install
-pnpm dev
+pnpm dev                              # http://127.0.0.1:5173, proxies /api to 127.0.0.1:8000
 ```
 
-La consola queda en `http://localhost:5173` y Vite reenvía `/api` a `http://127.0.0.1:8000` según `DEV_API_PROXY_TARGET`.
+`frontend/.env.example` documents optional overrides (`VITE_API_BASE_URL`, `DEV_API_PROXY_TARGET`, `DEV_SERVER_HOST`, `DEV_SERVER_PORT`); the defaults work for local development.
 
----
-
-## 8. Pruebas y Calidad
-
-### 8.1 Backend
-
-La suite usa una base aislada `p2_test`: se crea y migra a `alembic upgrade head` al recolectar, y se trunca/resiembra antes de cada prueba. La base de desarrollo `p2` no se modifica.
+### Tests and checks
 
 ```bash
-cd backend
-export P2_ADMIN_DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:5432/p2"
-export P2_TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/p2_test"
-
-.venv/bin/python -m pytest tests/ -v
-.venv/bin/python -m pytest -m critical
-.venv/bin/python -m pytest sql_tests/ -v
-.venv/bin/python -m mypy app/ tests/
+cd backend && .venv/bin/python -m pytest tests/          # private disposable PostgreSQL cluster
+cd backend && .venv/bin/python -m pytest tests/test_openapi_contract.py   # contract only
+cd backend && .venv/bin/python -m mypy app
+cd frontend && pnpm test && pnpm lint && pnpm build
 ```
 
-`sql_tests/` es una suite SQL independiente que también requiere las dos variables de entorno y aplica las migraciones sobre `p2_test`.
+Backend tests start their own disposable cluster and never touch a shared or operational database. Do not run migrations or destructive tests against an operational database without explicit authorization.
 
-### 8.2 Frontend
+## Current status
 
-```bash
-cd frontend
-pnpm test
-pnpm lint
-pnpm build
-```
+- **S01** (identity, tenant isolation, authentication, RBAC, MFA) is `COMPLETED_APPROVED` by the owner (2026-11-17, D-136), merged into `main` and archived (D-138). **S02** is `IN_DISCOVERY` (D-139); **S03–S06** are `NOT_STARTED`. No functional task is authorized.
+- Implemented domain: General, FO and Unidad inventory, transfers and returns, consumption (`seguimientos`) and Actividades, XLSX reports, auditing, users and permissions, platform administration.
+- Last recorded S01 evidence (historical; re-run for current results): 1,479 backend and 50 SQL tests, 962 frontend tests, frozen API contract of 74 operations.
+- Current state, decisions and known limitations: [`MEMORY.md`](MEMORY.md).
 
-`pnpm test` ejecuta Vitest; `pnpm build` ejecuta `tsc -b && vite build`.
+## Development workflow
 
-### 8.3 Criterios de verificación
+- Functional changes follow spec-anchored SDD with OpenSpec (Constitution principle 2). Artifacts live in `openspec/changes/<change>/` (`proposal.md`, `spec.md`, `ears.md`, `plan.md`, `tasks.md`). The Season lifecycle (nine phases) and approval ledger are in [`docs/Seasons.md`](docs/Seasons.md) §2; the register is [`docs/seasontasks.md`](docs/seasontasks.md).
+- **Owner approval is task by task:** implement one task → verify → report → stop → owner approval → next task. Approving a plan or `tasks.md` does not authorize every task (each change's `tasks.md` §1 execution protocol, e.g. the archived S01 [`tasks.md`](openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/tasks.md)).
+- Database-backed work goes Backend-First: database → backend/API → contract check → frontend. A change that alters no requirement, behavior, API contract, schema, permission or invariant may use a lighter path (Constitution principle 2).
+- "Done" means evidence: focused tests plus regression, `pnpm build` and lint when touched, and a clean diff limited to intended files.
+- Three Git worktrees: `P2` (`main`, stable), `P2-Implementations` (development), `P2-Test_Imp` (integration). Work reaches `main` only after validation and owner approval.
 
-- Contratos HTTP y estado de base de datos verificados por pruebas de integración.
-- Tipado estático backend con mypy.
-- Tipado y build frontend con TypeScript y Vite.
-- Lint frontend con ESLint.
-- Validación de la especificación con OpenSpec cuando aplique al cambio.
+## Agents and skills
 
----
+Agent definitions live in [`.opencode/agents/`](.opencode/agents/) (one file each, with least-privilege permissions); [`AGENTS.md`](AGENTS.md) is the shared instruction file (`CLAUDE.md` imports it). Do not duplicate their rules here.
 
-## 9. Gobernanza
+- **Coordinator** (`coordinator`, primary) is the only agent that delegates. Flow: Coordinator → `planner` → owner approval when required → `implementer` (returns a dispatch plan) → specialists run by the Coordinator → `verifier` (independent, read-only; PASS / FAIL / BLOCKED) → Coordinator → owner approval. A failed verification goes back through an authorized correction and independent re-verification. A PASS is never owner approval. Trivial changes can skip `planner` and `implementer`; not every agent is needed every time.
+- **Specialists:** backend `coder`, `tester`; frontend `state-agent`, `form-agent`, `ui-agent`, `ux-agent`; review and verification `arq-reviewer`, `auditor`, `dba-guard`, `sec-ops`, `qa-agent`. Authors and verifiers are kept separate.
+- **Skills** ([`.opencode/skills/`](.opencode/skills/), tracked in `skills-lock.json`) are reusable procedures (for example `spec-driven-change`, `database-change-safety`, `regression-verification`). They never override governance or an agent's permissions.
 
-- `docs/constitution.md` establece los principios no negociables de arquitectura, integridad, seguridad, atomicidad, auditoría y calidad.
-- `openspec/openspec.yaml` es el contrato canónico de arquitectura y API.
-- `openspec/specs/` contiene las especificaciones maestras sincronizadas.
-- `openspec/changes/` no tiene cambios activos; los paquetes completados se conservan en `openspec/changes/archive/`.
-- `.opencode/` contiene los agentes y comandos de apoyo al flujo Spec-Driven Development.
+## Documentation map
+
+| Document | Role |
+|---|---|
+| [`docs/constitution.md`](docs/constitution.md) | Permanent invariants |
+| [`AGENTS.md`](AGENTS.md) | Operational rules, commands, boundaries |
+| [`MEMORY.md`](MEMORY.md) | Current state, decisions, pitfalls |
+| `openspec/changes/<change>/` | Change-specific requirements, plan and tasks (`archive/` is historical) |
+| [`docs/Seasons.md`](docs/Seasons.md), [`docs/seasontasks.md`](docs/seasontasks.md) | Season roadmap, SDD lifecycle, approval ledger and register |
+| [`hashrelation/s01/t25/openapi.snapshot.json`](hashrelation/s01/t25/openapi.snapshot.json) | Frozen S01 HTTP contract |
+| [`.opencode/agents/`](.opencode/agents/), [`.opencode/skills/`](.opencode/skills/) | Agent definitions and skills |
 
 ---
 

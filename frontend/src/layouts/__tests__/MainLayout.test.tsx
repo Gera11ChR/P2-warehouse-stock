@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactElement } from 'react'
 import { AuthContext, type AuthContextValue, type SessionUser } from '../../auth/authContext'
 import { PERMISOS_POR_ROL } from '../../test/permisosPorRol'
 import MainLayout from '../MainLayout'
@@ -29,6 +31,18 @@ vi.mock('../../pages/Plataforma', () => ({ default: () => <h1>Panel de plataform
 vi.mock('../../pages/Usuarios', () => ({ default: () => <h1>Usuarios</h1> }))
 vi.mock('../../pages/Permisos', () => ({ default: () => <h1>Permisos</h1> }))
 vi.mock('../../pages/Auditoria', () => ({ default: () => <div>Página Auditoría</div> }))
+// S02 T11: la campana del encabezado consulta GET /notificaciones; aquí no se
+// prueba la campana (ver NotificationBell.test.tsx), solo se evita la red.
+vi.mock('../../services/notificaciones', () => ({
+  listarNotificaciones: vi.fn().mockResolvedValue({ total: 0, items: [] }),
+  marcarNotificacionLeida: vi.fn(),
+  borrarNotificacion: vi.fn(),
+}))
+
+function conQueryClient(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+}
 
 type Rol = keyof typeof PERMISOS_POR_ROL
 
@@ -54,9 +68,11 @@ function montar(user: SessionUser | null, logout = vi.fn().mockResolvedValue(und
     retry: vi.fn(),
   }
   return render(
-    <AuthContext.Provider value={valor}>
-      <MainLayout />
-    </AuthContext.Provider>,
+    conQueryClient(
+      <AuthContext.Provider value={valor}>
+        <MainLayout />
+      </AuthContext.Provider>,
+    ),
   )
 }
 
@@ -198,16 +214,20 @@ describe('MainLayout — navegación denegada y estado de sesión', () => {
       retry: vi.fn(),
     }
     const { unmount } = render(
-      <AuthContext.Provider value={{ ...base, user: usuario('OA') }}>
-        <MainLayout />
-      </AuthContext.Provider>,
+      conQueryClient(
+        <AuthContext.Provider value={{ ...base, user: usuario('OA') }}>
+          <MainLayout />
+        </AuthContext.Provider>,
+      ),
     )
     expect(entradas()).toContain('Usuarios')
     unmount()
     render(
-      <AuthContext.Provider value={{ ...base, user: usuario('TC') }}>
-        <MainLayout />
-      </AuthContext.Provider>,
+      conQueryClient(
+        <AuthContext.Provider value={{ ...base, user: usuario('TC') }}>
+          <MainLayout />
+        </AuthContext.Provider>,
+      ),
     )
     expect(entradas()).not.toContain('Usuarios')
     expect(screen.queryByText('DMS Telecom SA')).toBeInTheDocument() // organización del TC

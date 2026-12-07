@@ -30,6 +30,7 @@ from sqlalchemy.pool import NullPool
 from app.auth.tokens import hash_opaque_token
 from app.control.engine import get_control_session
 from app.main import app
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.authenticated import AuthContext, AuthenticatedClient
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
@@ -809,7 +810,8 @@ async def test_REQ_ISO_002_fallo_cerrado_sin_tenant_por_defecto(
     finally:
         _sql(
             world.tenant_b_native,
-            "UPDATE alembic_version SET version_num = '0031'",
+            "UPDATE alembic_version SET version_num = %s",
+            (EXPECTED_TENANT_REVISION,),
         )
     assert revision.status_code == 503
     assert _code(revision) == "TENANT_SCHEMA_MISMATCH"

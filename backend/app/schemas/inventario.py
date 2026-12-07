@@ -48,6 +48,7 @@ class SeccionStockOut(BaseModel):
     stock_actual: CantidadDecimal
     valor_unitario: CantidadDecimal
     alerta_stock: bool
+    estado_stock: Literal["CRITICO", "BAJO", "OPTIMO", "SIN_MINIMO"]
 
 
 class InventarioEquipoOut(BaseModel):
@@ -72,6 +73,7 @@ class InventarioEquipoOut(BaseModel):
     stock_actual: CantidadDecimal
     valor_unitario: CantidadDecimal
     alerta_stock: bool
+    estado_stock: Literal["CRITICO", "BAJO", "OPTIMO", "SIN_MINIMO"]
     ultimo_movimiento_id: int | None
     # Configuración operativa LOCAL del equipo (0014) y sus valores
     # EFECTIVOS (COALESCE local → maestro). Sin configuración local, los
@@ -104,6 +106,7 @@ class FibraStockOut(BaseModel):
     stock_actual: CantidadDecimal
     valor_unitario: CantidadDecimal
     alerta_stock: bool
+    estado_stock: Literal["CRITICO", "BAJO", "OPTIMO", "SIN_MINIMO"]
 
 
 class FibraCargaInicialRequest(BaseModel):
@@ -196,6 +199,7 @@ class FibraMaterialOut(BaseModel):
     stock_actual: CantidadDecimal
     valor_unitario: CantidadDecimal
     alerta_stock: bool
+    estado_stock: Literal["CRITICO", "BAJO", "OPTIMO", "SIN_MINIMO"]
     categoria: str | None
     categoria_id: int | None
 

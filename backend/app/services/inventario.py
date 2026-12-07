@@ -15,7 +15,7 @@ de `inventario_equipos` vía `api/v1/equipos.py`, y el de Fibra Óptica de
 las lecturas del inventario central.
 """
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CatalogoMaterial, InventarioAlmacen, Seccion
@@ -81,6 +81,9 @@ async def stock_seccion(
             CatalogoMaterial.stock_minimo,
             CatalogoMaterial.valor_unitario,
             InventarioAlmacen.stock_actual,
+            func.fn_estado_stock(
+                InventarioAlmacen.stock_actual, CatalogoMaterial.stock_minimo
+            ).label("estado_stock"),
         )
         .join(
             CatalogoMaterial,
@@ -109,6 +112,7 @@ async def stock_seccion(
                 if f.stock_minimo is not None
                 else False
             ),
+            estado_stock=f.estado_stock,
         )
         for f in filas
     ]

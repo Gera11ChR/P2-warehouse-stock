@@ -76,6 +76,15 @@ export const queryKeys = {
    *  Tras una mutación exitosa SOLO se invalida esta clave (REQ-REF-017):
    *  jamás inventarios, catálogo, reportes, actividades ni auditoría. */
   referencia: (equipoId: number) => ['referencia', equipoId] as const,
+  /** Campana de notificaciones (GET /notificaciones; S02 T11). */
+  notificaciones: () => ['notificaciones'] as const,
+}
+
+/** Campana (REQ-NOTIF-012): recarga los avisos visibles desde el servidor. */
+export function invalidarNotificaciones(
+  queryClient: QueryClient,
+): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: queryKeys.notificaciones() })
 }
 
 /** Valor Total (RF-4/RF-5): recarga el estado persistido tras una mutación
@@ -193,6 +202,9 @@ export function invalidarTrasConfirmarMovimiento(
     queryClient.invalidateQueries({ queryKey: ['equipo'] }),
     invalidarAuditoria(queryClient),
     invalidarResumenGeneral(queryClient),
+    // S02 T11 (REQ-NOTIF-012): la confirmación propia puede abrir avisos de
+    // stock o de transferencia; la campana se recarga desde el servidor.
+    invalidarNotificaciones(queryClient),
   ]
   // Sin tipo conocido (p. ej. borrador procesado desde el historial antes de
   // cargar la lista) se recarga por precaución: invalidar es barato y un acta

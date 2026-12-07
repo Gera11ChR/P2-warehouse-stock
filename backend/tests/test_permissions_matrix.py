@@ -21,6 +21,7 @@ _SPEC_PATH = (
     Path(__file__).resolve().parents[2]
     / "openspec"
     / "changes"
+    / "archive"
     / "2026-11-s01-identidad-tenant-rbac"
     / "spec.md"
 )

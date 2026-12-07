@@ -81,6 +81,7 @@ const FILA = {
   stock_actual: 1,
   valor_unitario: 1,
   alerta_stock: true,
+  estado_stock: 'CRITICO' as const,
   ultimo_movimiento_id: null,
   stock_minimo_local: null,
   categoria_local_id: null,
@@ -136,6 +137,7 @@ beforeEach(() => {
       stock_actual: 40,
       valor_unitario: 1,
       alerta_stock: false,
+      estado_stock: 'SIN_MINIMO' as const,
     },
   ])
   vi.mocked(listFibraStock).mockResolvedValue([])

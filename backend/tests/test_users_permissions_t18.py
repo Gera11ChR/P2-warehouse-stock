@@ -39,6 +39,7 @@ from app.control.engine import get_control_session
 from app.errors import AuthorizationError
 from app.main import app
 from app.provisioning.grants import apply_tenant_runtime_grants
+from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy.resolver import (
     TenantEngineCache,
     TenantResolver,
@@ -255,7 +256,7 @@ async def cliente(
         control_session_factory=control_sm,
         secrets_file=entorno_t18["secrets_path"],
         cache=cache,
-        expected_revision="0031",
+        expected_revision=EXPECTED_TENANT_REVISION,
     )
 
     async def _control_override() -> AsyncIterator[AsyncSession]:

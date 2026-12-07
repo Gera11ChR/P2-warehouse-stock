@@ -45,12 +45,13 @@ vi.mock('../../services/movimientos', () => ({
 
 const filaGeneral = {
   material_id: 10, codigo: 'GEN-1', descripcion: 'Conector General', u_m: 'PZ',
-  stock_minimo: null, stock_actual: 100, valor_unitario: 3.5, alerta_stock: false,
+  stock_minimo: null, stock_actual: 100, valor_unitario: 3.5, alerta_stock: false, estado_stock: 'SIN_MINIMO' as const,
 }
 const filaFo = {
   material_id: 20, codigo: 'FO-1', descripcion: 'Cable FO',
   u_m: 'METRO (M)', stock_minimo: null, stock_actual: 50, valor_unitario: 8.25,
   alerta_stock: false,
+  estado_stock: 'SIN_MINIMO' as const,
 }
 
 function renderPagina() {

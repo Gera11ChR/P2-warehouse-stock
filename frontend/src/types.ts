@@ -63,6 +63,12 @@ export interface SeccionTransferible {
   transferible: boolean
 }
 
+/**
+ * Estado de stock calculado por el servidor (S02, REQ-HEALTH-004;
+ * `fn_estado_stock` en PostgreSQL). El frontend solo lo mapea a presentación.
+ */
+export type EstadoStock = 'CRITICO' | 'BAJO' | 'OPTIMO' | 'SIN_MINIMO'
+
 export interface SeccionStockRow {
   material_id: number
   codigo: string | null
@@ -74,6 +80,7 @@ export interface SeccionStockRow {
   /** Valor Unitario en MXN del material (RF-3). */
   valor_unitario: number
   alerta_stock: boolean
+  estado_stock: EstadoStock
 }
 
 /** Fila de inventario con contexto de sección para la UI */
@@ -120,6 +127,7 @@ export interface InventarioEquipoRow {
   /** Valor Unitario en MXN del catálogo; solo lectura en Unidades (RF-3). */
   valor_unitario: number
   alerta_stock: boolean
+  estado_stock: EstadoStock
   ultimo_movimiento_id: number | null
   stock_minimo_local: number | null
   categoria_local_id: number | null
@@ -427,6 +435,7 @@ export interface FibraStockRow {
   stock_actual: number
   valor_unitario: number
   alerta_stock: boolean
+  estado_stock: EstadoStock
 }
 
 /** POST /api/v1/fibra/carga-inicial — alta única e idempotente.
@@ -485,6 +494,7 @@ export interface FibraMaterialOut {
   stock_actual: number
   valor_unitario: number
   alerta_stock: boolean
+  estado_stock: EstadoStock
   categoria: string | null
   categoria_id: number | null
 }

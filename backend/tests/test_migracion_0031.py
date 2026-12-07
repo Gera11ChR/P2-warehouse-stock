@@ -7,7 +7,7 @@ creación/eliminación de objetos y restaura SIEMPRE la cabeza.
 Cubre T7: columna `equipos_integrantes.account_id uuid NULL` con índice
 (REQ-RBAC-007), downgrade que restaura exactamente 0030, ciclo
 up→down→up sin pérdida de filas, escaneo estático sin DROP TABLE/TRUNCATE/
-DISABLE TRIGGER (AC-MIGR-009.1), equivalencia de esquema cabeza 0031 vs
+DISABLE TRIGGER (AC-MIGR-009.1), equivalencia de esquema 0031 vs
 0030 más solo los objetos de 0031 (AC-MIGR-010.1), `env.py` con
 `-x tenant_url=` y caída a `DATABASE_URL`, y `EXPECTED_TENANT_REVISION`.
 """
@@ -22,6 +22,7 @@ from typing import Iterator
 import psycopg
 import pytest
 
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.cluster_temporal import cluster_temporal, pg_tool
 from tests.helpers.migraciones import BACKEND_DIR, alembic, esquema_en, sql
 
@@ -241,16 +242,13 @@ def test_req_mig_009_escaneo_estatico_sin_destructivos() -> None:
 
 
 def test_req_mig_010_schema_head_equivale_a_0030_mas_0031() -> None:
-    """AC-MIGR-010.1: el esquema a cabeza (0031) difiere del esquema 0030
+    """AC-MIGR-010.1: el esquema 0031 difiere del esquema 0030
     exactamente en `equipos_integrantes.account_id` y su índice; tablas,
     constraints, triggers, funciones y vistas son idénticos."""
-    from app.revision import EXPECTED_TENANT_REVISION
-
-    assert EXPECTED_TENANT_REVISION == "0031"
-
     with esquema_en("0030"):
         antes = _snapshot()
         alembic("upgrade", "0031")
+        assert _rev() == "0031"
         despues = _snapshot()
 
     for clave in ("tablas", "constraints", "triggers", "funciones", "vistas"):
@@ -355,18 +353,15 @@ def test_req_mig_010_env_acepta_tenant_url_y_cae_a_database_url(
     `DATABASE_URL`."""
     _alembic_tenant(cluster, "-x", f"tenant_url={cluster['y_url']}", "upgrade", "head")
     assert not _tiene_version(cluster["x_url"])
-    assert _sync_rev(cluster["y_url"]) == "0031"
+    assert _sync_rev(cluster["y_url"]) == EXPECTED_TENANT_REVISION
 
     _alembic_tenant(cluster, "upgrade", "head")
-    assert _sync_rev(cluster["x_url"]) == "0031"
-    assert _sync_rev(cluster["y_url"]) == "0031"
+    assert _sync_rev(cluster["x_url"]) == EXPECTED_TENANT_REVISION
+    assert _sync_rev(cluster["y_url"]) == EXPECTED_TENANT_REVISION
 
 
 def test_req_mig_010_constante_de_revision_esperada() -> None:
-    """T7 (plan §2.2): `EXPECTED_TENANT_REVISION` vive junto a la aplicación
-    y coincide con la revisión 0031."""
-    import app.revision
-
+    """T7 (plan §2.2): la revisión histórica 0031 sigue a la 0030."""
     modulo = importlib.util.spec_from_file_location(
         "m0031", BACKEND_DIR / "alembic" / "versions" / "0031_equipos_account_id.py"
     )
@@ -376,4 +371,3 @@ def test_req_mig_010_constante_de_revision_esperada() -> None:
 
     assert migracion.revision == "0031"
     assert migracion.down_revision == "0030"
-    assert app.revision.EXPECTED_TENANT_REVISION == "0031"
