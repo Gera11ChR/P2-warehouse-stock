@@ -1,3 +1,23 @@
+## Executive digest — S01 and S02
+
+1. S01 delivered identity, tenant isolation, authentication, MFA and RBAC; the owner accepted it `COMPLETED_APPROVED` on 2026-11-17 (D-136), and Checkpoint D archived it at `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (D-138).
+2. S02 delivered server-computed stock health (`CRITICO`, `BAJO`, `OPTIMO`, `SIN_MINIMO`, with `alerta_stock` unchanged) plus a per-user notification list; 47/47 ACs were traced (40 direct, 7 with one indirect clause) and Checkpoint C was signed off on 2026-12-04 (D-163).
+3. One central control database (`dms_control`, control chain) holds identities, sessions, permissions and `security_audit`; each tenant has its own operational database (`dms_<slug>`); the tenant is resolved only from `principal.organization_id` in the server session, never from client input, and no default database exists.
+4. PostgreSQL is the sole authority for stock and valuation through stored functions (`fn_*`, including `fn_estado_stock` added by `0032`), CHECK constraints and append-only triggers; Python and React only transport and format values, with no client-side thresholds or balances.
+5. Transfers, returns and consumption closures run as single atomic, idempotent transactions (`operaciones_idempotencia`); a failure rolls back movement, stock and episode together, and denial-path snapshots of the 21 operational tables prove no partial write.
+6. Authorization is default-deny and server-side via `ROUTE_PERMISSIONS` (an absent route is 403), with CSRF and Origin enforcement, a 5-minute TOTP elevation for privileged writes, and no tenant session for the Platform Administrator.
+7. Auditing has two append-only planes: central `security_audit` in the control database and per-tenant `auditoria_eventos`, `actas_reportes` and `actividades_reportes`; runtime roles hold SELECT/INSERT only, and owner UPDATE/DELETE is blocked by triggers.
+8. Migration chains are independent: control `0001` creates the eight control tables, while the tenant chain reaches `0032` through the S02 revision pin (`EXPECTED_TENANT_REVISION = 0032`), which moved head from `0031`; legacy `p2` adoption keeps its historical `0031` target (Option (a)).
+9. Durable frozen evidence is `hashrelation/s01/t25/` (byte-identical, sha256-pinned S01 OpenAPI snapshot `5759afb4…`) and `hashrelation/s02/t09/` (the approved 9-change diff: +3 operations, +2 schemas, `estado_stock` on four schemas).
+10. Verification actually ran on disposable PostgreSQL clusters, network-isolated (`NO_DNS_OK`/`NO_TCP_OK`): backend 1,567 passed, SQL 50, mypy clean in 205 files, frontend 995 tests / 90 files, lint 0, build OK, all EXIT=0, against the T00 baseline 1,484 / 50 / 962 (D-146).
+11. Accepted residuals (E.88.5) are R1 rollout, R3 unindexed `auditoria_eventos` JSON-text join, R4 no Zod runtime validation for inventory, R5 work uncommitted at sign-off, R6 `0032` applied only to disposable clusters, R8 superuser-run tests, R9 seven indirect clauses, R10 independence note, R11 jsdom-only bell, and R13 the non-blocking T31 timing flake.
+12. The working method requires per-task owner authorization and a stop after implement → independent verification → submit; the verifier is never the implementer (D-151 moved T05 verification to Pi, D-160 routed T10/T11 to Claude with Codex auditing), and a PASS never authorizes the next task.
+13. S02's mechanism in `0032` is five `DEFERRABLE INITIALLY DEFERRED` constraint triggers with a per-material advisory lock (shared for stock writes, exclusive for minimum edits), an activation backfill under `LOCK TABLE … SHARE ROW EXCLUSIVE` marking `inicializado_en_activacion = true`, and `fn_estado_stock` thresholds (≤ minimum CRITICO, ≤ 1.25× BAJO, else OPTIMO, NULL minimum SIN_MINIMO).
+14. Recorded rollout constraint R1: with the `0031` adoption pin and `EXPECTED_TENANT_REVISION = 0032`, adopted tenants including operational `p2` are denied by the fail-closed resolver until `0032` is applied, so code and migration must ship together and the `LOCK TABLE` write block needs the owner-approved window (D-147, D-149, D-152).
+15. Detail lives in this archive, `openspec/changes/archive/` and `hashrelation/`; its banners are historical, superseded ones retain only historical meaning, and this record is not the authority for current requirements.
+
+---
+
 # S01–S02 ledger history
 
 Source files: [docs/Seasons.md](../Seasons.md) and [docs/seasontasks.md](../seasontasks.md), commit `f50cdb9`, extracted on 2026-12-07.
