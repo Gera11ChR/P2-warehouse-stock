@@ -126,6 +126,7 @@ def _real_path(template: str, world: _World) -> str:
         "material_id": world.material_id,
         "seguimiento_id": _MISSING_ID,
         "movimiento_id": world.movement_id,
+        "notificacion_id": _MISSING_ID,
         "organizacion_id": world.org_a,
         "account_id": world.qa_id,
         "almacen_id": world.general_id,

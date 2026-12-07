@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.provisioning.grants import apply_tenant_runtime_grants
+from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy import (
     TenantAccessDenied,
     TenantEngineCache,
@@ -215,7 +216,7 @@ async def resolver_factory(
             control_session_factory=control_factory,
             secrets_file=secrets_file or entorno_t14["secrets_path"],
             cache=cache,
-            expected_revision="0031",
+            expected_revision=EXPECTED_TENANT_REVISION,
         )
         resources.append((cache, control_engine))
         return resolver
@@ -315,7 +316,7 @@ async def test_REQ_ROUTE_002_control_caido(
         control_session_factory=_broken,
         secrets_file=entorno_t14["secrets_path"],
         cache=cache,
-        expected_revision="0031",
+        expected_revision=EXPECTED_TENANT_REVISION,
     )
     try:
         with pytest.raises(TenantUnavailable) as excinfo:
@@ -354,7 +355,7 @@ async def test_REQ_ROUTE_002_tenant_inalcanzable_revision_y_secreto(
         assert mismatch.value.status_code == 503
         assert mismatch.value.code == "TENANT_SCHEMA_MISMATCH"
         assert resolver.cache.snapshot() == {}
-        _set_revision(tenant_a_native, "0031")
+        _set_revision(tenant_a_native, EXPECTED_TENANT_REVISION)
 
         missing_secret = tmp_path / "missing.json"
         _write_secrets(missing_secret, {_SLUG_B: "secret-b"})
@@ -383,7 +384,7 @@ async def test_REQ_ROUTE_002_tenant_inalcanzable_revision_y_secreto(
         assert (database_a, count_a) == (_DB_A, 1)
     finally:
         _set_org(control, organization_a, db_host=sock)
-        _set_revision(tenant_a_native, "0031")
+        _set_revision(tenant_a_native, EXPECTED_TENANT_REVISION)
 
 
 async def test_REQ_ROUTE_001_selectores_forjados_ignorados(

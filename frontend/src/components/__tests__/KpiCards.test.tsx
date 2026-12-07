@@ -26,6 +26,7 @@ const STOCK: SeccionStockRow[] = [
     stock_actual: 4,
     valor_unitario: 2.5,
     alerta_stock: false,
+    estado_stock: 'OPTIMO',
   },
   {
     material_id: 2,
@@ -36,6 +37,7 @@ const STOCK: SeccionStockRow[] = [
     stock_actual: 10,
     valor_unitario: 1.25,
     alerta_stock: true,
+    estado_stock: 'CRITICO',
   },
 ]
 
@@ -154,5 +156,37 @@ describe('KpiCards — Valor Total (RF-5)', () => {
     expect(tarjeta('Total Materiales')).toHaveTextContent('2')
     expect(tarjeta('Stock Total')).toHaveTextContent('14')
     expect(tarjeta('Alertas Stock')).toHaveTextContent('1')
+  })
+
+  it('S02 AC-HEALTH-005.1: "Alertas Stock" sigue contando alerta_stock, no estado_stock', async () => {
+    vi.mocked(getResumenGeneral).mockResolvedValue({ valor_total: 0, moneda: 'MXN' })
+    const fila = (id: number, alerta: boolean, estado: SeccionStockRow['estado_stock']): SeccionStockRow => ({
+      material_id: id,
+      codigo: `K-${id}`,
+      descripcion: `Material ${id}`,
+      u_m: 'PZ',
+      stock_minimo: 5,
+      stock_actual: 1,
+      valor_unitario: 1,
+      alerta_stock: alerta,
+      estado_stock: estado,
+    })
+    // 2 filas con alerta_stock; 3 CRITICO y 1 BAJO: cualquier conteo por
+    // estado_stock (3, 4) difiere del esperado (2).
+    const stock = [
+      fila(1, true, 'CRITICO'),
+      fila(2, true, 'OPTIMO'),
+      fila(3, false, 'CRITICO'),
+      fila(4, false, 'CRITICO'),
+      fila(5, false, 'BAJO'),
+    ]
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <KpiCards stock={stock} />
+      </QueryClientProvider>,
+    )
+    await screen.findByTestId('valor-total')
+    const valor = screen.getByText('Alertas Stock').nextElementSibling as HTMLElement
+    expect(valor.textContent).toBe('2')
   })
 })

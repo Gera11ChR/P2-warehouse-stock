@@ -239,6 +239,7 @@ describe('useOpcionesOrigenReferencia (orígenes de SOLO lectura, P-8/Q5)', () =
     stock_actual,
     valor_unitario: 1,
     alerta_stock: false,
+    estado_stock: 'SIN_MINIMO',
   })
 
   it('General: una opción por sección GENERAL ACTIVA; el stock se copia TAL CUAL (sin sumar)', async () => {
@@ -306,6 +307,7 @@ describe('useOpcionesOrigenReferencia (orígenes de SOLO lectura, P-8/Q5)', () =
         stock_actual: 2500,
         valor_unitario: 1,
         alerta_stock: false,
+        estado_stock: 'OPTIMO',
       },
     ])
     const { result } = renderHook(() => useOpcionesOrigenReferencia(true), {

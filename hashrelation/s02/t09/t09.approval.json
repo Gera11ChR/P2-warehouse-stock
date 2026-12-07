@@ -1,0 +1,263 @@
+{
+  "decision_id": "D-158",
+  "date": "2026-12-04",
+  "approver": "owner (relayed by Pi)",
+  "approved_before_freeze": true,
+  "approved_changes": [
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "path": "/api/v1/notificaciones",
+      "operation": {
+        "operationId": "listar_notificaciones_api_v1_notificaciones_get",
+        "summary": "Listar Notificaciones",
+        "tags": [
+          "notificaciones"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "operation_added",
+      "method": "POST",
+      "path": "/api/v1/notificaciones/{notificacion_id}/leida",
+      "operation": {
+        "operationId": "marcar_leida_api_v1_notificaciones__notificacion_id__leida_post",
+        "summary": "Marcar Leida",
+        "tags": [
+          "notificaciones"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificacionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificacion_id",
+            "required": true,
+            "schema": {
+              "title": "Notificacion Id",
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "operation_added",
+      "method": "DELETE",
+      "path": "/api/v1/notificaciones/{notificacion_id}",
+      "operation": {
+        "operationId": "eliminar_notificacion_api_v1_notificaciones__notificacion_id__delete",
+        "summary": "Eliminar Notificacion",
+        "tags": [
+          "notificaciones"
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificacion_id",
+            "required": true,
+            "schema": {
+              "title": "Notificacion Id",
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "NotificacionOut",
+      "definition": {
+        "type": "object",
+        "title": "NotificacionOut",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "tipo",
+          "origen",
+          "descripcion",
+          "cancelada",
+          "emitida_en",
+          "leida"
+        ],
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string",
+            "enum": [
+              "STOCK_CRITICO",
+              "TRANSFERENCIA"
+            ]
+          },
+          "origen": {
+            "title": "Origen",
+            "type": "string"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelada": {
+            "title": "Cancelada",
+            "type": "boolean"
+          },
+          "emitida_en": {
+            "title": "Emitida En",
+            "type": "string",
+            "format": "date-time"
+          },
+          "leida": {
+            "title": "Leida",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "NotificacionesOut",
+      "definition": {
+        "type": "object",
+        "title": "NotificacionesOut",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "items": {
+            "title": "Items",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificacionOut"
+            }
+          }
+        }
+      }
+    },
+    {
+      "kind": "required_property_added",
+      "schema": "SeccionStockOut",
+      "property": "estado_stock",
+      "definition": {
+        "title": "Estado Stock",
+        "type": "string",
+        "enum": [
+          "CRITICO",
+          "BAJO",
+          "OPTIMO",
+          "SIN_MINIMO"
+        ]
+      }
+    },
+    {
+      "kind": "required_property_added",
+      "schema": "InventarioEquipoOut",
+      "property": "estado_stock",
+      "definition": {
+        "title": "Estado Stock",
+        "type": "string",
+        "enum": [
+          "CRITICO",
+          "BAJO",
+          "OPTIMO",
+          "SIN_MINIMO"
+        ]
+      }
+    },
+    {
+      "kind": "required_property_added",
+      "schema": "FibraStockOut",
+      "property": "estado_stock",
+      "definition": {
+        "title": "Estado Stock",
+        "type": "string",
+        "enum": [
+          "CRITICO",
+          "BAJO",
+          "OPTIMO",
+          "SIN_MINIMO"
+        ]
+      }
+    },
+    {
+      "kind": "required_property_added",
+      "schema": "FibraMaterialOut",
+      "property": "estado_stock",
+      "definition": {
+        "title": "Estado Stock",
+        "type": "string",
+        "enum": [
+          "CRITICO",
+          "BAJO",
+          "OPTIMO",
+          "SIN_MINIMO"
+        ]
+      }
+    }
+  ],
+  "approved_live_export_sha256": "926d7d563395b31f7a8b42a3a6c5e56dbb6ba47bb9fb7b0d66edd0f5731b7eee",
+  "s01_snapshot_sha256": "5759afb416ca6ed52be5bfb0561521db0d2cb4a83a4406420ad66313a858e141"
+}

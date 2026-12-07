@@ -176,6 +176,9 @@ async def inventario_equipo(
             stock_minimo_efectivo,
             categoria_efectiva,
             um_efectivo,
+            func.fn_estado_stock(
+                InventarioEquipo.stock_actual, stock_minimo_efectivo
+            ).label("estado_stock"),
         )
         .join(
             CatalogoMaterial,
@@ -216,6 +219,7 @@ async def inventario_equipo(
                 if f.stock_minimo_efectivo is not None
                 else False
             ),
+            estado_stock=f.estado_stock,
             ultimo_movimiento_id=f.ultimo_movimiento_id,
             stock_minimo_local=f.stock_minimo_local,
             categoria_local_id=f.categoria_local_id,

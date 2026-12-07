@@ -25,6 +25,7 @@ import psycopg
 import psycopg.errors
 import pytest
 
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.cluster_temporal import cluster_temporal, pg_tool
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -41,7 +42,7 @@ _TABLAS_CONTROL = {
 }
 
 _CTL_REVISION = "0001"
-_TENANT_HEAD = "0031"
+_TENANT_HEAD = EXPECTED_TENANT_REVISION
 
 
 def _sql(url: str, query: str, params: tuple | None = None) -> list[tuple]:

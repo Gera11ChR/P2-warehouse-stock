@@ -134,14 +134,27 @@ describe('App — compuerta de sesión (T27)', () => {
 
   it('tras cambiar de usuario no aparece ningún dato de la sesión anterior', async () => {
     const user = userEvent.setup()
-    handler = (req) =>
-      req.url === '/auth/me'
+    // S02 T11: el encabezado de la nueva sesión monta la campana, que consulta
+    // GET /notificaciones; cada sesión recibe avisos distintos para comprobar
+    // que solo sobreviven los de la nueva.
+    const aviso = (id: string, origen: string) => ({
+      total: 1,
+      items: [{ id, tipo: 'TRANSFERENCIA', origen, descripcion: null, cancelada: false, emitida_en: '2026-12-04T10:00:00Z', leida: false }],
+    })
+    let sesionBeta = false
+    handler = (req) => {
+      if (req.url === '/notificaciones') {
+        return { status: 200, data: sesionBeta ? aviso('t-2', 'Unidad Beta') : aviso('t-1', 'Unidad Alfa') }
+      }
+      if (req.url === '/auth/login') sesionBeta = true
+      return req.url === '/auth/me'
         ? { status: 200, data: meFixture('acc-1', 'csrf-A', 'Cuenta Alfa') }
         : req.url === '/auth/logout'
           ? { status: 204 }
           : req.url === '/auth/login'
             ? { status: 200, data: authFixture('acc-2', 'csrf-B', 'Cuenta Beta') }
             : { status: 200, data: {} }
+    }
     montar()
     await screen.findByText('Cuenta Alfa')
     client.setQueryData(['equipos'], [{ nombre: 'dato-de-alfa' }])
@@ -151,7 +164,13 @@ describe('App — compuerta de sesión (T27)', () => {
     await user.click(screen.getByRole('button', { name: /Ingresar al sistema/ }))
     expect(await screen.findByText('Cuenta Beta')).toBeInTheDocument()
     expect(screen.queryByText('Cuenta Alfa')).not.toBeInTheDocument()
-    expect(client.getQueryCache().getAll()).toHaveLength(0)
+    // Nada de la sesión anterior sobrevive: la única consulta en caché es la
+    // campana de la NUEVA sesión (S02 T11), con los avisos de Beta.
+    expect(client.getQueryData(['equipos'])).toBeUndefined()
+    await waitFor(() =>
+      expect(client.getQueryData(['notificaciones'])).toEqual(aviso('t-2', 'Unidad Beta')),
+    )
+    expect(client.getQueryCache().getAll().map((q) => q.queryKey)).toEqual([['notificaciones']])
   })
 
   it('T28: al cambiar de cuenta la navegación y el encabezado reflejan solo la nueva sesión', async () => {

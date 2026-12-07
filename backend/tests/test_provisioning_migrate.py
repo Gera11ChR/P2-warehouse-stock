@@ -41,6 +41,7 @@ from app.provisioning.service import (
     TenantProvisioningRequest,
     provision_tenant,
 )
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.cluster_temporal import cluster_temporal, pg_tool
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -282,9 +283,9 @@ def test_REQ_MIGR_003_dry_run_y_control_primero(
     assert por_base[a["database"]].outcome == OUTCOME_PLANNED
     assert por_base[b["database"]].outcome == OUTCOME_PLANNED
     assert por_base[a["database"]].from_revision == "0030"
-    assert por_base[a["database"]].to_revision == "0031"
+    assert por_base[a["database"]].to_revision == EXPECTED_TENANT_REVISION
     assert _revision(a["url"]) == "0030"
-    assert _revision(b["url"]) == "0031"
+    assert _revision(b["url"]) == EXPECTED_TENANT_REVISION
     assert _sql(
         a["url"],
         "SELECT count(*) FROM secciones WHERE nombre = 'T13-A-MARKER'",
@@ -307,8 +308,8 @@ def test_REQ_MIGR_003_dry_run_y_control_primero(
         a["database"],
         b["database"],
     ]
-    assert _revision(a["url"]) == "0031"
-    assert _revision(b["url"]) == "0031"
+    assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
+    assert _revision(b["url"]) == EXPECTED_TENANT_REVISION
     assert _sql(
         a["url"],
         "SELECT count(*) FROM secciones WHERE nombre = 'T13-A-MARKER'",
@@ -321,8 +322,8 @@ def test_REQ_MIGR_003_dry_run_y_control_primero(
         b["database"],
     ]
     assert all(row[4] == OUTCOME_SUCCESS for row in filas)
-    assert filas[1][1:3] == ("0030", "0031")
-    assert filas[2][1:3] == ("0031", "0031")
+    assert filas[1][1:3] == ("0030", EXPECTED_TENANT_REVISION)
+    assert filas[2][1:3] == (EXPECTED_TENANT_REVISION, EXPECTED_TENANT_REVISION)
 
 
 def test_REQ_MIGR_003_1_a_ok_b_falla(
@@ -351,7 +352,7 @@ def test_REQ_MIGR_003_1_a_ok_b_falla(
     assert por_base[a["database"]].outcome == OUTCOME_SUCCESS
     assert por_base[b["database"]].outcome == OUTCOME_FAILED
     assert run.has_failures is True
-    assert _revision(a["url"]) == "0031"
+    assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
     assert _revision(b["url"]) == "0030"
     assert _sql(
         b["url"],
@@ -365,7 +366,7 @@ def test_REQ_MIGR_003_1_a_ok_b_falla(
         b["database"],
     ]
     assert filas[1][4] == OUTCOME_SUCCESS
-    assert filas[1][1:3] == ("0030", "0031")
+    assert filas[1][1:3] == ("0030", EXPECTED_TENANT_REVISION)
     assert filas[2][4] == OUTCOME_FAILED
     assert filas[2][1:3] == ("0030", "0030")
     assert filas[2][5] is not None
@@ -397,7 +398,7 @@ def test_REQ_MIGR_004_2_revision_inesperada_bloquea_solo_su_tenant(
     assert por_base[_CONTROL_DATABASE].outcome == OUTCOME_SUCCESS
     assert por_base[a["database"]].outcome == OUTCOME_SUCCESS
     assert por_base[b["database"]].outcome == OUTCOME_BLOCKED
-    assert _revision(a["url"]) == "0031"
+    assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
     assert _revision(b["url"]) == "9999_desconocida"
     assert _sql(
         b["url"],
@@ -419,14 +420,14 @@ def test_REQ_MIGR_003_scope_tenant_individual(
     control_url = entorno["control_url"]
     a = _prepare_0030(entorno, _SLUG_A)
     b = entorno["tenants"][_SLUG_B]
-    if _revision(b["url"]) != "0031":
+    if _revision(b["url"]) != EXPECTED_TENANT_REVISION:
         _set_revision(b["url"], "0030")
         _alembic_tenant(
             entorno["admin_url"],
             b["database"],
             b["owner_role"],
             "upgrade",
-            "0031",
+            EXPECTED_TENANT_REVISION,
         )
 
     run = run_migrations(
@@ -439,7 +440,7 @@ def test_REQ_MIGR_003_scope_tenant_individual(
         _CONTROL_DATABASE,
         a["database"],
     ]
-    assert _revision(a["url"]) == "0031"
+    assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
     assert _sql(
         control_url,
         "SELECT count(*) FROM migration_manifest "

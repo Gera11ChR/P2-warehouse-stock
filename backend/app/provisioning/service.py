@@ -469,6 +469,7 @@ def apply_tenant_chain(
     admin_url: str,
     database: str,
     owner_role: str,
+    target_revision: str = "head",
     expected_revision: str = EXPECTED_TENANT_REVISION,
     timeout_seconds: int = 600,
 ) -> str:
@@ -498,7 +499,7 @@ def apply_tenant_chain(
             "-x",
             f"tenant_url={tenant_url}",
             "upgrade",
-            "head",
+            target_revision,
         ],
         cwd=BACKEND_DIR,
         env=env,

@@ -14,6 +14,7 @@ const material: InventarioEquipoRow = {
   stock_actual: 42,
   valor_unitario: 1,
   alerta_stock: false,
+  estado_stock: 'OPTIMO',
   ultimo_movimiento_id: 7,
   stock_minimo_local: null,
   categoria_local_id: null,

@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Header from '../Header'
+
+// S02 T11: con organización el encabezado monta la campana (GET
+// /notificaciones); aquí no se prueba la campana, solo se evita la red.
+vi.mock('../../services/notificaciones', () => ({
+  listarNotificaciones: vi.fn().mockResolvedValue({ total: 0, items: [] }),
+  marcarNotificacionLeida: vi.fn(),
+  borrarNotificacion: vi.fn(),
+}))
 
 describe('Header — cierre de sesión (T27)', () => {
   it('sin onLogout no muestra el botón (compatibilidad con usos existentes)', () => {
@@ -28,14 +37,16 @@ describe('Header — cierre de sesión (T27)', () => {
 describe('Header — contexto de sesión (T28, AC-UI-002.1)', () => {
   it('muestra organización no interactiva, usuario y rol; sin selectores', () => {
     const { container } = render(
-      <Header
-        breadcrumb="Reportes"
-        onSearch={vi.fn()}
-        organizationName="DMS Telecom SA"
-        userLabel="Operador Uno"
-        roleLabel="Técnico Cuadrilla"
-        onLogout={vi.fn()}
-      />,
+      <QueryClientProvider client={new QueryClient()}>
+        <Header
+          breadcrumb="Reportes"
+          onSearch={vi.fn()}
+          organizationName="DMS Telecom SA"
+          userLabel="Operador Uno"
+          roleLabel="Técnico Cuadrilla"
+          onLogout={vi.fn()}
+        />
+      </QueryClientProvider>,
     )
     const org = screen.getByRole('group', { name: 'Organización' })
     expect(org).toHaveTextContent('DMS Telecom SA')

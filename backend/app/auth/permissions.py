@@ -164,6 +164,15 @@ _CUALQUIERA_INVENTARIO = frozenset(
 )
 
 ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
+    ("GET", "/api/v1/notificaciones"): frozenset(
+        {Permission.INV_GENERAL_VER, Permission.INV_FO_VER, Permission.UNIDAD_INV_VER, Permission.UNIDADES_VER}
+    ),
+    ("POST", "/api/v1/notificaciones/{notificacion_id}/leida"): frozenset(
+        {Permission.INV_GENERAL_VER, Permission.INV_FO_VER, Permission.UNIDAD_INV_VER, Permission.UNIDADES_VER}
+    ),
+    ("DELETE", "/api/v1/notificaciones/{notificacion_id}"): frozenset(
+        {Permission.INV_GENERAL_VER, Permission.INV_FO_VER, Permission.UNIDAD_INV_VER, Permission.UNIDADES_VER}
+    ),
     ("POST", "/api/v1/ajustes/carga-inicial"): frozenset(
         {Permission.INV_STOCK_ADMIN}
     ),

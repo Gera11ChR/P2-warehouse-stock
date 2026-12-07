@@ -46,6 +46,7 @@ from app.provisioning.service import (
     validate_provisioning_request,
     verify_tenant_metadata,
 )
+from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy.errors import TenantAccessDenied
 from app.tenancy.resolver import TenantResolver
 from tests.helpers.cluster_temporal import pg_tool
@@ -268,7 +269,7 @@ def test_REQ_PROV_004_2_y_006_2_aprovisionamiento_completo_e_idempotente(
 
     assert resultado.state == "PENDING_ADMIN_ACTIVATION"
     assert resultado.database == database
-    assert resultado.revision == "0031"
+    assert resultado.revision == EXPECTED_TENANT_REVISION
     assert [item.step for item in resultado.steps] == [
         STEP_ROLES,
         STEP_DATABASE,
@@ -292,7 +293,7 @@ def test_REQ_PROV_004_2_y_006_2_aprovisionamiento_completo_e_idempotente(
     assert _sql(
         _tenant_url(admin_url, database),
         "SELECT version_num FROM alembic_version",
-    ) == [("0031",)]
+    ) == [(EXPECTED_TENANT_REVISION,)]
     assert _sql(
         _tenant_url(admin_url, database),
         "SELECT tableowner FROM pg_tables "
@@ -490,7 +491,7 @@ async def test_REQ_PROV_004_1_y_006_1_fallo_por_paso_y_reintento(
         assert _sql(
             _tenant_url(admin_url, database),
             "SELECT version_num FROM alembic_version",
-        ) == [("0031",)]
+        ) == [(EXPECTED_TENANT_REVISION,)]
 
         eventos = _audit_rows(control_url, org["id"])
         fallidos = {
@@ -621,7 +622,7 @@ def test_REQ_PROV_012_1_2_verificacion_solo_metadatos_auditada(
     assert reporte.passed is True
     assert reporte.database == b.database
     assert reporte.schema == "public"
-    assert reporte.revision == "0031"
+    assert reporte.revision == EXPECTED_TENANT_REVISION
     assert reporte.operational_tables_with_select == ()
 
     with psycopg.connect(
@@ -648,7 +649,7 @@ def test_REQ_PROV_012_1_2_verificacion_solo_metadatos_auditada(
         assert legibles == []
         assert conn.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("0031",)
+        ).fetchone() == (EXPECTED_TENANT_REVISION,)
 
     org = _org(control_url, _SLUG_B)
     eventos = _audit_rows(control_url, org["id"])
@@ -659,7 +660,7 @@ def test_REQ_PROV_012_1_2_verificacion_solo_metadatos_auditada(
     ]
     assert verificaciones
     ultima = verificaciones[-1]
-    assert '"revision": "0031"' in ultima
+    assert f'"revision": "{EXPECTED_TENANT_REVISION}"' in ultima
     assert '"schema": "public"' in ultima
     assert '"metadata_only": true' in ultima
     assert '"operational_tables_with_select": []' in ultima
@@ -778,7 +779,7 @@ async def test_REQ_PROV_011_1_2_3_4_cli_activacion_routing_y_no_sobrescritura(
                     await session.execute(
                         text("SELECT version_num FROM alembic_version")
                     )
-                ).scalar_one() == "0031"
+                ).scalar_one() == EXPECTED_TENANT_REVISION
         finally:
             await routed.dispose()
 
@@ -889,7 +890,7 @@ def test_REQ_PROV_010_1_cli_y_runner_producen_estado_equivalente(
     assert fila[0][0] == "COMPLETED"
     resultado_panel = json.loads(str(fila[0][1]))
     assert resultado_panel["state"] == "PENDING_ADMIN_ACTIVATION"
-    assert resultado_panel["revision"] == "0031"
+    assert resultado_panel["revision"] == EXPECTED_TENANT_REVISION
     assert "password" not in str(fila[0][1]).lower()
     assert "totp" not in str(fila[0][1]).lower()
 

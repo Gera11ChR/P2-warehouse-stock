@@ -1,7 +1,19 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **Current checkpoint (2026-12-02, D-137–D-139): S01 `ARCHIVED` (Checkpoint D, D-138) at `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; S02 `IN_DISCOVERY` (D-139), no S02 artifact approved and no implementation authorized.** Constitution v3 ratified (D-137). S02 change reserved at `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (created with `proposal.md` at Phase 3); its frozen API contract will be stored under `hashrelation/s02/` without altering the S01 evidence in `hashrelation/s01/t25/`. B4 scope interpretation recorded in D-139.
+> **Current checkpoint (2026-12-02, D-145): S02 Checkpoint B APPROVED — `APPROVED_FOR_IMPLEMENTATION`; only T00 (S01 regression baseline) authorized.**
+
+> **Previous checkpoint (2026-12-02, D-144): S02 `PLAN_REVIEW` — `plan.md` approved for task decomposition; `tasks.md` submitted for final Checkpoint B.**
+
+> **Previous checkpoint (2026-12-02, D-143): S02 `PLAN_REVIEW` — `plan.md` submitted for Checkpoint B** (independently reviewed read-only by Codex via Herdr; findings incorporated). No tasks, implementation or commits authorized.
+
+> **Previous checkpoint (2026-12-02, D-142): S02 Checkpoint A APPROVED; Phase 4 (Clarification) complete with no unresolved issue.** `spec.md` v1.1 (32 requirements, 47 scenarios) is the approved S02 requirements baseline. Phase 5, implementation and commits not authorized.
+
+> **Previous checkpoint (2026-12-02, D-141): S02 `SPEC_REVIEW` — Checkpoint A decisions D1 = M1, A2 and A3 incorporated; `spec.md` v1.1 (32 requirements, 47 scenarios) awaiting final Checkpoint A approval.** No plan, tasks or implementation authorized.
+
+> **Previous checkpoint (2026-12-02, D-140): S02 `SPEC_REVIEW` — Phase 3 artifacts submitted for Checkpoint A** (`openspec/changes/2026-12-s02-salud-stock-notificaciones/`: `proposal.md`, `spec.md` v1.0 with 32 requirements, derived `ears.md`). Owner decisions Q1–Q7 recorded (D-140); open at Checkpoint A: D1 episode capture mechanism, A2 activation, A3 cancelled-transfer display. No plan, tasks or implementation authorized.
+
+> **Previous checkpoint (2026-12-02, D-137–D-139): S01 `ARCHIVED` (Checkpoint D, D-138) at `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; S02 `IN_DISCOVERY` (D-139), no S02 artifact approved and no implementation authorized.** Constitution v3 ratified (D-137). S02 change reserved at `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (created with `proposal.md` at Phase 3); its frozen API contract will be stored under `hashrelation/s02/` without altering the S01 evidence in `hashrelation/s01/t25/`. B4 scope interpretation recorded in D-139.
 
 > **Previous S01 checkpoint (2026-11-17, D-136): S01 `COMPLETED_APPROVED`; T33 `[x]` APPROVED — NOT ARCHIVED.** The owner accepted the season on the §E.83–E.86 evidence (`docs/seasontasks.md` §E.86): T24/T26 evidence verified against the exact criteria and accepted as alternative verification under AC-ISO-008.1 (REQ-MIGR-006.2 satisfied; REQ-RBAC-010 satisfied on classification and restrictions, documented limitation: no standalone parity report); D-135 §12.3(c) equivalent (original `openspec validate` did NOT pass) and real offline smoke 13/13 preserved; TOTP elevation and writes unexercised in the browser. Checkpoint D (archive, master-spec update, cleanup, commit scope) and S02 need separate owner authorization. No commit/push.
 
@@ -88,7 +100,7 @@ Before preparing *each* season, read and reconcile the following repository reso
 | ID | Season | Primary dependency | Outcome / completion boundary | Status |
 | --- | --- | --- | --- | --- |
 | `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `ARCHIVED` (accepted D-136; archived D-138) |
-| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `IN_DISCOVERY` (D-139) |
+| `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `APPROVED_FOR_IMPLEMENTATION` (D-145) |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
 | `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
@@ -780,7 +792,7 @@ Suggested exact owner acceptance statement: **`APPROVE S0X FINAL — accepted fo
 | Season | Status | Approved spec? | Approved plan/tasks? | Final owner acceptance? | Evidence/change reference |
 | --- | --- | --- | --- | --- | --- |
 | S01 — Tenant/Auth/RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | ☑ (2026-11-04; D-101 clarification addendum 2026-11-11) | ☑ (2026-11-04; T21A amendment D-101, 2026-11-11) | ☑ (2026-11-17; D-136, limitations preserved) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/`; T1–T33 and T21A APPROVED. T24 D-114 rehearsal-only evidence (§§E.49–§E.53), T25 D-116 frozen snapshot `5759afb4…` (§§E.57–§E.58), B-008 resolution D-117, T26 cutover/approval D-118 (§§E.66–§E.68), T27 D-120, T28 D-122, T29 D-124, T30 D-126, T31 D-129, T32 D-132 and T33 D-136 (§§E.69–§E.86) preserved. **S01 `COMPLETED_APPROVED` (D-136, 2026-11-17), not archived; Checkpoint D separate.** Limitations preserved: §12.3(c) by D-135 equivalent (no strict PASS); RBAC-010/MIGR-006.2 by accepted alternative verification; TOTP elevation and administrative writes not exercised in the browser. Post-acceptance maintenance commit `1b08f29` is recorded in `docs/seasontasks.md` §E.87 and is not part of the D-136 evidence. |
-| S02 — Stock/Notifications | `IN_DISCOVERY` (D-139, 2026-12-02) | ☐ | ☐ | ☐ | Change reserved: `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; branch `feature/s02-salud-stock-notificaciones`; contract freeze target `hashrelation/s02/` |
+| S02 — Stock/Notifications | `APPROVED_FOR_IMPLEMENTATION` (Checkpoint A D-142; Checkpoint B D-145; T00 only authorized) | ☑ (2026-12-02; D-142) | ☑ (2026-12-02; D-145) | ☐ | Phase 3 artifacts `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (`proposal.md`, `spec.md`, `ears.md`); change `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; branch `feature/s02-salud-stock-notificaciones`; contract freeze target `hashrelation/s02/` |
 | S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
 | S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | ☐ | — |
@@ -829,8 +841,8 @@ next_season_authorized: false
 
 #### S02 — Approval checklist
 
-- [ ] S01 owner-approved; applicable baseline verified.
-- [ ] Stock/notification lifecycle decisions approved.
+- [x] S01 owner-approved; applicable baseline verified. *(T00 baseline ACCEPTED, D-146, 2026-12-02: backend 1,484 passed; SQL 50 passed; mypy clean; frontend 962 passed; eslint and vite build clean — all EXIT=0 on the private disposable cluster; the first `pg_ctl` start can fail with a socket-bind error and passes on retry.)*
+- [x] Stock/notification lifecycle decisions approved. *(D-140, D-141; Checkpoint A D-142.)*
 - [ ] Threshold and per-inventory minimum tests passed.
 - [ ] Server-authorized notice events, lifecycle and API tested.
 - [ ] Bell/UI integrated and regression evidence submitted.

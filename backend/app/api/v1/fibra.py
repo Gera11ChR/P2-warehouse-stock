@@ -11,7 +11,7 @@ en Python (Invariantes 2 y 5 del proyecto).
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,6 +63,9 @@ async def stock_fibra(
             CatalogoMaterial.stock_minimo,
             CatalogoMaterial.valor_unitario,
             InventarioFibra.stock_actual,
+            func.fn_estado_stock(
+                InventarioFibra.stock_actual, CatalogoMaterial.stock_minimo
+            ).label("estado_stock"),
         )
         .join(
             CatalogoMaterial,
@@ -88,6 +91,7 @@ async def stock_fibra(
                 if f.stock_minimo is not None
                 else False
             ),
+            estado_stock=f.estado_stock,
         )
         for f in filas
     ]
@@ -220,6 +224,15 @@ async def actualizar_material_fibra(
         # stored function por SQL crudo, así que se refresca el objeto ORM
         # para materializar el stock final dentro de la MISMA transacción.
         await session.refresh(fila)
+        # El estado lo dicta PostgreSQL (fn_estado_stock, migración 0032):
+        # una sola evaluación SQL dentro de la MISMA transacción, con el
+        # stock refrescado y el mínimo vigente del catálogo.
+        estado_stock = await session.scalar(
+            select(
+                func.fn_estado_stock(fila.stock_actual, material.stock_minimo)
+            )
+        )
+        assert estado_stock is not None  # fn_estado_stock siempre devuelve TEXT
         return FibraMaterialOut(
             material_id=material_id,
             codigo=material.codigo,
@@ -233,6 +246,7 @@ async def actualizar_material_fibra(
                 if material.stock_minimo is not None
                 else False
             ),
+            estado_stock=estado_stock,
             categoria=material.categoria,
             categoria_id=material.categoria_id,
         )
