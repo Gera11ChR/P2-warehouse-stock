@@ -16,6 +16,7 @@ import psycopg
 import pytest
 import sqlalchemy as sa
 
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.migraciones import (
     SA_TEST_URL,
     BACKEND_DIR,
@@ -399,7 +400,7 @@ def test_RF_008_ciclo_head_0026_head_en_p2_test_limpia() -> None:
     referencias a la sección FO (lo que usan esquema_en('0024'|'0025'|'0026'))."""
     with esquema_en("0026"):
         assert _rev() == "0026"
-    assert _rev() == "0031"  # cabeza vigente de la cadena (T7, revisión 0031)
+    assert _rev() == EXPECTED_TENANT_REVISION  # cabeza vigente de la cadena
     assert Path(BACKEND_DIR / "alembic" / "versions" / "0028_purga_legacy_fo.py").exists()
 
 

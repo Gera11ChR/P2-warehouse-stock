@@ -35,6 +35,7 @@ from app.provisioning.service import (
     TenantProvisioningRequest,
     provision_tenant,
 )
+from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy.resolver import get_tenant_resolver
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
@@ -416,7 +417,7 @@ async def test_AC_PROV_010_1_panel_y_cli_usan_el_mismo_servicio(
     assert stored[0] == "COMPLETED"
     panel_result = json.loads(stored[1])
     assert panel_result["state"] == "PENDING_ADMIN_ACTIVATION"
-    assert panel_result["revision"] == "0031"
+    assert panel_result["revision"] == EXPECTED_TENANT_REVISION
     assert "password" not in stored[1].lower()
     assert "totp" not in stored[1].lower()
 

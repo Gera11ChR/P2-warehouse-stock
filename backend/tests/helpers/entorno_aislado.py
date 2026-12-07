@@ -20,12 +20,13 @@ from typing import Any, Iterator
 
 import psycopg
 
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.cluster_temporal import cluster_temporal
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 CONTROL_REVISION = "0001"
-TENANT_REVISION = "0031"
+TENANT_REVISION = EXPECTED_TENANT_REVISION
 TEMPLATES = ("dms_ctl_tpl", "dms_t_tpl")
 DATABASES = ("dms_ctl_test", "dms_t_a_test", "dms_t_b_test")
 
@@ -156,7 +157,9 @@ def crear_entorno_aislado() -> Iterator[dict[str, Any]]:
         if _revision(sock, "dms_ctl_tpl") != CONTROL_REVISION:
             raise RuntimeError("la plantilla de control no está en 0001")
         if _revision(sock, "dms_t_tpl") != TENANT_REVISION:
-            raise RuntimeError("la plantilla de tenants no está en 0031")
+            raise RuntimeError(
+                f"la plantilla de tenants no está en {EXPECTED_TENANT_REVISION}"
+            )
 
         _ejecutar(
             admin_url, "ALTER DATABASE dms_ctl_tpl IS_TEMPLATE true"

@@ -16,6 +16,7 @@ function fila(overrides: Partial<InventarioEquipoRow>): InventarioEquipoRow {
     stock_actual: 5,
     valor_unitario: 1,
     alerta_stock: false,
+    estado_stock: 'OPTIMO',
     ultimo_movimiento_id: null,
     stock_minimo_local: null,
     categoria_local_id: null,

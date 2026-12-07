@@ -79,6 +79,7 @@ const FILA = {
   stock_actual: 4,
   valor_unitario: 1,
   alerta_stock: false,
+  estado_stock: 'SIN_MINIMO' as const,
 }
 
 function renderPagina() {

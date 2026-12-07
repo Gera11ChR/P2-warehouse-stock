@@ -21,15 +21,8 @@ import { useToast } from '../hooks/useToasts'
 import { mensajeErrorApi as errorMessage } from '../utils/errorMensaje'
 import { invalidarResumenGeneral } from '../hooks/queryKeys'
 import MonedaMxn from '../components/MonedaMxn'
-import { stockLevel } from '../utils/stockLevel'
-import type { StockLevel } from '../utils/stockLevel'
+import { STOCK_LEVEL_CLASS, STOCK_LEVEL_LABEL, stockLevel } from '../utils/stockLevel'
 import type { FibraMaterialUpdatePayload, FibraStockRow } from '../types'
-
-const LEVEL_CLASS: Record<StockLevel, string> = {
-  normal: 'bg-green-100 text-green-700',
-  low: 'bg-amber-100 text-amber-700',
-  critical: 'bg-red-100 text-red-700',
-}
 
 export default function FibraOptica() {
   const { pushToast, pushError } = useToast()
@@ -314,7 +307,7 @@ export default function FibraOptica() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((row, index) => {
-                const level = stockLevel(row)
+                const level = stockLevel(row.estado_stock)
                 const esSeleccionado = selected?.material_id === row.material_id
                 return (
                   <tr
@@ -338,7 +331,7 @@ export default function FibraOptica() {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${LEVEL_CLASS[level]}`}
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
                       >
                         {row.stock_actual.toLocaleString('es-MX')}
                       </span>
@@ -350,9 +343,11 @@ export default function FibraOptica() {
                       {row.stock_minimo != null ? row.stock_minimo : '—'}
                     </td>
                     <td className="px-4 py-3">
-                      {row.alerta_stock ? (
-                        <span className="inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
-                          Alerta Stock
+                      {STOCK_LEVEL_LABEL[level] ? (
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
+                        >
+                          {STOCK_LEVEL_LABEL[level]}
                         </span>
                       ) : (
                         <span className="text-slate-400">—</span>

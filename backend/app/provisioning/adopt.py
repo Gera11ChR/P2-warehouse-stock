@@ -74,6 +74,7 @@ STATUS_HISTORICAL_ONLY = "HISTORICAL_ONLY"
 LINKABLE_ROLES = frozenset({"OA", "SZ", "TC"})  # PA nunca es un actor de tenant
 MEMBERSHIP_ROLES = frozenset({"TC"})  # roles cuya pertenencia a Unidad se enlaza
 LEGACY_REVISIONS = frozenset({"0030", "0031"})
+_LEGACY_TARGET_REVISION = "0031"
 POLICY_VERSION = 1
 
 # Misma lista documentada que el descubrimiento (REQ-MIGR-007): las cinco
@@ -943,6 +944,8 @@ def adopt_tenant(
                             admin_url=admin_url,
                             database=ids.database,
                             owner_role=ids.owner_role,
+                            target_revision=_LEGACY_TARGET_REVISION,
+                            expected_revision=_LEGACY_TARGET_REVISION,
                         )
                     },
                 )["revision"]
@@ -964,6 +967,7 @@ def adopt_tenant(
                     "checks_passed": verify_tenant_metadata(
                         admin_url=admin_url,
                         database=ids.database,
+                        expected_revision=_LEGACY_TARGET_REVISION,
                         state="PROVISIONING",
                         owner_role=ids.owner_role,
                     ).passed

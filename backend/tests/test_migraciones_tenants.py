@@ -38,6 +38,7 @@ from app.provisioning.service import (
     TenantProvisioningRequest,
     provision_tenant,
 )
+from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy.errors import TenantUnavailable
 from app.tenancy.resolver import TenantResolver
 from tests.helpers.cluster_temporal import pg_tool
@@ -284,7 +285,7 @@ def _ensure_0030(admin_url: str, tenant: dict[str, Any]) -> dict[str, Any]:
 
 def _ensure_head(admin_url: str, tenant: dict[str, Any]) -> None:
     revision = _revision(tenant["url"])
-    if revision == "0031":
+    if revision == EXPECTED_TENANT_REVISION:
         return
     if revision == "0030":
         _alembic_tenant(
@@ -292,10 +293,10 @@ def _ensure_head(admin_url: str, tenant: dict[str, Any]) -> None:
             tenant["database"],
             tenant["owner_role"],
             "upgrade",
-            "0031",
+            EXPECTED_TENANT_REVISION,
         )
         return
-    _set_revision(tenant["url"], "0031")
+    _set_revision(tenant["url"], EXPECTED_TENANT_REVISION)
 
 
 @pytest.fixture(scope="module")
@@ -373,7 +374,7 @@ def test_REQ_MIGR_003_1_a_exito_b_falla_y_reintento(
         assert por_base[b["database"]].outcome == OUTCOME_FAILED
         assert run.has_failures is True
 
-        assert _revision(a["url"]) == "0031"
+        assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
         assert _revision(b["url"]) == "0030"
         assert _sql(
             a["url"],
@@ -391,7 +392,7 @@ def test_REQ_MIGR_003_1_a_exito_b_falla_y_reintento(
             b["database"],
         ]
         assert filas[1][4] == OUTCOME_SUCCESS
-        assert filas[1][1:3] == ("0030", "0031")
+        assert filas[1][1:3] == ("0030", EXPECTED_TENANT_REVISION)
         assert filas[2][4] == OUTCOME_FAILED
         assert filas[2][1:3] == ("0030", "0030")
         assert filas[2][5] is not None
@@ -405,7 +406,7 @@ def test_REQ_MIGR_003_1_a_exito_b_falla_y_reintento(
             rollout="t23-retry-b",
         )
         assert retry.has_failures is False
-        assert _revision(b["url"]) == "0031"
+        assert _revision(b["url"]) == EXPECTED_TENANT_REVISION
         assert _sql(
             b["url"],
             "SELECT count(*) FROM secciones WHERE nombre = 'T23-B-FAIL'",
@@ -416,7 +417,7 @@ def test_REQ_MIGR_003_1_a_exito_b_falla_y_reintento(
             b["database"],
         ]
         assert reintento[1][4] == OUTCOME_SUCCESS
-        assert reintento[1][1:3] == ("0030", "0031")
+        assert reintento[1][1:3] == ("0030", EXPECTED_TENANT_REVISION)
 
         assert _manifest(control_url, "t23-fail") == antes
     finally:
@@ -459,7 +460,7 @@ async def test_REQ_MIGR_004_2_revision_inesperada_bloquea_solo_su_tenant(
         assert por_base["dms_ctl_test"].outcome == OUTCOME_SUCCESS
         assert por_base[a["database"]].outcome == OUTCOME_SUCCESS
         assert por_base[b["database"]].outcome == OUTCOME_BLOCKED
-        assert _revision(a["url"]) == "0031"
+        assert _revision(a["url"]) == EXPECTED_TENANT_REVISION
         assert _revision(b["url"]) == "9999_desconocida"
         assert _sql(
             a["url"],
@@ -512,11 +513,11 @@ async def test_REQ_MIGR_004_2_revision_inesperada_bloquea_solo_su_tenant(
                     await session.execute(
                         text("SELECT version_num FROM alembic_version")
                     )
-                ).scalar_one() == "0031"
+                ).scalar_one() == EXPECTED_TENANT_REVISION
         finally:
             await resolver.dispose()
     finally:
-        _set_revision(b["url"], "0031")
+        _set_revision(b["url"], EXPECTED_TENANT_REVISION)
         _ensure_head(admin_url, a)
         _ensure_head(admin_url, b)
 
@@ -602,13 +603,13 @@ def test_REQ_MIGR_004_1_cadena_de_control_no_altera_tenants(
         "migration_manifest",
     } <= tablas
 
-    assert _revision(tenant["url"]) == revision_antes == "0031"
+    assert _revision(tenant["url"]) == revision_antes == EXPECTED_TENANT_REVISION
     assert _sql(
         tenant["url"],
         "SELECT count(*) FROM secciones WHERE nombre = 'T23-CTRL-ISO'",
     ) == [(1,)]
     assert revisiones_otros == {
-        slug: "0031" for slug in entorno["tenants"]
+        slug: EXPECTED_TENANT_REVISION for slug in entorno["tenants"]
     }
     assert control_url != iso_control_url
 
@@ -617,12 +618,16 @@ def test_REQ_MIGR_010_1_tenant_nuevo_equivale_a_cadena_canonica(
     entorno: dict[str, Any],
 ) -> None:
     """AC-MIGR-010.1: el esquema del tenant recién aprovisionado es igual
-    a la cadena canónica 0031 y difiere de 0030 solo por los objetos
-    aprobados de la revisión 0031."""
+    a la cabeza de la cadena canónica. Entre 0030 y 0031 se añaden solo
+    los objetos aprobados de la revisión 0031."""
     admin_url = entorno["admin_url"]
     b = entorno["tenants"][_SLUG_B]
     _ensure_head(admin_url, b)
 
+    _sql(
+        admin_url,
+        'CREATE DATABASE "dms_t23refhead" TEMPLATE "dms_t_tpl"',
+    )
     _sql(
         admin_url,
         'CREATE DATABASE "dms_t23ref31" TEMPLATE "dms_t_tpl"',
@@ -633,20 +638,28 @@ def test_REQ_MIGR_010_1_tenant_nuevo_equivale_a_cadena_canonica(
     )
     _alembic_tenant(
         admin_url,
+        "dms_t23ref31",
+        "p2admin",
+        "downgrade",
+        "0031",
+    )
+    _alembic_tenant(
+        admin_url,
         "dms_t23ref30",
         "p2admin",
         "downgrade",
         "0030",
     )
 
-    fresco = _snapshot(b["url"])
+    refhead_url = _tenant_url(admin_url, "dms_t23refhead")
     ref31 = _snapshot(_tenant_url(admin_url, "dms_t23ref31"))
     ref30 = _snapshot(_tenant_url(admin_url, "dms_t23ref30"))
 
-    assert _revision(b["url"]) == "0031"
+    assert _revision(b["url"]) == EXPECTED_TENANT_REVISION
+    assert _revision(refhead_url) == EXPECTED_TENANT_REVISION
     assert _revision(_tenant_url(admin_url, "dms_t23ref31")) == "0031"
     assert _revision(_tenant_url(admin_url, "dms_t23ref30")) == "0030"
-    assert fresco == ref31
+    assert _snapshot(b["url"]) == _snapshot(refhead_url)
 
     columnas_agregadas = set(ref31["columnas"]) - set(ref30["columnas"])
     columnas_retiradas = set(ref30["columnas"]) - set(ref31["columnas"])

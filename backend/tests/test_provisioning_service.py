@@ -34,6 +34,7 @@ from app.provisioning.service import (
     provision_tenant,
     verify_tenant_metadata,
 )
+from app.revision import EXPECTED_TENANT_REVISION
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
@@ -284,7 +285,7 @@ def test_REQ_PROV_004_2_provisionado_no_habilitado(
     assert _sql(
         _tenant_url(admin_url, database),
         "SELECT version_num FROM alembic_version",
-    ) == [("0031",)]
+    ) == [(EXPECTED_TENANT_REVISION,)]
     assert _sql(
         _tenant_url(admin_url, database),
         "SELECT tableowner FROM pg_tables "
@@ -329,7 +330,7 @@ def test_REQ_PROV_004_2_provisionado_no_habilitado(
         for _a, _e, _r, _t, details in eventos
         if '"step": "verification"' in details
     ][-1]
-    assert '"revision": "0031"' in verificacion
+    assert f'"revision": "{EXPECTED_TENANT_REVISION}"' in verificacion
     assert '"schema": "public"' in verificacion
     assert '"metadata_only": true' in verificacion
     _assert_sin_secretos(eventos)
@@ -444,7 +445,7 @@ def test_REQ_PROV_012_1_y_2_verificacion_solo_metadatos(
     assert reporte.passed is True
     assert reporte.database == database
     assert reporte.schema == "public"
-    assert reporte.revision == "0031"
+    assert reporte.revision == EXPECTED_TENANT_REVISION
     assert reporte.operational_tables_with_select == ()
 
     with psycopg.connect(
@@ -608,7 +609,7 @@ def test_REQ_TENANT_002_1_dos_bases_operativas_independientes(
         assert _sql(
             _tenant_url(admin_url, database),
             "SELECT version_num FROM alembic_version",
-        ) == [("0031",)]
+        ) == [(EXPECTED_TENANT_REVISION,)]
 
     _sql(
         _tenant_url(admin_url, primer),
