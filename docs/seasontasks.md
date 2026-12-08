@@ -38,7 +38,7 @@ Statuses use `docs/Seasons.md` §10.1. **Historical snapshot through T25 (supers
 |---|---|---|---|---|
 | S01 — Identity, Tenant, Authentication & RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (A/B approved; T1–T20 `[x]` APPROVED; **T21 `[x]` APPROVED D-109**, original evidence plus T21A residual accepted; prerequisite accepted D-106; **T21A `[x]` APPROVED D-108** on D-107 evidence, AC-P09-C complete; **T22 `[x]` APPROVED D-111** on unchanged D-110/§E.43 evidence; **T23 `[x]` APPROVED D-113** on unchanged D-112/§E.45 evidence (focused 10 / related 160 / backend 1151 / SQL 50 PASS; focused MyPy clean, full MyPy eight B-008 only); **T24 `[x]` APPROVED D-114 as a restored-copy rehearsal only** (dependencies T7/T8/T11/T12/T13 APPROVED; §E.46); **T25 `[ ]` AWAITING_OWNER_APPROVAL, API technically FROZEN**; T26–T33 PENDING/unauthorized) | T1–T20 §E.3–§E.36; T21 §E.37; D-101 §E.38; prerequisite preflight §E.39/correction §E.40; T21A §E.41 (56 focused / 170 related / 1134 backend / 50 SQL PASS; MyPy eight B-008 only); separate approvals/dependency check §E.42; T22 §E.43 (7 focused / 251 related / 1141 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.44; T23 §E.45 (10 focused / 160 related / 1151 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.46; T24 authorization/dependency check and gate block §E.46; T24 Phase B §E.49, Phase C §§E.50–E.51, isolated follow-up §E.52, approval §E.53 (rehearsal only); T25 initial comparison §E.54, exception D-115 §E.55, historical timeout §E.56; complete backend1,232/SQL50 PASS, coverage and four fresh reviewer PASS, technical freeze §E.57 (full MyPy retains B-008) | APPROVED (D-136, 2026-11-17; §E.86) |
 | S02 — Three-State Stock Health & Notifications | `CHECKPOINT_C_SIGNED_OFF` (D-163, 2026-12-04); implementation COMPLETE, UNCOMMITTED at HEAD `3046135` | `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (Checkpoints A D-142 and B D-145 approved; T00–T12 complete; untracked, not archived) | T12 (isolated regression, §E.88) | Checkpoint C signed off D-163; commit, `P2-Test_Imp` integration, 0032 rollout and promotion to `main` not authorized |
-| S03 — Direct Unit Consumption, Folios & Activities | `NOT_STARTED` | Not determined | — | Pending |
+| S03 — Direct Unit Consumption, Folios & Activities | `IN_EXECUTION` (Checkpoint AB approved; T01–T04 authorized) | `openspec/changes/2026-12-s03-consumo-directo-folios/` | — | Pending |
 | S04 — Official XLSX Report Adjustments | `NOT_STARTED` | Not determined | — | Pending |
 | S05 — Configuration & Existing Catalog Relocation | `NOT_STARTED` | Not determined | — | Pending |
 | S06 — Real Analytical Metrics Dashboard | `NOT_STARTED` | Not determined | — | Pending |
@@ -449,7 +449,7 @@ See the [S01–S02 execution register archive](archive/seasons_history_S01_S02.m
 
 ## G. NEXT SESSION RESUME CONTEXT
 
-State: S02 promoted to `main` (`c03087e`); `0032` ratified and applied to operational `p2`; R1 closed; S03 `NOT_STARTED` and NOT authorized.
+State: S02 promoted to `main` (`c03087e`); `0032` ratified and applied to operational `p2`; R1 closed; S03 `IN_EXECUTION` on branch `S03` (Checkpoint AB approved 2026-12-08; T01–T04 authorized, halt at OWNER GATE #2).
 
 Read first:
 1. `AGENTS.md` — working method, boundaries and verification expectations.
@@ -457,13 +457,28 @@ Read first:
 3. `docs/Seasons.md` §5 (S03 scope) and the active change artifacts (`openspec/changes/<change>/`).
 4. `hashrelation/` — frozen S01 (`s01/t25/`) and S02 (`s02/t09/`) contracts.
 
-Next owner action: open S03 under Checkpoint AB (`docs/Seasons.md`). Nothing else is authorized.
+Next owner action: review the T05 structural OpenAPI diff at OWNER GATE #2 (after T01–T04). No `hashrelation/s03/` freeze or T05 until approved.
 
 ## H. Sync rule (reminder)
 
 One authorized batch at a time (`tasks.md` "Execution protocol" + `docs/Seasons.md` §2.4): run the approved `T01..Tn` in order, verifying each task before the next, and stop at every §2.4 condition. When the owner narrows the authorization to a single task, run that task alone. When a task is finished and verified: (1) record its evidence in `tasks.md`, set its state to `AWAITING_OWNER_APPROVAL` in §C and **stop**; do not tick `[x]`. When the owner expressly approves it: (2) tick `[x]` in `tasks.md`, set `APPROVED`, update `last_approved_task`/`last_approval_reference` in §C and §D/§E; (3) leave `authorized_task` null and `next_task_authorized` false until the owner names the next task (`Apruebo T1. Autorizo iniciar T2.`); a bare `Apruebo T1` only records the approval. (4) Leave unapproved approval fields untouched. If `tasks.md` and this file disagree, reconcile from code, tests, approvals and history — a checkbox alone is not proof.
 
 ## I. Lean season template (S03–S06)
+
+### S03 — Direct Unit Consumption, Folios & Activities — `IN_EXECUTION`
+
+```
+season: S03
+status: IN_EXECUTION        # Checkpoint AB approved (owner, 2026-12-08): D1–D6 + #1–#7 + [PLAN-P01]=clave_idempotencia body field; OWNER GATE #1 (0033 migration on disposable DBs) authorized; executing T01–T04, halting at OWNER GATE #2 (hashrelation/s03/ freeze)
+risk_tier: STRICT           # docs/Seasons.md §2.5
+change: openspec/changes/2026-12-s03-consumo-directo-folios/
+contract: hashrelation/s03/t05/      # freeze target at T05; not yet frozen
+executor: codex (w1:p3)     # GPT-6.2-Astra/Sol high
+verifier: claude (w1:p2)    # Sonnet 5.5 high (independent)
+auditor: opencode (w1:p1)
+```
+
+### Template (S04–S06)
 
 ```
 season: S0X

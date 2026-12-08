@@ -7,14 +7,14 @@ See [historical checkpoint banners](archive/seasons_history_S01_S02.md) for the 
 
 > **Document type:** Operational roadmap and execution ledger (not a constitutional amendment, canonical requirement specification, or substitute for an OpenSpec change).
 >
-> **Version:** 2.0 — lean rewrite *(pending owner ratification)*. Removed S01/S02 roadmap text remains in Git history (`git show f0fa434:docs/Seasons.md`).
+> **Version:** 2.0 — lean rewrite *(owner-ratified 2026-12-07)*. Removed S01/S02 roadmap text remains in Git history (`git show f0fa434:docs/Seasons.md`).
 > **Target repository location:** `docs/Seasons.md`  
 > **Project:** P2 / DMS-TELECOM WMS PRO  
 > **Execution strategy:** Backend-first → Database → API → Contract Freeze → Frontend → Verification  
 > **Implementation seasons:** **6**, each executing its own **9-phase SDD lifecycle**.  
 > **Authorization:** Only the project owner may approve scope, authorize implementation, accept a completed season, or approve progression to the next season. An agent may record an approval only **after receiving an explicit owner instruction**.
 >
-> **Ratification marker:** text marked *(pending owner ratification)* is proposed policy. It takes effect only when the owner ratifies it; until then Checkpoints A and B stay separate, each task needs its own owner authorization and is verified independently. A marker on a heading covers only what this rewrite changed in that section; unchanged rules stay in force.
+> **Ratification marker:** text marked is proposed policy. It takes effect only when the owner ratifies it; until then Checkpoints A and B stay separate, each task needs its own owner authorization and is verified independently. A marker on a heading covers only what this rewrite changed in that section; unchanged rules stay in force.
 
 ---
 
@@ -115,7 +115,7 @@ The six seasons cover only the still-pending features reflected in the pending `
 
 ---
 
-## 2. Standard nine-phase SDD lifecycle — REQUIRED FOR EVERY SEASON *(pending owner ratification)*
+## 2. Standard nine-phase SDD lifecycle — REQUIRED FOR EVERY SEASON
 
 For `S01` through `S06`, the agent MUST use the following exact lifecycle names and gates. The same season-specific OpenSpec change should be used from specification through acceptance and archive.
 
@@ -174,7 +174,7 @@ For every season:
 - Record actual test results and limitations honestly (`PASS`, `FAIL`, `NOT_RUN` with reason); screenshots or code review alone are not test evidence.
 - Owner approval is **separate from** technical verification. Neither an AI review nor a green test suite is approval by the owner.
 
-### 2.4 Batch execution inside an approved scope *(pending owner ratification)*
+### 2.4 Batch execution inside an approved scope
 
 The Checkpoint AB approval authorizes the approved tasks `T01..Tn` as one continuous batch, in order, unless the owner's wording narrows it (for example, to a baseline task only). Each task is verified, as its tier requires, **before the next task starts**; no owner approval is needed between tasks.
 
@@ -194,7 +194,7 @@ How the stops apply:
 - A verified task is recorded as verified, **not** as owner-approved. A PASS is not owner approval.
 - The batch rule relaxes none of the `AGENTS.md` Boundaries (ASK FIRST / NEVER), the STOP rules of §2 or the contract re-freeze of §2.2.
 
-### 2.5 Verification tiers by blast radius *(pending owner ratification)*
+### 2.5 Verification tiers by blast radius
 
 | Season | Risk tier | Executor rule | Verification rule | Owner gates |
 | --- | --- | --- | --- | --- |
@@ -298,7 +298,7 @@ The approved S02 spec governs the remaining cases (including no minimum defined)
 
 **S03 ready-for-approval definition:** end-to-end close → committed folio → Activities association → existing report path verified, with transaction/concurrency/role tests and owner sign-off.
 
-### S03.6 Specialist review sequence *(pending owner ratification)*
+### S03.6 Specialist review sequence
 
 **Tier: STRICT (§2.5).** `@arq-reviewer` → `@dba-guard` (atomic stock/folio model) → `@coder` → `@tester` (concurrency/idempotency) → `@form-agent` / `@ux-agent` / `@ui-agent` → `@qa-agent` / `@auditor`.
 
@@ -364,7 +364,7 @@ The approved S02 spec governs the remaining cases (including no minimum defined)
 
 **S04 ready-for-approval definition:** company-approved XLSX fixtures visually and programmatically compared, source traceability validated, previous reports preserved and owner signs off.
 
-### S04.6 Review focus *(pending owner ratification)*
+### S04.6 Review focus
 
 **Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: template/cell contracts, read-only reporting integration, XLSX assertions, template fidelity and drift.
 
@@ -420,7 +420,7 @@ The approved S02 spec governs the remaining cases (including no minimum defined)
 
 **S05 ready-for-approval definition:** relocation done with minimal diff, all pre-existing catalog operations preserved and permission/stock regression tests green; owner signs off.
 
-### S05.6 Review focus *(pending owner ratification)*
+### S05.6 Review focus
 
 **Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: baseline with no unnecessary migration, administrative permission scope, preserved selectors and references, regression and drift.
 
@@ -496,7 +496,7 @@ The approved S02 spec governs the remaining cases (including no minimum defined)
 
 **S06 ready-for-approval definition:** three data-proven metrics, approved scope/source lineage, frontend rendered with real data, no misleading demo numbers and final owner approval.
 
-### S06.6 Review focus *(pending owner ratification)*
+### S06.6 Review focus
 
 **Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: read-model source lineage, fixture mathematics, tenant/Unit scope, real data in the UI, drift.
 
@@ -529,7 +529,7 @@ Avoid repeatedly feeding all six seasons, the entire repository, every agent pro
 - **State agent / coordinator:** maintains status and evidence; never self-approves a season.
 
 
-Specialist names should map to the actual installed `.opencode/agents/` filenames or current repository agent registry. Any missing/renamed agent is an assignment issue, **not** permission to fabricate its files or authority. These are responsibilities, not a required headcount: the season tier (§2.5) sets how many agents take part. *(pending owner ratification)*
+Specialist names should map to the actual installed `.opencode/agents/` filenames or current repository agent registry. Any missing/renamed agent is an assignment issue, **not** permission to fabricate its files or authority. These are responsibilities, not a required headcount: the season tier (§2.5) sets how many agents take part.
 
 ### 9.3 Agent handoff protocol
 
@@ -561,7 +561,7 @@ Never mark a test as passing if it was not run. Never assume an uncommitted chan
 
 ## 10. Owner approval and state-machine protocol
 
-### 10.1 Allowed status values *(pending owner ratification)*
+### 10.1 Allowed status values
 
 | Status | Meaning | Who/what may set it |
 | --- | --- | --- |
@@ -580,7 +580,7 @@ Never mark a test as passing if it was not run. Never assume an uncommitted chan
 
 **Hard invariant:** `test suite PASS` does **not** imply `COMPLETED_APPROVED`; `COMPLETED_APPROVED` cannot be inferred from a previous season's acceptance, a screenshot, a passed OpenSpec command, or an enthusiastic non-specific message. Record the season ID, explicit acceptance wording, date and evidence before changing status.
 
-### 10.2 Approval checkpoints (per season) *(pending owner ratification)*
+### 10.2 Approval checkpoints (per season)
 
 - **Checkpoint AB — Spec + Plan sign-off:** one owner approval covers `proposal.md`, `spec.md`, `ears.md`, `plan.md` and `tasks.md`, including migration/security choices and any owner gate markers. There is no separate re-approval between spec and plan. Until then, only analysis and revisions are allowed; only after it may implementation begin.
   - Clarifications that affect data, security, finances, operations or acceptance tests are resolved by the owner before the package is submitted.
@@ -593,7 +593,7 @@ Every season needs owner acceptance. Suggested exact owner acceptance statement:
 
 S01 and S02 passed under the former separate A and B checkpoints; their records are not rewritten.
 
-### 10.3 Season register — update status only with evidence *(pending owner ratification)*
+### 10.3 Season register — update status only with evidence
 
 > Agents may update timestamps/links when events actually occur, never prefill an approval or claim that work passed.
 
@@ -606,7 +606,7 @@ S01 and S02 passed under the former separate A and B checkpoints; their records 
 | S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | — |
 | S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | — |
 
-### 10.4 Per-season immutable acceptance record (fill after actual owner approval) *(pending owner ratification)*
+### 10.4 Per-season immutable acceptance record (fill after actual owner approval)
 
 
 Copy this block beneath the relevant season's **approval record** section or maintain an append-only log below this template. Do not erase previous rejected/revised decisions.
@@ -673,7 +673,7 @@ next_season_authorized: false
 
 ---
 
-## 11. Starting a season (S03–S06) *(pending owner ratification)*
+## 11. Starting a season (S03–S06)
 
 Discovery starts only when the owner instructs it. This file defines the work but does not authorize coding.
 
