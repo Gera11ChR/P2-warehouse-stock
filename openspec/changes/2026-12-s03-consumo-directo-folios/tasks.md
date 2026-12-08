@@ -71,7 +71,7 @@
   - `services/reportes.py`, `api/v1/reportes.py` (TZ only);
   - new `backend/tests/test_s03_consumo_directo_api.py` and affected route callers and fixtures listed in the dispatch, including RBAC, Unit scope and reports. Seed pre-S03 open rows in fixtures for the legacy-drain tests.
 - **Acceptance:**
-  - `201` with folio and `acta_id`, `200` with the original response on serial and concurrent replay, `422` without a key, and `409` for another actor. Check the Unit of the stored result on both replay paths;
+  - `201` with folio and `acta_id`, `200` with the original response on serial and concurrent replay, `422` without a key, and `409` for another actor. Check the Unit of the stored result on both replay paths; a key replayed against a different Unit gives 409 without disclosing the result (the DB raises SQLSTATE 23505 — map it to the intended code);
   - the retired routes are absent;
   - role matrix: Técnico OK, default Supervisor 403;
   - the legacy close route issues a folio and preserves its response shape;

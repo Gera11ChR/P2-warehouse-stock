@@ -79,13 +79,36 @@ def crear_equipo(conn, nombre="Unidad QA"):
     )
 
 
-def crear_seguimiento(conn, equipo_id, estado="CERRADA", usuario="qa"):
-    return _valor(
-        conn,
-        "INSERT INTO seguimientos (equipo_id, usuario, estado, closed_at) "
-        "VALUES (%s, %s, %s, CASE WHEN %s = 'CERRADA' THEN now() END) RETURNING id",
-        (equipo_id, usuario, estado, estado),
-    )
+def crear_seguimiento(conn, equipo_id, estado="CERRADA", usuario="qa", *, material_id=None, consumida=4):
+    with conn.transaction():
+        seguimiento_id = _valor(
+            conn,
+            "INSERT INTO seguimientos (equipo_id, usuario, estado, closed_at) "
+            "VALUES (%s, %s, %s, CASE WHEN %s = 'CERRADA' THEN now() END) RETURNING id",
+            (equipo_id, usuario, estado, estado),
+        )
+        if material_id is not None:
+            crear_item(conn, seguimiento_id, material_id, consumida=consumida)
+        if estado == "CERRADA":
+            # Historial migrado: la actividad obtiene el valor del catálogo
+            # en la confirmación, porque el folio carece de un precio de cierre.
+            _ejecuta(
+                conn,
+                """
+                INSERT INTO consumo_folios (folio_num, seguimiento_id, equipo_id, fecha_cierre, materiales)
+                SELECT fn_siguiente_folio_consumo(), s.id, s.equipo_id, s.closed_at,
+                       COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                           'material_id', si.material_id, 'codigo', cm.codigo,
+                           'descripcion', cm.descripcion, 'u_m', cm.u_m,
+                           'cantidad_consumida', si.cantidad_consumida, 'valor_unitario', NULL::numeric
+                       ) ORDER BY si.material_id)
+                       FROM seguimiento_items si JOIN catalogo_materiales cm ON cm.id_lista = si.material_id
+                       WHERE si.seguimiento_id = s.id AND si.cantidad_consumida > 0), '[]'::jsonb)
+                FROM seguimientos s WHERE s.id = %s
+                """,
+                (seguimiento_id,),
+            )
+    return seguimiento_id
 
 
 def crear_item(conn, seguimiento_id, material_id, tomada=10, consumida=4):
@@ -112,8 +135,7 @@ def escenario_consumo(conn, valor="12.345", nombre="Unidad QA"):
     """Unidad + material + seguimiento CERRADA con un item consumido."""
     eq = crear_equipo(conn, nombre)
     mat = crear_material(conn, valor=valor)
-    seg = crear_seguimiento(conn, eq)
-    crear_item(conn, seg, mat)
+    seg = crear_seguimiento(conn, eq, material_id=mat)
     return eq, mat, seg
 
 
@@ -343,11 +365,9 @@ def test_validaciones_campos_y_celdas(conn):
 def test_pendiente_solo_mas_reciente_cerrada_sin_actividad(conn):
     eq = crear_equipo(conn)
     mat = crear_material(conn)
-    viejo = crear_seguimiento(conn, eq)
-    crear_item(conn, viejo, mat, consumida=2)
+    viejo = crear_seguimiento(conn, eq, material_id=mat, consumida=2)
     crear_seguimiento(conn, eq, estado="ABIERTA")
-    nuevo = crear_seguimiento(conn, eq)
-    crear_item(conn, nuevo, mat, consumida=7)
+    nuevo = crear_seguimiento(conn, eq, material_id=mat, consumida=7)
 
     pend = _uno(conn, "SELECT * FROM fn_actividad_pendiente(%s)", (eq,))
     assert pend[0] == nuevo  # el más reciente; el viejo se ignora en la UI

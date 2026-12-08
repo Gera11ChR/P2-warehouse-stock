@@ -435,8 +435,8 @@ def test_REQ_CONSUMO_011_migracion_backfill_y_downgrade() -> None:
         sql("INSERT INTO equipos (nombre) VALUES ('U')")
         eq = sql("SELECT equipo_id FROM equipos")[0][0]
         sql(
-            "INSERT INTO seguimientos (equipo_id, fecha, usuario, estado) "
-            "VALUES (%s, CURRENT_DATE, 'qa', 'CERRADA')",
+            "INSERT INTO seguimientos (equipo_id, fecha, usuario, estado, closed_at) "
+            "VALUES (%s, CURRENT_DATE, 'qa', 'CERRADA', now())",
             (eq,),
         )
         s1 = sql("SELECT max(id) FROM seguimientos")[0][0]

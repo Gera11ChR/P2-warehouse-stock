@@ -8,8 +8,8 @@ La rutina se ejecuta con una conexión privilegiada de aprovisionamiento
 (B-010: procedimiento administrativo controlado) contra la base del tenant.
 Crea o actualiza el rol runtime, le concede únicamente CONNECT sobre su
 propia base, DML sobre las tablas operativas, USAGE/SELECT sobre secuencias
-y EXECUTE sobre funciones; en `auditoria_eventos`, `actas_reportes` y
-`actividades_reportes` deja solo SELECT/INSERT. También endurece la ACL de
+y EXECUTE sobre funciones. En las tablas del ledger, incluido `consumo_folios`
+desde 0033, deja solo SELECT/INSERT. También endurece la ACL de
 la base objetivo y, cuando se indica, la de la base de control, de modo que
 los roles runtime de otros tenants no puedan conectarse a ellas.
 
@@ -31,6 +31,7 @@ LEDGER_TABLES: tuple[str, ...] = (
     "actas_reportes",
     "actividades_reportes",
 )
+_LEDGER_DESDE_0033 = "consumo_folios"
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 _RUNTIME_ROLE_RE = re.compile(r"^dms_[A-Za-z0-9_]+_rt$")
@@ -286,13 +287,15 @@ def _apply_schema_grants(
         ).format(schema, role)
     )
 
-    for table in LEDGER_TABLES:
+    for table in (*LEDGER_TABLES, _LEDGER_DESDE_0033):
         exists = _fetch_one(
             conn,
             "SELECT to_regclass(%s)",
             (f"public.{table}",),
         )[0]
         if exists is None:
+            if table == _LEDGER_DESDE_0033:
+                continue
             raise GrantError(
                 f"falta la tabla del ledger {table!r} en la base objetivo"
             )

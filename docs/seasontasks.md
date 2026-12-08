@@ -493,7 +493,13 @@ verifier: <independent agent/pane or final diff reviewer>
 
 | Task | Status | Evidence | Verifier | Gate |
 |---|---|---|---|---|
-| T01 | NOT_STARTED | | | |
+| T01 | VERIFIED | Migration `0033` + folio table/functions/backfill/grants/revision pin; full backend 1572 passed / 0 failed, sql_tests 50, mypy clean 112 files, 50/50 behavior probe; 3 verifier findings corrected (audit INSERT…VALUES guard, stale activity fixtures, missing AC-CDIR-001.1/007.1 assertions) | Claude (w1:p2, independent) PASS on re-verification | OWNER GATE #1 cleared by owner 2026-12-08 |
+| T02 | AUTHORIZED | | | |
+| T03 | AUTHORIZED | | | |
+| T04 | AUTHORIZED | | | |
+| T05 | BLOCKED | | | OWNER GATE #2 (hashrelation/s03/ freeze) |
+
+T01 follow-ups recorded (not defects): (a) rollout must stop the old backend and drain sessions before `0033`, then assert no `CERRADA` row lacks a folio (plan §7); (b) a key replayed against a different Unit maps SQLSTATE 23505 → 409 without disclosure (tasks.md T03).
 
 Statuses: `NOT_STARTED` · `AUTHORIZED` · `IMPLEMENTED` · `VERIFIED` · `ACCEPTED` · `FAILED` · `BLOCKED`.
 

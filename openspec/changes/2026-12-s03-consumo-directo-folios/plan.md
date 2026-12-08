@@ -138,6 +138,7 @@ Frontend tests: Vitest for AC-CUI-*. Then full regression, mypy, lint and build.
 ## 7. Risks and stop rules
 - **Deadlock with movements:** the closure locks one Unit's rows by `material_id`, then the folio lock. `fn_procesar_movimiento`/`fn_cancelar_movimiento` order lines by origin first, then material, so no shared order is assumed. The S03 order must be verified against multi-origin `TEAMS`/`DEVOL` and legacy drain. A deadlock in the concurrency tests means STOP and report.
 - **Backfill on a large history:** a single statement under `EXCLUSIVE` lock. Applying it to a real tenant needs an owner-approved write window.
+- **Legacy close in flight during `0033` (found at T01):** a legacy `fn_cerrar_seguimiento` call already executing (old body) when the migration takes its `EXCLUSIVE` lock commits afterwards and leaves a `CERRADA` row with no folio, without error; the count check cannot catch it. Rollout rule: **stop the old backend and drain its sessions before migrating**, then assert no `CERRADA` row lacks a folio. This is a rollout precondition, not a code defect.
 - **Unmappable record** (a `CERRADA` row without `closed_at`): the migration raises and stops. No guessing (`Seasons.md` §0.4).
 - **S02 stock-health triggers:** direct closures update `inventario_equipos`, so the existing deferred triggers fire. The S02 episode tests must stay green.
 

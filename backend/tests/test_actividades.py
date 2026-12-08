@@ -707,6 +707,18 @@ async def test_req_act_002_materiales_sin_codigo_ni_um_se_serializan(
                  "cantidad_tomada, cantidad_consumida) VALUES (:s, :m, 5, 2)"),
             {"s": seg, "m": mat},
         )
+        await session.execute(
+            text(
+                "INSERT INTO consumo_folios (folio_num, seguimiento_id, equipo_id, fecha_cierre, materiales) "
+                "SELECT fn_siguiente_folio_consumo(), s.id, s.equipo_id, s.closed_at, "
+                "jsonb_build_array(jsonb_build_object("
+                "'material_id', i.material_id, 'codigo', m.codigo, 'descripcion', m.descripcion, "
+                "'u_m', m.u_m, 'cantidad_consumida', i.cantidad_consumida, 'valor_unitario', NULL::numeric)) "
+                "FROM seguimientos s JOIN seguimiento_items i ON i.seguimiento_id = s.id "
+                "JOIN catalogo_materiales m ON m.id_lista = i.material_id WHERE s.id = :s"
+            ),
+            {"s": seg},
+        )
     resp = await client.get(
         f"/api/v1/equipos/{equipo['equipo_id']}/actividades/pendiente"
     )
