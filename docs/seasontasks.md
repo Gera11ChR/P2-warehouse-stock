@@ -495,7 +495,7 @@ verifier: <independent agent/pane or final diff reviewer>
 |---|---|---|---|---|
 | T01 | VERIFIED | Migration `0033` + folio table/functions/backfill/grants/revision pin; full backend 1572 passed / 0 failed, sql_tests 50, mypy clean 112 files, 50/50 behavior probe; 3 verifier findings corrected (audit INSERT…VALUES guard, stale activity fixtures, missing AC-CDIR-001.1/007.1 assertions) | Claude (w1:p2, independent) PASS on re-verification | OWNER GATE #1 cleared by owner 2026-12-08 |
 | T02 | VERIFIED | `test_s03_consumo_directo_bd.py` (26 cases) + `0033` Fix 1: deterministic dedup Unit pre-lock (`ORDER BY material_id ASC, equipo_id ASC FOR UPDATE`) in `fn_procesar_movimiento`/`fn_cancelar_movimiento` before warehouse locks, original line/audit order preserved; downgrade restores 0027/0028/0029 verbatim. Evidence: 5/5 focused runs (26 passed each, no deadlock), migration 13, sql_tests 50, mypy clean, movement+S02 147, full backend 1598/1598; mutation proof (removing the pre-lock/ORDER BY DESC reproduces the deadlock and fails the tests) | Claude (w1:p2, independent) PASS incl. mutation checks | — |
-| T03 | AUTHORIZED | | | |
+| T03 | VERIFIED | Direct closure `POST /equipos/{id}/consumos` (body `clave_idempotencia`, `REPORTES_TZ`), retired `POST seguimientos`/`agregar-todo`, legacy close keeps shape + issues folio, consumption-only TZ report bounds, RBAC unchanged; another-Unit key → explicit 409 (T01 follow-up b closed). Evidence: new `test_s03_consumo_directo_api.py` green, sql_tests 50, mypy clean 113 files, RBAC/scope 379 passed, full backend 1608 passed / 1 failed = expected S02 live-export drift (T05) | Claude (w1:p2, independent) PASS | — |
 | T04 | AUTHORIZED | | | |
 | T05 | BLOCKED | | | OWNER GATE #2 (hashrelation/s03/ freeze) |
 

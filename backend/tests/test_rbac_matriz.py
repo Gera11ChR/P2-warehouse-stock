@@ -554,7 +554,7 @@ async def test_REQ_RBAC_004_AC_P09_A_unit_scope_and_read_grants(
 
     consumo = client_factory("sz-consumo")
     denied = await consumo.post(
-        f"/api/v1/equipos/{rbac_world.unit_a}/seguimientos", json={}
+        f"/api/v1/equipos/{rbac_world.unit_a}/consumos", json={}
     )
     assert denied.status_code == 422, denied.text
 
@@ -649,37 +649,23 @@ async def test_REQ_RBAC_004_AC_P09_A_tc_consumption_contract(
     await procesar(admin, movement["id"])
 
     tc = client_factory("tc-qa")
-    created = await tc.post(
-        f"/api/v1/equipos/{rbac_world.unit_a}/seguimientos",
-        json={
-            "items": [
-                {
-                    "material_id": rbac_world.material_id,
-                    "cantidad_tomada": 4,
-                }
-            ]
-        },
-    )
-    assert created.status_code == 201, created.text
-    body = created.json()
-    assert body["estado"] == "ABIERTA"
-    assert body["usuario"] == "tc-qa"
-    assert body["items"][0]["cantidad_consumida"] is None
-
     closed = await tc.post(
-        f"/api/v1/equipos/{rbac_world.unit_a}/seguimientos/"
-        f"{body['id']}/cerrar",
+        f"/api/v1/equipos/{rbac_world.unit_a}/consumos",
         json={
-            "consumidos": [
-                {
-                    "material_id": rbac_world.material_id,
-                    "cantidad_consumida": 2,
-                }
-            ]
+            "items": [{"material_id": rbac_world.material_id, "cantidad_consumida": 2}],
+            "clave_idempotencia": "cierre-tc-rbac",
         },
     )
-    assert closed.status_code == 200, closed.text
-    assert closed.json()["estado"] == "CERRADA"
+    assert closed.status_code == 201, closed.text
+    body = closed.json()
+    assert body["folio"] == "C-0001"
+    detalle = await tc.get(
+        f"/api/v1/equipos/{rbac_world.unit_a}/seguimientos/{body['seguimiento_id']}"
+    )
+    assert detalle.status_code == 200, detalle.text
+    assert detalle.json()["estado"] == "CERRADA"
+    assert detalle.json()["usuario"] == "tc-qa"
+    assert detalle.json()["items"][0]["cantidad_consumida"] == 2
     rows = _tenant_sql(
         auth_context.info["legacy_native_url"],
         "SELECT stock_actual FROM inventario_equipos "

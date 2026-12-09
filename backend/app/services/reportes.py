@@ -12,10 +12,12 @@ calculadas por SQL: aquí solo se transportan (cero aritmética de stock).
 
 from datetime import date, datetime
 from typing import cast
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import Date, Integer, cast as sa_cast, func, select
+from sqlalchemy import Date, Integer, Interval, TIMESTAMP, cast as sa_cast, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import REPORTES_TZ
 from app.models import ActaReporte
 from app.schemas.reporte import ActaItemOut, ActaOut
 from app.services.plantilla_reporte import LineaActa, TipoActa
@@ -99,19 +101,33 @@ async def consultar_actas(
         stmt = stmt.where(_EQUIPO_ID == equipo_id)
     if solo_equipos is not None:
         stmt = stmt.where(_EQUIPO_ID.in_(solo_equipos))
-    if desde is not None:
-        stmt = stmt.where(sa_cast(ActaReporte.created_at, Date) >= desde)
-    if hasta is not None:
-        stmt = stmt.where(sa_cast(ActaReporte.created_at, Date) <= hasta)
+    if tipo == "CONSUMO":
+        if desde is not None:
+            stmt = stmt.where(
+                ActaReporte.created_at >= func.timezone(REPORTES_TZ, sa_cast(desde, TIMESTAMP()))
+            )
+        if hasta is not None:
+            stmt = stmt.where(
+                ActaReporte.created_at < func.timezone(
+                    REPORTES_TZ, sa_cast(hasta, TIMESTAMP()) + sa_cast(text("interval '1 day'"), Interval())
+                )
+            )
+    else:
+        if desde is not None:
+            stmt = stmt.where(sa_cast(ActaReporte.created_at, Date) >= desde)
+        if hasta is not None:
+            stmt = stmt.where(sa_cast(ActaReporte.created_at, Date) <= hasta)
     stmt = stmt.order_by(ActaReporte.created_at.desc(), ActaReporte.id.desc())
     filas = (await session.execute(stmt)).scalars().all()
     return [_a_acta_out(a) for a in filas]
 
 
-def fecha_documento(actas: list[ActaOut]) -> date:
+def fecha_documento(actas: list[ActaOut], *, tipo: TipoActa) -> date:
     """Fecha del documento XLSX: la del evento más reciente del conjunto
     (para un acta individual, la fecha de su evento)."""
     reciente: datetime = max(a.fecha for a in actas)
+    if tipo == "CONSUMO":
+        reciente = reciente.astimezone(ZoneInfo(REPORTES_TZ))
     return reciente.date()
 
 

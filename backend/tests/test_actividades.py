@@ -21,6 +21,7 @@ from app.auth.permissions import Permission
 from tests.helpers.authenticated import AuthenticatedClient
 
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     borrador_teams,
     carga_inicial,
     crear_equipo,
@@ -63,21 +64,13 @@ async def _material_con_stock_en_equipo(
 async def _seguimiento_cerrado(
     client: AsyncClient, equipo_id: int, material_id: int, *, consumida: float
 ) -> int:
-    """Crea y cierra un seguimiento por API (ABIERTA -> CERRADA) con una
-    línea consumida. Devuelve el seguimiento_id."""
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo_id}/seguimientos",
-        json={"items": [{"material_id": material_id, "cantidad_tomada": 10}]},
+    """Prepara y drena un seguimiento legado, incluidos cierres sin consumo."""
+    seguimiento_id = sembrar_seguimiento_legado(
+        equipo_id, [{"material_id": material_id, "cantidad_tomada": 10}]
     )
-    assert resp.status_code == 201, resp.text
-    seguimiento_id = resp.json()["id"]
     resp = await client.post(
         f"/api/v1/equipos/{equipo_id}/seguimientos/{seguimiento_id}/cerrar",
-        json={
-            "consumidos": [
-                {"material_id": material_id, "cantidad_consumida": consumida}
-            ]
-        },
+        json={"consumidos": [{"material_id": material_id, "cantidad_consumida": consumida}]},
     )
     assert resp.status_code == 200, resp.text
     return seguimiento_id
@@ -156,11 +149,9 @@ async def test_req_act_003_sin_pendiente_null_y_estados_404_409(
     assert resp.status_code == 200 and resp.json()["seguimiento"] is None
 
     # Seguimiento ABIERTA: no aparece como pendiente y el POST da 409.
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 5}]},
+    abierto = sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": material["id_lista"], "cantidad_tomada": 5}]
     )
-    abierto = resp.json()["id"]
     pend = await client.get(
         f"/api/v1/equipos/{equipo['equipo_id']}/actividades/pendiente"
     )
@@ -196,11 +187,9 @@ async def test_req_act_004_seguimiento_sin_consumo_confirmable(
     """REQ-ACT-004: un seguimiento cerrado con cero consumo es confirmable
     con lista de materiales vacía."""
     material, equipo = await _material_con_stock_en_equipo(client)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 10}]},
+    seguimiento_id = sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": material["id_lista"], "cantidad_tomada": 10}]
     )
-    seguimiento_id = resp.json()["id"]
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{seguimiento_id}/cerrar",
         json={

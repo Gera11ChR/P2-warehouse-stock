@@ -44,9 +44,9 @@ _SQL_ELIMINAR_INVENTARIO_FIBRA = text(
 _SQL_AJUSTAR_STOCK_GENERAL = text(
     "SELECT fn_ajustar_stock_general(:material_id, :nuevo_stock, :motivo)"
 )
-_SQL_CREAR_SEGUIMIENTO = text(
-    "SELECT fn_crear_seguimiento("
-    ":equipo_id, :observaciones, CAST(:items AS JSONB), :usuario)"
+_SQL_CERRAR_CONSUMO_DIRECTO = text(
+    "SELECT fn_cerrar_consumo_directo("
+    ":equipo_id, CAST(:items AS JSONB), :usuario, :observaciones, :clave_idempotencia, :zona)"
 )
 _SQL_CERRAR_SEGUIMIENTO = text(
     "SELECT fn_cerrar_seguimiento("
@@ -56,10 +56,6 @@ _SQL_CREAR_ACTIVIDAD = text(
     "SELECT fn_crear_actividad("
     ":equipo_id, :seguimiento_id, :vehiculo, :clientes, :direcciones, "
     "CAST(:actividades AS JSONB), :comentarios, :usuario)"
-)
-_SQL_AGREGAR_TODO_SEGUIMIENTO = text(
-    "SELECT fn_agregar_todo_seguimiento("
-    ":seguimiento_id, :equipo_id, :usuario, :clave_idempotencia)"
 )
 # Firmas 0027 (RF-1): sin p_modulo / p_origen_modulo / p_destino_modulo.
 _SQL_SUMAR_CANTIDAD = text(
@@ -82,6 +78,8 @@ _SQL_RESULTADO_IDEMPOTENTE = text(
 # confirmada (el router lo traduce a una respuesta 200 con el resultado
 # original; jamás se duplican efectos sobre stock ni auditoría).
 IDEMPOTENT_REPLAY = "IDEMPOTENT_REPLAY"
+TIPO_CONSUMO_DIRECTO = "CONSUMO_DIRECTO"
+CLAVE_CONSUMO_OTRA_UNIDAD = "La clave de idempotencia ya fue utilizada para otra Unidad."
 
 
 def _dumps_json(valor: object) -> str:
@@ -170,7 +168,7 @@ async def _mapear_raise_exception(exc: DBAPIError) -> Exception:
     if "No existe una sección GENERAL activa" in mensaje:
         return BusinessRuleError(mensaje, status_code=409)
 
-    # ── Flujo CONSUMO (fn_crear/cerrar/agregar_todo_seguimiento) ─────────
+    # ── Flujo CONSUMO ────────────────────────────────────────────────
     if "no se encuentra en estado ABIERTA" in mensaje:
         return BusinessRuleError(mensaje, status_code=409)
 
@@ -364,8 +362,7 @@ async def _ejecutar(
         con `code_23505` el 409 usa ese código de dominio (p. ej.
         ACTIVIDAD_DUPLICADA para la carrera residual del folio/UNIQUE).
 
-    Con `scalar=True` devuelve el valor escalar de la función (p.ej. el id
-    generado por fn_crear_seguimiento)."""
+    Con `scalar=True` devuelve el valor escalar de la función."""
     try:
         result = await session.execute(stmt, params)
         return result.scalar_one() if scalar else None
@@ -378,6 +375,8 @@ async def _ejecutar(
                 "La cantidad o el stock resultante excede el rango soportado",
                 status_code=400,
             ) from exc
+        if sqlstate == "23505" and _mensaje_pg(exc) == CLAVE_CONSUMO_OTRA_UNIDAD:
+            raise BusinessRuleError(CLAVE_CONSUMO_OTRA_UNIDAD, status_code=409) from exc
         if sqlstate in ("23503", "23505"):
             if code_23505 is not None and sqlstate == "23505":
                 raise BusinessRuleError(
@@ -715,30 +714,27 @@ async def ajustar_stock_general(
     )
 
 
-async def crear_seguimiento(
+async def cerrar_consumo_directo(
     session: AsyncSession,
     *,
     equipo_id: int,
     observaciones: str | None,
     items: list[dict],
     usuario: str,
-) -> int:
-    """fn_crear_seguimiento: apertura de seguimiento (ABIERTA) 100 % en
-    PostgreSQL. `items` es una lista de {"material_id", "cantidad_tomada"}
-    serializada a JSON. Devuelve el id generado por la función.
-
-    CERO aritmética de stock en Python: validación de materiales, unicidad
-    de seguimiento abierto por equipo y auditoría ('SEGUIMIENTO_CREADO')
-    viven íntegros en la stored function."""
-    await _prechequear_equipo(session, equipo_id=equipo_id)
+    clave_idempotencia: str,
+    zona: str,
+) -> dict:
+    """Delega el cierre, el descuento y el folio a una única función SQL."""
     return await _ejecutar(
         session,
-        _SQL_CREAR_SEGUIMIENTO,
+        _SQL_CERRAR_CONSUMO_DIRECTO,
         {
             "equipo_id": equipo_id,
             "observaciones": observaciones,
             "items": _dumps_json(items),
             "usuario": usuario,
+            "clave_idempotencia": clave_idempotencia,
+            "zona": zona,
         },
         scalar=True,
     )
@@ -826,30 +822,6 @@ async def resultado_idempotente(
     )
     fila = result.first()
     return None if fila is None else fila[0]
-
-
-async def agregar_todo_seguimiento(
-    session: AsyncSession,
-    *,
-    seguimiento_id: int,
-    equipo_id: int,
-    usuario: str,
-    clave_idempotencia: str | None,
-) -> int:
-    """fn_agregar_todo_seguimiento: carga atómica e idempotente de TODAS las
-    líneas con stock del inventario del equipo en el seguimiento ABIERTA.
-    Devuelve las líneas agregadas (calculadas por la función)."""
-    return await _ejecutar(
-        session,
-        _SQL_AGREGAR_TODO_SEGUIMIENTO,
-        {
-            "seguimiento_id": seguimiento_id,
-            "equipo_id": equipo_id,
-            "usuario": usuario,
-            "clave_idempotencia": clave_idempotencia,
-        },
-        scalar=True,
-    )
 
 
 async def sumar_cantidad(

@@ -13,6 +13,7 @@ from app.models import ActaReporte, AuditoriaEvento
 from app.auth.permissions import Permission
 from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     borrador_teams,
     carga_inicial,
     crear_equipo,
@@ -48,17 +49,11 @@ async def _unidad_con_stock(
     return mats, equipo
 
 
-async def _abrir(client: AsyncClient, equipo: dict, items: list[tuple[dict, int]]) -> int:
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={
-            "items": [
-                {"material_id": m["id_lista"], "cantidad_tomada": t} for m, t in items
-            ]
-        },
+def _abrir(equipo: dict, items: list[tuple[dict, int]]) -> int:
+    return sembrar_seguimiento_legado(
+        equipo["equipo_id"],
+        [{"material_id": m["id_lista"], "cantidad_tomada": t} for m, t in items],
     )
-    assert resp.status_code == 201, resp.text
-    return int(resp.json()["id"])
 
 
 def _url(equipo: dict, sid: int) -> str:
@@ -89,7 +84,7 @@ async def test_REQ_CONSUMO_002_cierre_descuenta_exactamente_lo_consumido(
     client: AsyncClient,
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 15)]})
     assert resp.status_code == 200, resp.text
     item = resp.json()["items"][0]
@@ -104,7 +99,7 @@ async def test_REQ_CONSUMO_002_consumido_cero_no_descuenta_y_cierra(
     client: AsyncClient,
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 0)]})
     assert resp.status_code == 200, resp.text
     assert await _stock(client, equipo, m) == 50
@@ -112,7 +107,7 @@ async def test_REQ_CONSUMO_002_consumido_cero_no_descuenta_y_cierra(
 
 async def test_REQ_CONSUMO_002_consumido_igual_a_tomada(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 20)]})
     assert resp.status_code == 200, resp.text
     assert await _stock(client, equipo, m) == 30
@@ -125,7 +120,7 @@ async def test_REQ_CONSUMO_003_payload_sobrantes_rechazado_422(
     client: AsyncClient, session
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid),
         json={"sobrantes": [{"material_id": m["id_lista"], "cantidad_sobrante": 5}]},
@@ -139,7 +134,7 @@ async def test_REQ_CONSUMO_003_campo_extra_en_linea_rechazado_422(
     client: AsyncClient,
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid),
         json={"consumidos": [{**_linea(m, 5), "cantidad_sobrante": 1}]},
@@ -152,7 +147,7 @@ async def test_REQ_CONSUMO_003_campo_extra_en_linea_rechazado_422(
 
 async def test_REQ_CONSUMO_004_cuerpo_sin_consumidos_422(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={})
     assert resp.status_code == 422
     assert await _stock(client, equipo, m) == 50
@@ -160,7 +155,7 @@ async def test_REQ_CONSUMO_004_cuerpo_sin_consumidos_422(client: AsyncClient) ->
 
 async def test_REQ_CONSUMO_004_lista_vacia_422(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": []})
     assert resp.status_code == 422
     assert (await _estado(client, equipo, sid))["estado"] == "ABIERTA"
@@ -170,7 +165,7 @@ async def test_REQ_CONSUMO_004_falta_una_linea_422_sin_tocar_inventario(
     client: AsyncClient,
 ) -> None:
     (m1, m2), equipo = await _unidad_con_stock(client, stock=50, materiales=2)
-    sid = await _abrir(client, equipo, [(m1, 10), (m2, 10)])
+    sid = _abrir(equipo, [(m1, 10), (m2, 10)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m1, 4)]})
     assert resp.status_code == 422
     assert "Falta la cantidad consumida" in resp.json()["error"]["message"]
@@ -186,7 +181,7 @@ async def test_REQ_CONSUMO_004_falta_una_linea_422_sin_tocar_inventario(
 
 async def test_REQ_CONSUMO_005_negativo_422(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, -1)]})
     assert resp.status_code == 422
     assert await _stock(client, equipo, m) == 50
@@ -194,7 +189,7 @@ async def test_REQ_CONSUMO_005_negativo_422(client: AsyncClient) -> None:
 
 async def test_REQ_CONSUMO_005_duplicado_422(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid), json={"consumidos": [_linea(m, 2), _linea(m, 3)]}
     )
@@ -204,7 +199,7 @@ async def test_REQ_CONSUMO_005_duplicado_422(client: AsyncClient) -> None:
 
 async def test_REQ_CONSUMO_005_mayor_que_tomada_400(client: AsyncClient) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 21)]})
     assert resp.status_code == 400
     assert "Consumo inválido" in resp.json()["error"]["message"]
@@ -217,7 +212,7 @@ async def test_REQ_CONSUMO_005_material_ajeno_400(
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
     ajeno = await crear_material(client_admin, descripcion="Material ajeno consumo")
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid), json={"consumidos": [_linea(m, 1), _linea(ajeno, 1)]}
     )
@@ -233,7 +228,7 @@ async def test_REQ_CONSUMO_006_consumido_mayor_que_stock_400_rollback_total(
     client: AsyncClient, client_admin: AsyncClient,
 ) -> None:
     (m1, m2), equipo = await _unidad_con_stock(client, stock=30, materiales=2)
-    sid = await _abrir(client, equipo, [(m1, 20), (m2, 20)])
+    sid = _abrir(equipo, [(m1, 20), (m2, 20)])
     # Tras abrir, el stock baja por fuera del seguimiento (DEVOL de 25 de m2).
     from tests.helpers.fabrica import borrador_devol
 
@@ -309,7 +304,7 @@ async def test_REQ_CONSUMO_009_evento_y_acta_nuevos_sin_clave_sobrante(
     client: AsyncClient, session
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     resp = await client.post(
         _url(equipo, sid),
         json={"consumidos": [_linea(m, 15)], "observaciones_cierre": "obs"},
@@ -348,7 +343,7 @@ async def test_REQ_CONSUMO_012_reporte_consumo_sin_cantidad_sobrante(
     client: AsyncClient,
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 15)]})
     resp = await client.get("/api/v1/reportes/consumo")
     assert resp.status_code == 200, resp.text
@@ -361,7 +356,7 @@ async def test_REQ_CONSUMO_010_acta_antigua_con_sobrante_sigue_consultable(
     client: AsyncClient, session
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     await client.post(_url(equipo, sid), json={"consumidos": [_linea(m, 15)]})
     # Acta histórica (formato previo) insertada tal cual: inmutable, con la clave antigua.
     vieja = (
@@ -400,7 +395,7 @@ async def test_REQ_CONSUMO_013_segundo_cierre_409_sin_doble_descuento(
     client: AsyncClient,
 ) -> None:
     (m,), equipo = await _unidad_con_stock(client, stock=50)
-    sid = await _abrir(client, equipo, [(m, 20)])
+    sid = _abrir(equipo, [(m, 20)])
     body = {"consumidos": [_linea(m, 15)]}
     assert (await client.post(_url(equipo, sid), json=body)).status_code == 200
     resp = await client.post(_url(equipo, sid), json=body)

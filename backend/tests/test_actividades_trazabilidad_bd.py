@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from httpx import AsyncClient
 from sqlalchemy import text
 
-from tests.helpers.fabrica import crear_equipo, patch_material
+from tests.helpers.fabrica import crear_equipo, patch_material, sembrar_seguimiento_legado
 from tests.test_actividades import (
     PAYLOAD_BASE,
     _material_con_stock_en_equipo,
@@ -78,11 +78,9 @@ async def test_req_act_003_rechazos_no_crean_registro_ni_evento_en_bd(
     """REQ-ACT-003: 409 (abierto) y 404 (inexistente/ajeno) NO crean fila en
     `actividades_reportes` ni evento en `auditoria_eventos`."""
     material, equipo = await _material_con_stock_en_equipo(client)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 5}]},
+    abierto = sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": material["id_lista"], "cantidad_tomada": 5}]
     )
-    abierto = resp.json()["id"]
     r = await _post_actividad(client, equipo["equipo_id"], abierto)
     assert r.status_code == 409
 

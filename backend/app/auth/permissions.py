@@ -280,17 +280,12 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
     ): frozenset({Permission.CONSUMO_VER}),
     (
         "POST",
-        "/api/v1/equipos/{equipo_id}/seguimientos",
+        "/api/v1/equipos/{equipo_id}/consumos",
     ): frozenset({Permission.CONSUMO_OPERAR}),
     (
         "GET",
         "/api/v1/equipos/{equipo_id}/seguimientos/{seguimiento_id}",
     ): frozenset({Permission.CONSUMO_VER}),
-    (
-        "POST",
-        "/api/v1/equipos/{equipo_id}/seguimientos/"
-        "{seguimiento_id}/agregar-todo",
-    ): frozenset({Permission.CONSUMO_OPERAR}),
     (
         "POST",
         "/api/v1/equipos/{equipo_id}/seguimientos/"

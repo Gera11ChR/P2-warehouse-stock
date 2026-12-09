@@ -1,8 +1,7 @@
 """Fábricas de dominio — Arrange compacto para todos los módulos de prueba.
 
-Cada fábrica usa exclusivamente la API pública HTTP (cliente httpx ASGI),
-de modo que todo fixture transita por el mismo camino de producción:
-validación Pydantic -> routers -> services -> Stored Functions.
+Las fábricas usan la API pública HTTP, salvo la siembra de seguimientos
+legados para el cierre que sigue disponible desde S03.
 
 Cambio 2026-10-fo-unificado-valor-unitario (RF-1/RF-6): el Inventario FO
 es ÚNICO por material (sin `modulo`) y las cantidades son decimales
@@ -10,6 +9,9 @@ es ÚNICO por material (sin `modulo`) y las cantidades son decimales
 """
 
 from httpx import AsyncClient, Response
+from psycopg.types.json import Jsonb
+
+from tests.helpers.migraciones import sql
 
 # Números serializados a JSON (la API los recibe como literales JSON; los
 # Decimal de la respuesta se comparan por valor, no por tipo Python).
@@ -17,6 +19,21 @@ Cantidad = int | float
 
 ALMACEN_GENERAL = 1
 # La sección viva de ruteo FO es 'FO' (ver `seccion_fo`).
+
+
+def sembrar_seguimiento_legado(
+    equipo_id: int,
+    items: list[dict],
+    *,
+    usuario: str = "qa",
+    observaciones: str | None = None,
+) -> int:
+    """Prepara un registro ABIERTA de antes de S03 en el tenant descartable."""
+    [(seguimiento_id,)] = sql(
+        "SELECT fn_crear_seguimiento(%s, %s, %s, %s)",
+        (equipo_id, observaciones, Jsonb(items), usuario),
+    )
+    return int(seguimiento_id)
 
 
 async def crear_material(

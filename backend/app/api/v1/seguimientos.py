@@ -1,31 +1,16 @@
-"""Flujo CONSUMO de campo — entidad `seguimiento` (0014, renombrada en 0016).
-
-Apertura, listado, detalle, "Agregar todo" y cierre.
-
-INVARIANTE 5 (Zero Transactional Logic in Python): el backend jamás calcula
-stock ni muta `seguimientos`/`seguimiento_items`/`inventario_equipos`. Toda
-la aritmética corre en PostgreSQL vía `fn_crear_seguimiento`,
-`fn_agregar_todo_seguimiento` y `fn_cerrar_seguimiento`
-(services.transaccional), bajo FOR UPDATE y con auditoría inmutable
-('SEGUIMIENTO_CREADO' / 'AGREGAR_TODO' / 'SEGUIMIENTO_CERRADO' /
-'ACTA_CONSUMO_GENERADA').
-
-Aislamiento por equipo (Constitution 3.1): el actor debe ser integrante del
-equipo; el administrador recibe pase transversal (security.assert_equipo_access).
-"""
+"""Cierre directo de consumo y consulta o drenaje de seguimientos legados."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import REPORTES_TZ
 from app.db import get_session
 from app.errors import BusinessRuleError
+from app.schemas.consumo import ConsumoDirectoCreate, ConsumoDirectoOut
 from app.schemas.seguimiento import (
-    AgregarTodoOut,
-    AgregarTodoRequest,
     CerrarSeguimientoRequest,
-    SeguimientoCreate,
     SeguimientoListOut,
     SeguimientoOut,
 )
@@ -43,8 +28,6 @@ router = APIRouter(prefix="/equipos", tags=["seguimientos"])
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 ActorDep = Annotated[ActorContext, Depends(get_current_actor)]
 
-_TIPO_AGREGAR_TODO = "AGREGAR_TODO"
-
 
 async def _prechequear_equipo(
     session: AsyncSession, actor_ctx: ActorContext, equipo_id: int
@@ -55,34 +38,72 @@ async def _prechequear_equipo(
     await assert_equipo_access(actor_ctx, session, equipo_id)
 
 
+async def _leer_reenvio_consumo(
+    session: AsyncSession, equipo_id: int, clave: str, actor_id: str
+) -> ConsumoDirectoOut | None:
+    previo = await transaccional.resultado_idempotente(
+        session, tipo=transaccional.TIPO_CONSUMO_DIRECTO, clave=clave, actor=actor_id
+    )
+    if previo is None:
+        return None
+    if previo["equipo_id"] != equipo_id:
+        raise BusinessRuleError(transaccional.CLAVE_CONSUMO_OTRA_UNIDAD, status_code=409)
+    return await seguimientos_svc.obtener_consumo_cerrado(
+        session, equipo_id, previo["seguimiento_id"]
+    )
+
+
 @router.post(
-    "/{equipo_id}/seguimientos", response_model=SeguimientoOut, status_code=201
+    "/{equipo_id}/consumos",
+    response_model=ConsumoDirectoOut,
+    status_code=201,
+    responses={200: {"model": ConsumoDirectoOut, "description": "Reenvío idempotente"}},
 )
-async def crear_seguimiento(
+async def cerrar_consumo_directo(
     equipo_id: int,
-    payload: SeguimientoCreate,
+    payload: ConsumoDirectoCreate,
+    response: Response,
     session: SessionDep,
     actor_ctx: ActorDep,
-) -> SeguimientoOut:
-    """Apertura de seguimiento (ABIERTA) delegada a fn_crear_seguimiento:
-    validación de materiales, cero duplicados, UN SOLO seguimiento abierto
-    por equipo y evento 'SEGUIMIENTO_CREADO' íntegros en PostgreSQL."""
+) -> ConsumoDirectoOut:
+    """Cierra un consumo de la Unidad y devuelve el folio persistido."""
     assert_authenticated(actor_ctx)
+    clave = payload.clave_idempotencia
+    actor_id = actor_ctx.actor_id
+    try:
+        async with session.begin():
+            await _prechequear_equipo(session, actor_ctx, equipo_id)
+            previo = await _leer_reenvio_consumo(session, equipo_id, clave, actor_id)
+            if previo is not None:
+                response.status_code = 200
+                return previo
+            resultado = await transaccional.cerrar_consumo_directo(
+                session,
+                equipo_id=equipo_id,
+                items=[item.model_dump() for item in payload.items],
+                usuario=actor_id,
+                observaciones=payload.observaciones,
+                clave_idempotencia=clave,
+                zona=REPORTES_TZ,
+            )
+            return await seguimientos_svc.obtener_consumo_cerrado(
+                session, equipo_id, resultado["seguimiento_id"]
+            )
+    except BusinessRuleError as exc:
+        if exc.code != transaccional.IDEMPOTENT_REPLAY:
+            raise
+
+    # El cierre concurrente ya confirmó su resultado. La transacción que
+    # perdió la carrera se revirtió antes de volver a leerlo.
     async with session.begin():
         await _prechequear_equipo(session, actor_ctx, equipo_id)
-        seguimiento_id = await transaccional.crear_seguimiento(
-            session,
-            equipo_id=equipo_id,
-            observaciones=payload.observaciones,
-            items=[
-                {"material_id": i.material_id, "cantidad_tomada": i.cantidad_tomada}
-                for i in payload.items
-            ],
-            usuario=actor_ctx.actor_id,
-        )
-        return await seguimientos_svc.obtener_seguimiento(
-            session, equipo_id, seguimiento_id
-        )
+        previo = await _leer_reenvio_consumo(session, equipo_id, clave, actor_id)
+        if previo is None:
+            raise BusinessRuleError(
+                "Operación idempotente sin resultado registrado", status_code=409
+            )
+        response.status_code = 200
+        return previo
 
 
 @router.get("/{equipo_id}/seguimientos", response_model=SeguimientoListOut)
@@ -112,87 +133,6 @@ async def obtener_seguimiento(
     return await seguimientos_svc.obtener_seguimiento(
         session, equipo_id, seguimiento_id
     )
-
-
-@router.post(
-    "/{equipo_id}/seguimientos/{seguimiento_id}/agregar-todo",
-    response_model=AgregarTodoOut,
-)
-async def agregar_todo(
-    equipo_id: int,
-    seguimiento_id: int,
-    session: SessionDep,
-    actor_ctx: ActorDep,
-    payload: AgregarTodoRequest | None = None,
-) -> AgregarTodoOut:
-    """"Agregar todo": carga al seguimiento ABIERTA todas las líneas con
-    stock del inventario del equipo, delegada a fn_agregar_todo_seguimiento
-    (atómica e idempotente: una doble invocación no duplica líneas).
-
-    Un reenvío con la misma `clave_idempotencia` devuelve 200 con el
-    resultado original (REQ-P2-INV-007) sin duplicar efectos."""
-    assert_authenticated(actor_ctx)
-    clave = payload.clave_idempotencia if payload else None
-
-    async def _operar() -> AgregarTodoOut:
-        await _prechequear_equipo(session, actor_ctx, equipo_id)
-        # Pre-chequeo de pertenencia al equipo (404 si no corresponde).
-        await seguimientos_svc.obtener_seguimiento(
-            session, equipo_id, seguimiento_id
-        )
-        if clave is not None:
-            previo = await transaccional.resultado_idempotente(
-                session,
-                tipo=_TIPO_AGREGAR_TODO,
-                clave=clave,
-                actor=actor_ctx.actor_id,
-            )
-            if previo is not None:
-                return await _eco_agregar_todo(previo)
-        agregadas = await transaccional.agregar_todo_seguimiento(
-            session,
-            seguimiento_id=seguimiento_id,
-            equipo_id=equipo_id,
-            usuario=actor_ctx.actor_id,
-            clave_idempotencia=clave,
-        )
-        return AgregarTodoOut(
-            lineas_agregadas=agregadas,
-            seguimiento=await seguimientos_svc.obtener_seguimiento(
-                session, equipo_id, seguimiento_id
-            ),
-        )
-
-    async def _eco_agregar_todo(previo: dict) -> AgregarTodoOut:
-        return AgregarTodoOut(
-            lineas_agregadas=previo.get("lineas_agregadas", 0),
-            seguimiento=await seguimientos_svc.obtener_seguimiento(
-                session, equipo_id, seguimiento_id
-            ),
-        )
-
-    try:
-        async with session.begin():
-            return await _operar()
-    except BusinessRuleError as exc:
-        if exc.code != transaccional.IDEMPOTENT_REPLAY or clave is None:
-            raise
-    # Carrera: otra transacción confirmó la misma clave entre el pre-chequeo
-    # y la guarda del SP. La transacción fallida ya hizo rollback; leemos el
-    # resultado original en una transacción nueva.
-    async with session.begin():
-        previo = await transaccional.resultado_idempotente(
-            session,
-            tipo=_TIPO_AGREGAR_TODO,
-            clave=clave,
-            actor=actor_ctx.actor_id,
-        )
-        if previo is None:  # pragma: no cover - defensivo
-            raise BusinessRuleError(
-                "Operación idempotente sin resultado registrado",
-                status_code=409,
-            )
-        return await _eco_agregar_todo(previo)
 
 
 @router.post(

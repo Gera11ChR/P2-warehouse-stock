@@ -92,7 +92,7 @@ async def _reporte(
             coordinates=[{"tipo": tipo, "lineas": len(lineas)}],
             status_code=422,
         )
-    fecha = reportes_svc.fecha_documento(actas)
+    fecha = reportes_svc.fecha_documento(actas, tipo=tipo)
     # openpyxl es síncrono/CPU-bound: fuera del event loop.
     contenido = await run_in_threadpool(
         plantilla_reporte.generar_acta,
