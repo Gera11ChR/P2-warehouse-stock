@@ -1,16 +1,15 @@
 import type { InventarioEquipoRow } from '../types'
 
 // ============================================================================
-// "AGREGAR TODO" — proyección LOCAL de la lista de seguimiento (REQ-P2-CON-003/004)
+// "AGREGAR TODO" — proyección LOCAL del borrador de Consumo (REQ-CUI-002)
 //
-// Helper puro de PRESENTACIÓN: precarga en el borrador de la lista una línea
-// por cada material con stock del inventario de la unidad, usando el stock
-// visible en el cliente como cantidad. NO es autoridad transaccional: el
-// borrador solo captura intención; la creación del seguimiento
-// (fn_crear_seguimiento) y su validación de stock siguen siendo del backend.
+// Helper puro de PRESENTACIÓN: agrega al borrador una línea por cada material
+// con stock del inventario de la Unidad que aún no está en la lista, con la
+// cantidad EN BLANCO (`cantidad: ''`): el operador captura lo realmente
+// consumido; nunca se precarga el stock. NO es autoridad transaccional: el
+// borrador solo captura intención; el cierre directo (POST /equipos/{id}/consumos)
+// y su validación de stock siguen siendo del backend.
 //
-// Semántica alineada con `fn_agregar_todo_seguimiento`
-// (ON CONFLICT (seguimiento_id, material_id) DO NOTHING):
 //  - Se agregan SOLO los materiales con stock > 0 que aún no están en la lista.
 //  - Las líneas ya presentes se conservan tal cual (material y cantidad
 //    editada por el operador): nunca se duplican ni se pisan.
@@ -49,7 +48,7 @@ export function calcularAgregarTodo(
       ...conMaterial,
       ...faltantes.map((m) => ({
         materialId: m.material_id,
-        cantidad: String(m.stock_actual),
+        cantidad: '',
       })),
     ],
     agregadas: faltantes.length,
@@ -66,14 +65,14 @@ export function mensajeAgregarTodo(resultado: AgregarTodoResultado): string {
   }
   const nuevas =
     agregadas === 1
-      ? 'Se agregó 1 material con su stock completo'
-      : `Se agregaron ${agregadas} materiales con su stock completo`
+      ? 'Se agregó 1 material con la cantidad en blanco'
+      : `Se agregaron ${agregadas} materiales con la cantidad en blanco`
   if (yaPresentes === 0) {
-    return `${nuevas}. Revisa las cantidades antes de crear el seguimiento.`
+    return `${nuevas}. Captura la cantidad consumida de cada línea antes de cerrar el consumo.`
   }
   const previas =
     yaPresentes === 1
       ? '1 material ya estaba en la lista y conserva su cantidad'
       : `${yaPresentes} materiales ya estaban en la lista y conservan su cantidad`
-  return `${nuevas}; ${previas}. Revisa las cantidades antes de crear el seguimiento.`
+  return `${nuevas}; ${previas}. Captura la cantidad consumida de cada línea antes de cerrar el consumo.`
 }

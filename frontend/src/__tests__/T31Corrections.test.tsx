@@ -95,7 +95,7 @@ describe('T31-F1 — REQ-UI-007: effective permissions, not role names', () => {
     const actions = screen.queryAllByRole('button', { name: /^(Crear Unidad|Modificar|Eliminar)$/ })
     expect(actions).toHaveLength(manage ? 3 : 0)
     expect(screen.queryByRole('button', { name: 'Configuración' }) !== null).toBe(configure)
-    expect(screen.getByRole('button', { name: 'Consulta' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Inventario' })).toBeInTheDocument()
     expect(calls.every(c => c.method === 'get')).toBe(true)
   })
 })

@@ -136,7 +136,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
 
   it('RF-9/RF-10 REQ-UNI-010/011: select con 3 opciones y "Inventario Unidad" por defecto', async () => {
     renderPagina()
-    const select = await screen.findByLabelText('Consulta')
+    const select = await screen.findByLabelText('Vista de inventario')
     const opciones = within(select).getAllByRole('option').map((o) => o.textContent)
     expect(opciones).toEqual(['Inventario Unidad', 'Descripción', 'Integrantes'])
     expect(select).toHaveValue('inventario')
@@ -146,7 +146,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
   it('RF-11 REQ-UNI-012: muestra la descripción de la unidad', async () => {
     const user = userEvent.setup()
     renderPagina()
-    await user.selectOptions(await screen.findByLabelText('Consulta'), 'descripcion')
+    await user.selectOptions(await screen.findByLabelText('Vista de inventario'), 'descripcion')
     expect(screen.getByTestId('unidad-descripcion')).toHaveTextContent(
       'Cuadrilla de pruebas',
     )
@@ -160,19 +160,19 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
       UNIDADES[1],
     ])
     renderPagina()
-    await user.selectOptions(await screen.findByLabelText('Consulta'), 'descripcion')
+    await user.selectOptions(await screen.findByLabelText('Vista de inventario'), 'descripcion')
     expect(screen.getByTestId('unidad-descripcion')).toBeEmptyDOMElement()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Seleccionar Unidad'), '2')
-    await user.selectOptions(screen.getByLabelText('Consulta'), 'descripcion')
+    await user.selectOptions(screen.getByLabelText('Vista de inventario'), 'descripcion')
     expect(screen.getByTestId('unidad-descripcion')).toBeEmptyDOMElement()
   })
 
   it('RF-12 REQ-UNI-013: lista integrantes y cantidad; vacío si no hay', async () => {
     const user = userEvent.setup()
     renderPagina()
-    await user.selectOptions(await screen.findByLabelText('Consulta'), 'integrantes')
+    await user.selectOptions(await screen.findByLabelText('Vista de inventario'), 'integrantes')
     const lista = screen.getByTestId('unidad-integrantes')
     expect(within(lista).getAllByRole('listitem').map((l) => l.textContent)).toEqual([
       'ELMER VICENTE TIQUET',
@@ -181,7 +181,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
     expect(screen.getByText('Cantidad: 2')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Seleccionar Unidad'), '2')
-    await user.selectOptions(screen.getByLabelText('Consulta'), 'integrantes')
+    await user.selectOptions(screen.getByLabelText('Vista de inventario'), 'integrantes')
     expect(screen.getByTestId('unidad-integrantes')).toBeEmptyDOMElement()
     expect(screen.getByText('Cantidad: 0')).toBeInTheDocument()
   })
@@ -189,9 +189,9 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
   it('RF-13 REQ-UNI-014: al cambiar de unidad el select vuelve a "Inventario Unidad"', async () => {
     const user = userEvent.setup()
     renderPagina()
-    await user.selectOptions(await screen.findByLabelText('Consulta'), 'integrantes')
+    await user.selectOptions(await screen.findByLabelText('Vista de inventario'), 'integrantes')
     await user.selectOptions(screen.getByLabelText('Seleccionar Unidad'), '2')
-    expect(screen.getByLabelText('Consulta')).toHaveValue('inventario')
+    expect(screen.getByLabelText('Vista de inventario')).toHaveValue('inventario')
     expect(screen.queryByTestId('unidad-integrantes')).not.toBeInTheDocument()
   })
 
@@ -201,7 +201,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
     expect(
       await screen.findByText('Seleccione una unidad para ver su inventario'),
     ).toBeInTheDocument()
-    expect(screen.queryByLabelText('Consulta')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Vista de inventario')).not.toBeInTheDocument()
   })
 
   it('RF-15 REQ-UNI-016: Consulta es de solo lectura (sin escrituras ni acciones por fila)', async () => {
@@ -209,7 +209,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
     renderPagina()
     await screen.findByText('CON-ACO-001')
     for (const v of ['descripcion', 'integrantes', 'inventario']) {
-      await user.selectOptions(screen.getByLabelText('Consulta'), v)
+      await user.selectOptions(screen.getByLabelText('Vista de inventario'), v)
     }
     expect(createEquipo).not.toHaveBeenCalled()
     expect(updateEquipo).not.toHaveBeenCalled()
@@ -221,7 +221,7 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
   it('RF-16 REQ-UNI-017: Modificar/Eliminar visibles con cualquier opción del select', async () => {
     const user = userEvent.setup()
     renderPagina()
-    const select = await screen.findByLabelText('Consulta')
+    const select = await screen.findByLabelText('Vista de inventario')
     for (const v of ['inventario', 'descripcion', 'integrantes']) {
       await user.selectOptions(select, v)
       expect(screen.getByRole('button', { name: /Modificar/ })).toBeInTheDocument()
@@ -233,8 +233,8 @@ describe('Consulta de Unidad (RF-9..RF-16)', () => {
   it('el select de Consulta no aparece en la pestaña Configuración', async () => {
     const user = userEvent.setup()
     renderPagina()
-    await screen.findByLabelText('Consulta')
+    await screen.findByLabelText('Vista de inventario')
     await user.click(screen.getByRole('button', { name: 'Configuración' }))
-    expect(screen.queryByLabelText('Consulta')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Vista de inventario')).not.toBeInTheDocument()
   })
 })

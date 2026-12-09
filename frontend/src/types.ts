@@ -202,30 +202,47 @@ export interface SeguimientoList {
   seguimientos: Seguimiento[]
 }
 
-/** POST /equipos/{equipo_id}/seguimientos — apertura (201). */
-export interface SeguimientoCreatePayload {
-  observaciones?: string
-  items: { material_id: number; cantidad_tomada: number }[]
-}
-
 /** POST /equipos/{equipo_id}/seguimientos/{seguimiento_id}/cerrar. */
 export interface CerrarSeguimientoPayload {
   consumidos: { material_id: number; cantidad_consumida: number }[]
   observaciones_cierre?: string
 }
 
-/** POST .../{seguimiento_id}/agregar-todo — body OPCIONAL (AgregarTodoRequest). */
-export interface AgregarTodoPayload {
-  /** 1..100 caracteres; un reenvío con la misma clave devuelve el resultado
-   *  original sin duplicar efectos. */
-  clave_idempotencia?: string
+/** Línea de POST /equipos/{equipo_id}/consumos (ConsumoDirectoItem). */
+export interface ConsumoDirectoItemPayload {
+  material_id: number
+  cantidad_consumida: number
 }
 
-/** Respuesta de agregar-todo (AgregarTodoOut). `lineas_agregadas` lo calcula
- *  la función SQL (0 en un reenvío idempotente). */
-export interface AgregarTodoResultadoOut {
-  lineas_agregadas: number
-  seguimiento: Seguimiento
+/** POST /equipos/{equipo_id}/consumos (ConsumoDirectoCreate): cierre directo de
+ *  consumo en UNA transacción. `clave_idempotencia` (1..100) hace seguro el
+ *  reintento: la misma clave devuelve el cierre original sin duplicar efectos. */
+export interface ConsumoDirectoPayload {
+  items: ConsumoDirectoItemPayload[]
+  observaciones?: string
+  clave_idempotencia: string
+}
+
+/** Línea del cierre (FolioMaterialOut): snapshot persistido por PostgreSQL. */
+export interface FolioMaterial {
+  material_id: number
+  codigo: string | null
+  descripcion: string
+  u_m: string | null
+  cantidad_consumida: number
+  valor_unitario: number | null
+}
+
+/** Respuesta de POST /equipos/{equipo_id}/consumos (ConsumoDirectoOut), 201 o
+ *  200 en un reenvío idempotente. `acta_id` identifica el Acta de Consumo. */
+export interface ConsumoDirectoResultado {
+  folio: string
+  folio_num: number
+  acta_id: number
+  seguimiento_id: number
+  equipo_id: number
+  fecha_cierre: string
+  materiales: FolioMaterial[]
 }
 
 // ============================================================================

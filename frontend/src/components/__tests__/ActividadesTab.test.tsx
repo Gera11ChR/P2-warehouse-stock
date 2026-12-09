@@ -104,8 +104,8 @@ beforeEach(() => {
 describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () => {
   it('la pestaña ACTIVIDADES existe y está DESPUÉS de CONSUMO', async () => {
     renderPagina()
-    const consumo = await screen.findByRole('button', { name: 'CONSUMO' })
-    const actividades = screen.getByRole('button', { name: 'ACTIVIDADES' })
+    const consumo = await screen.findByRole('button', { name: 'Consumo' })
+    const actividades = screen.getByRole('button', { name: 'Actividades' })
     // compareDocumentPosition devuelve dónde está `actividades` respecto a
     // `consumo`: FOLLOWING significa que ACTIVIDADES viene después.
     expect(
@@ -118,7 +118,7 @@ describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () =
     const user = userEvent.setup()
     vi.mocked(listEquipos).mockResolvedValue([])
     renderPagina()
-    await user.click(await screen.findByRole('button', { name: 'ACTIVIDADES' }))
+    await user.click(await screen.findByRole('button', { name: 'Actividades' }))
     expect(await screen.findByText('Seleccione una unidad')).toBeInTheDocument()
   })
 
@@ -129,7 +129,7 @@ describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () =
       await screen.findByLabelText('Seleccionar Unidad'),
       '1',
     )
-    await user.click(screen.getByRole('button', { name: 'ACTIVIDADES' }))
+    await user.click(screen.getByRole('button', { name: 'Actividades' }))
 
     expect(await screen.findByText('Materiales Consumidos')).toBeInTheDocument()
     expect(await screen.findByText('Cable FO')).toBeInTheDocument()

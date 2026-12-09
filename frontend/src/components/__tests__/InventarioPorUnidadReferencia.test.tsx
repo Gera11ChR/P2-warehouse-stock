@@ -170,7 +170,7 @@ describe('botón «Referencia» (REQ-REF-001)', () => {
     renderPagina()
 
     const boton = await screen.findByRole('button', { name: 'Referencia' })
-    const consulta = screen.getByLabelText('Consulta')
+    const consulta = screen.getByLabelText('Vista de inventario')
     for (const vista of ['inventario', 'descripcion', 'integrantes']) {
       await user.selectOptions(consulta, vista)
       expect(boton).toBeInTheDocument()
@@ -186,12 +186,12 @@ describe('botón «Referencia» (REQ-REF-001)', () => {
     renderPagina()
 
     await screen.findByRole('button', { name: 'Referencia' })
-    await user.click(screen.getByRole('button', { name: 'CONSUMO' }))
+    await user.click(screen.getByRole('button', { name: 'Consumo' }))
     expect(
       screen.queryByRole('button', { name: 'Referencia' }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'ACTIVIDADES' }))
+    await user.click(screen.getByRole('button', { name: 'Actividades' }))
     expect(
       screen.queryByRole('button', { name: 'Referencia' }),
     ).not.toBeInTheDocument()
