@@ -3,7 +3,6 @@ import type {
   Actividad,
   ActividadCreatePayload,
   ActividadList,
-  ActividadPendiente,
 } from '../types'
 
 // ============================================================================
@@ -14,18 +13,6 @@ import type {
 // PostgreSQL; el frontend solo transporta el payload validado y re-lee el
 // estado persistido. FAIL-CLOSED: 404/409/422 se propagan como error.
 // ============================================================================
-
-/** GET /equipos/{equipo_id}/actividades/pendiente — seguimiento CERRADA más
- *  reciente sin actividad, con sus materiales consumidos y el valor unitario
- *  vigente. `seguimiento: null` si no hay (RF-3). */
-export async function obtenerActividadPendiente(
-  equipoId: number,
-): Promise<ActividadPendiente> {
-  const { data } = await api.get<ActividadPendiente>(
-    `/equipos/${equipoId}/actividades/pendiente`,
-  )
-  return data
-}
 
 /** POST /equipos/{equipo_id}/actividades — confirmación (201). El backend
  *  rechaza 404 (seguimiento inexistente para la Unidad), 409 (no cerrado o

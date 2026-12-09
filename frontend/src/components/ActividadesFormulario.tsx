@@ -9,8 +9,10 @@ import type { ActividadCreatePayload } from '../types'
 // Captura la intención; el backend valida y PostgreSQL decide (folio, fecha,
 // materiales y valor unitario NO se capturan ni se calculan aquí).
 //   * Fecha: solo lectura, «Automatizado» (se registra al confirmar).
-//   * Vehículo, Nombre Cliente(s), Dirección(es): obligatorios; los
+//   * Vehículo, SOLICITANTE(S), Dirección(es): obligatorios; los
 //     placeholders son los ejemplos EXACTOS del documento de requerimientos.
+//     SOLICITANTE(S) (REQ-CUI-004) es solo la ETIQUETA visible: el campo del
+//     payload/contrato sigue llamándose `clientes`.
 //   * Actividades realizadas: una celda inicial; «+ Agregar» añade celdas
 //     (máx. 30); las vacías se descartan al confirmar.
 //   * Comentarios: opcional; vacío => `null` en el payload (observación T7).
@@ -20,12 +22,14 @@ import type { ActividadCreatePayload } from '../types'
 // y el panel no desmonta el formulario).
 // ============================================================================
 
-export const PLACEHOLDER_CLIENTES = 'Ej. Acelmo Hernández, Guillermina Juárez, …'
+export const PLACEHOLDER_CLIENTES =
+  'Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre'
 export const PLACEHOLDER_DIRECCIONES = 'Ej. Huapacal 2da, Los Palmares, …'
 export const MAX_CELDAS = 30
 
 interface Props {
-  /** Seguimiento a documentar; `null` => formulario deshabilitado (RF-3). */
+  /** Seguimiento del folio a documentar; `null` => formulario deshabilitado
+   *  (sin folio, folio ya registrado o detalle aún no cargado). */
   seguimientoId: number | null
   /** Confirmación en curso (estado «pendiente», RF-17). */
   enviando: boolean
@@ -82,8 +86,8 @@ export default function ActividadesFormulario({
         } else if (issue.path[0] === 'clientes') {
           mensajes.add(
             clientes.trim() === ''
-              ? 'El nombre del cliente es obligatorio.'
-              : 'Cliente(s) admite máximo 500 caracteres.',
+              ? 'SOLICITANTE(S) es obligatorio.'
+              : 'SOLICITANTE(S) admite máximo 500 caracteres.',
           )
         } else if (issue.path[0] === 'direcciones') {
           mensajes.add(
@@ -150,7 +154,7 @@ export default function ActividadesFormulario({
 
         <div>
           <label htmlFor="act-clientes" className={CLASE_ETIQUETA}>
-            Nombre Cliente(s)
+            SOLICITANTE(S)
           </label>
           <input
             id="act-clientes"

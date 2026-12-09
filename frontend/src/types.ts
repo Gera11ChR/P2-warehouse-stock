@@ -262,17 +262,31 @@ export interface ActividadMaterial {
   valor_unitario: number
 }
 
-/** Seguimiento CERRADA más reciente sin actividad (ActividadPendienteSeguimiento). */
-export interface ActividadPendienteSeguimiento {
-  seguimiento_id: number
-  fecha_cierre: string
-  materiales: ActividadMaterial[]
+/** Actividad registrada sobre un folio (FolioActividadOut). */
+export interface FolioActividad {
+  actividad_id: number
+  /** Folio `R` de la actividad (presentación del backend, p. ej. R0012). */
+  folio: string
 }
 
-/** GET /equipos/{equipo_id}/actividades/pendiente (ActividadPendienteOut).
- *  `seguimiento: null` cuando no hay pendiente (RF-3). */
-export interface ActividadPendiente {
-  seguimiento: ActividadPendienteSeguimiento | null
+/** Folio de consumo de la Unidad (FolioResumenOut): GET /equipos/{id}/folios,
+ *  del más reciente al más antiguo. `actividad: null` = pendiente de actividad.
+ *  `fecha` es la fecha local del cierre (YYYY-MM-DD). */
+export interface FolioResumen {
+  folio: string
+  folio_num: number
+  seguimiento_id: number
+  acta_id: number | null
+  fecha_cierre: string
+  fecha: string
+  actividad: FolioActividad | null
+}
+
+/** GET /equipos/{id}/folios/{folio_num} (FolioDetalleOut): líneas ALMACENADAS
+ *  del cierre. `valor_unitario: null` = precio histórico no disponible (folio
+ *  retroactivo): NO es cero. */
+export interface FolioDetalle extends FolioResumen {
+  materiales: FolioMaterial[]
 }
 
 /** POST /equipos/{equipo_id}/actividades (ActividadCreate). Sin folio ni

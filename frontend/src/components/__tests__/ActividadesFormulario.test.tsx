@@ -43,7 +43,7 @@ async function llenarCamposObligatorios(
   user: ReturnType<typeof userEvent.setup>,
 ) {
   await user.type(screen.getByLabelText('Vehículo'), 'Camioneta 12')
-  await user.type(screen.getByLabelText('Nombre Cliente(s)'), 'Cliente A')
+  await user.type(screen.getByLabelText('SOLICITANTE(S)'), 'Cliente A')
   await user.type(screen.getByLabelText('Dirección(es)'), 'Calle 1')
   await user.type(screen.getByLabelText('Actividad realizada 1'), 'Tendido')
 }
@@ -57,7 +57,29 @@ describe('ActividadesFormulario — cabecera (REQ-ACT-005)', () => {
     expect(fecha.disabled).toBe(true)
   })
 
-  it('muestra los placeholders EXACTOS de Cliente(s) y Dirección(es)', () => {
+  it('AC-CUI-004.1: la etiqueta es SOLICITANTE(S) y el placeholder es EXACTAMENTE el del requerimiento; el contrato sigue usando `clientes`', async () => {
+    const user = userEvent.setup()
+    const { onSubmit } = renderFormulario()
+
+    const campo = screen.getByLabelText('SOLICITANTE(S)')
+    expect(campo).toHaveAttribute(
+      'placeholder',
+      'Ej. Acelmo Hernández, Guillermina Juárez, Organización - Nombre',
+    )
+    expect(screen.queryByText(/Nombre Cliente/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Cliente\(s\)/)).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Vehículo'), 'Camioneta 12')
+    await user.type(campo, 'Org X - Ana')
+    await user.type(screen.getByLabelText('Dirección(es)'), 'Calle 1')
+    await user.type(screen.getByLabelText('Actividad realizada 1'), 'Tendido')
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ clientes: 'Org X - Ana' }),
+    )
+  })
+
+  it('muestra los placeholders EXACTOS de SOLICITANTE(S) y Dirección(es)', () => {
     renderFormulario()
     expect(
       screen.getByPlaceholderText(PLACEHOLDER_CLIENTES),
@@ -76,7 +98,7 @@ describe('ActividadesFormulario — cabecera (REQ-ACT-005)', () => {
     expect(fieldset).toHaveAttribute('disabled')
     for (const campo of [
       'Vehículo',
-      'Nombre Cliente(s)',
+      'SOLICITANTE(S)',
       'Dirección(es)',
       'Comentarios (opcional)',
       'Actividad realizada 1',
@@ -140,7 +162,7 @@ describe('ActividadesFormulario — celdas de actividades (REQ-ACT-006)', () => 
 })
 
 describe('ActividadesFormulario — validación de forma (RF-5/RF-6/RF-7)', () => {
-  it('exige Vehículo, Cliente(s), Dirección(es) y al menos una actividad', async () => {
+  it('exige Vehículo, SOLICITANTE(S), Dirección(es) y al menos una actividad', async () => {
     const user = userEvent.setup()
     const { onSubmit } = renderFormulario()
 
@@ -149,7 +171,7 @@ describe('ActividadesFormulario — validación de forma (RF-5/RF-6/RF-7)', () =
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0)
     for (const mensaje of [
       'El vehículo es obligatorio.',
-      'El nombre del cliente es obligatorio.',
+      'SOLICITANTE(S) es obligatorio.',
       'La dirección es obligatoria.',
       'Registre al menos una actividad realizada (máx. 30).',
     ]) {
@@ -161,7 +183,7 @@ describe('ActividadesFormulario — validación de forma (RF-5/RF-6/RF-7)', () =
   it('vehículo de más de 100 caracteres se rechaza con mensaje propio', async () => {
     const user = userEvent.setup()
     const { onSubmit } = renderFormulario()
-    await user.type(screen.getByLabelText('Nombre Cliente(s)'), 'Cliente A')
+    await user.type(screen.getByLabelText('SOLICITANTE(S)'), 'Cliente A')
     await user.type(screen.getByLabelText('Dirección(es)'), 'Calle 1')
     await user.type(screen.getByLabelText('Actividad realizada 1'), 'Tendido')
     // fireEvent salta maxLength del input para ejercitar la regla del schema.

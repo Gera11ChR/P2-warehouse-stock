@@ -27,7 +27,7 @@ function setup() {
 beforeEach(() => vi.clearAllMocks())
 
 describe('useCerrarConsumo', () => {
-  it('éxito: envía el payload e invalida seguimientos, inventario del equipo, actas de CONSUMO y auditoría', async () => {
+  it('éxito: envía el payload e invalida seguimientos, inventario del equipo, folios, actas de CONSUMO y auditoría', async () => {
     const { wrapper, claves } = setup()
     vi.mocked(cerrarConsumoDirecto).mockResolvedValue({
       folio: 'C-0001',
@@ -46,6 +46,7 @@ describe('useCerrarConsumo', () => {
       expect.arrayContaining([
         ['seguimientos', 4],
         ['equipo', 4],
+        ['folios', 4],
         ['reportes', 'actas', 'consumo'],
         ['auditoria'],
       ]),

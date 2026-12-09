@@ -3,9 +3,8 @@ import api from '../api'
 import {
   crearActividad,
   listarActividades,
-  obtenerActividadPendiente,
 } from '../actividades'
-import type { Actividad, ActividadPendiente } from '../../types'
+import type { Actividad } from '../../types'
 
 vi.mock('../api', () => ({
   default: { get: vi.fn(), post: vi.fn() },
@@ -45,19 +44,6 @@ beforeEach(() => {
 })
 
 describe('services/actividades — contrato /equipos/{id}/actividades', () => {
-  it('obtenerActividadPendiente: GET /pendiente y devuelve el cuerpo', async () => {
-    const pendiente: ActividadPendiente = {
-      seguimiento: {
-        seguimiento_id: 9,
-        fecha_cierre: '2026-10-19T09:00:00Z',
-        materiales: actividad.materiales,
-      },
-    }
-    get.mockResolvedValue({ data: pendiente })
-    await expect(obtenerActividadPendiente(4)).resolves.toEqual(pendiente)
-    expect(get).toHaveBeenCalledWith('/equipos/4/actividades/pendiente')
-  })
-
   it('crearActividad: POST con el payload y devuelve la actividad (201)', async () => {
     const payload = {
       seguimiento_id: 9,
