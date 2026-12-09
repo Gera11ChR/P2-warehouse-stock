@@ -494,7 +494,7 @@ verifier: <independent agent/pane or final diff reviewer>
 | Task | Status | Evidence | Verifier | Gate |
 |---|---|---|---|---|
 | T01 | VERIFIED | Migration `0033` + folio table/functions/backfill/grants/revision pin; full backend 1572 passed / 0 failed, sql_tests 50, mypy clean 112 files, 50/50 behavior probe; 3 verifier findings corrected (audit INSERT…VALUES guard, stale activity fixtures, missing AC-CDIR-001.1/007.1 assertions) | Claude (w1:p2, independent) PASS on re-verification | OWNER GATE #1 cleared by owner 2026-12-08 |
-| T02 | BLOCKED | `test_s03_consumo_directo_bd.py` 24/25 pass; consistent `DeadlockDetected` in `test_cierre_con_drenaje_teams_multiorigen_y_devol_reconcilia_episodios[orden-inverso]` (5/5 focused runs + full regression 1,596 pass / 1 fail; sql_tests 50; mypy clean). Uncommitted. Plan §7 STOP rule invoked. | — (STOP before verification) | STOP: deadlock |
+| T02 | VERIFIED | `test_s03_consumo_directo_bd.py` (26 cases) + `0033` Fix 1: deterministic dedup Unit pre-lock (`ORDER BY material_id ASC, equipo_id ASC FOR UPDATE`) in `fn_procesar_movimiento`/`fn_cancelar_movimiento` before warehouse locks, original line/audit order preserved; downgrade restores 0027/0028/0029 verbatim. Evidence: 5/5 focused runs (26 passed each, no deadlock), migration 13, sql_tests 50, mypy clean, movement+S02 147, full backend 1598/1598; mutation proof (removing the pre-lock/ORDER BY DESC reproduces the deadlock and fails the tests) | Claude (w1:p2, independent) PASS incl. mutation checks | — |
 | T03 | AUTHORIZED | | | |
 | T04 | AUTHORIZED | | | |
 | T05 | BLOCKED | | | OWNER GATE #2 (hashrelation/s03/ freeze) |

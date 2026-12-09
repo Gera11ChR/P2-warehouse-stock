@@ -18,6 +18,8 @@ _FUNCIONES_REEMPLAZADAS = (
     "fn_cerrar_seguimiento(integer,jsonb,text,text)",
     "fn_crear_actividad(integer,integer,text,text,text,jsonb,text,text)",
     "fn_actividad_pendiente(integer)",
+    "fn_procesar_movimiento(integer)",
+    "fn_cancelar_movimiento(integer,text)",
 )
 _FUNCION_DIRECTA = "fn_cerrar_consumo_directo(integer,jsonb,text,text,text,text)"
 _FUNCION_FOLIO = "fn_siguiente_folio_consumo()"
@@ -108,7 +110,16 @@ def test_migracion_0033_backfill_y_downgrade_conservan_historia() -> None:
         ) == [
             ("jsonb",), ("integer",), ("void",), ("integer",),
             ("TABLE(seguimiento_id integer, fecha_cierre timestamp with time zone, materiales jsonb)",),
+            ("void",), ("void",),
         ]
+        for (original,), (vigente,) in zip(funciones_antes[-2:], _definiciones()[-2:], strict=True):
+            inicio = vigente.index("    -- Bloquear las filas existentes de la Unidad")
+            fin = vigente.index("\n\n", inicio) + 2
+            prebloqueo = vigente[inicio:fin]
+            assert "SELECT DISTINCT md.material_id" in prebloqueo
+            assert "ORDER BY ie.material_id ASC, ie.equipo_id ASC\n    FOR UPDATE;" in prebloqueo
+            assert fin < vigente.index("    FOR v_rec IN SELECT")
+            assert vigente[:inicio] + vigente[fin:] == original
         assert sql(
             "SELECT tgfoid::regprocedure::text, tgtype FROM pg_trigger "
             "WHERE tgrelid = 'consumo_folios'::regclass "

@@ -26,6 +26,9 @@ def _cargar_sql(archivo: str, *nombres: str) -> tuple[str, ...]:
 _CIERRE_0027, = _cargar_sql(
     "0027_fo_unificado_valor_unitario.py", "FN_CERRAR_SEGUIMIENTO_NUEVA"
 )
+_PROCESAR_0028, _CANCELAR_0028 = _cargar_sql(
+    "0028_purga_legacy_fo.py", "FN_PROCESAR_NUEVA_0028", "FN_CANCELAR_NUEVA_0028"
+)
 _ACTIVIDAD_0029, _PENDIENTE_0029 = _cargar_sql(
     "0029_actividades_unidad.py", "_FN_CREAR_ACTIVIDAD", "_FN_ACTIVIDAD_PENDIENTE"
 )
@@ -35,6 +38,29 @@ def _sustituir(texto: str, anterior: str, nuevo: str) -> str:
     if texto.count(anterior) != 1:
         raise RuntimeError(f"0033: definición previa inesperada para {anterior!r}")
     return texto.replace(anterior, nuevo, 1)
+
+
+_PREBLOQUEO_UNIDAD = """    -- Bloquear las filas existentes de la Unidad antes del inventario de almacén.
+    PERFORM ie.equipo_id
+    FROM inventario_equipos ie
+    WHERE (ie.material_id, ie.equipo_id) IN (
+        SELECT DISTINCT md.material_id,
+               CASE v_cabecera.tipo_movimiento
+                   WHEN 'TEAMS' THEN v_cabecera.destino_equipo_id
+                   WHEN 'DEVOL' THEN v_cabecera.origen_equipo_id
+               END
+        FROM movimientos_detalle md
+        WHERE md.movimiento_id = p_movimiento_id
+    )
+    ORDER BY ie.material_id ASC, ie.equipo_id ASC
+    FOR UPDATE;
+
+"""
+
+_MARCA_PROCESAR = "    -- El tipo de sección DESTINO se resuelve una vez (DEVOL)."
+_PROCESAR = _sustituir(_PROCESAR_0028, _MARCA_PROCESAR, _PREBLOQUEO_UNIDAD + _MARCA_PROCESAR)
+_MARCA_CANCELAR = "    -- Destino (DEVOL): una vez. Origen (TEAMS): POR LÍNEA (0026)."
+_CANCELAR = _sustituir(_CANCELAR_0028, _MARCA_CANCELAR, _PREBLOQUEO_UNIDAD + _MARCA_CANCELAR)
 
 
 _SIGUIENTE_FOLIO = """
@@ -96,6 +122,9 @@ _CIERRE_LEGADO = _sustituir(
     _CIERRE_LEGADO,
     "    WHERE id = p_seguimiento_id;",
     "    WHERE id = p_seguimiento_id\n    RETURNING * INTO v_seguimiento;",
+)
+_CIERRE_LEGADO = _sustituir(
+    _CIERRE_LEGADO, "        ORDER BY ie.material_id\n", "        ORDER BY ie.material_id ASC, ie.equipo_id ASC\n",
 )
 _CIERRE_LEGADO += _ASIGNAR_FOLIO + _ACTA_Y_FOLIO + _FIN
 
@@ -182,7 +211,7 @@ BEGIN
         SELECT ie.material_id, ie.stock_actual
         FROM inventario_equipos ie
         WHERE ie.equipo_id = p_equipo_id AND ie.material_id = ANY(v_material_ids)
-        ORDER BY ie.material_id
+        ORDER BY ie.material_id ASC, ie.equipo_id ASC
         FOR UPDATE
     LOOP
         v_saldos := v_saldos || jsonb_build_object(v_fila_inv.material_id::TEXT, v_fila_inv.stock_actual);
@@ -365,12 +394,15 @@ def upgrade() -> None:
     )
     op.execute("LOCK TABLE seguimientos, consumo_folios IN EXCLUSIVE MODE")
     op.execute(_BACKFILL)
-    for definicion in (_SIGUIENTE_FOLIO, _CIERRE_DIRECTO, _CIERRE_LEGADO, _ACTIVIDAD, _PENDIENTE, _LIMITAR_ACL):
+    for definicion in (
+        _SIGUIENTE_FOLIO, _CIERRE_DIRECTO, _CIERRE_LEGADO, _PROCESAR, _CANCELAR,
+        _ACTIVIDAD, _PENDIENTE, _LIMITAR_ACL,
+    ):
         op.execute(definicion)
 
 
 def downgrade() -> None:
-    for definicion in (_CIERRE_0027, _ACTIVIDAD_0029, _PENDIENTE_0029):
+    for definicion in (_CIERRE_0027, _PROCESAR_0028, _CANCELAR_0028, _ACTIVIDAD_0029, _PENDIENTE_0029):
         op.execute(definicion)
     op.execute("DROP FUNCTION fn_cerrar_consumo_directo(INT, JSONB, TEXT, TEXT, TEXT, TEXT)")
     op.execute("DROP FUNCTION fn_siguiente_folio_consumo()")
