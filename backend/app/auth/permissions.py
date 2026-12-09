@@ -252,6 +252,14 @@ ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
     ): frozenset({Permission.ACTIVIDADES_VER}),
     (
         "GET",
+        "/api/v1/equipos/{equipo_id}/folios",
+    ): frozenset({Permission.ACTIVIDADES_VER}),
+    (
+        "GET",
+        "/api/v1/equipos/{equipo_id}/folios/{folio_num}",
+    ): frozenset({Permission.ACTIVIDADES_VER}),
+    (
+        "GET",
         "/api/v1/equipos/{equipo_id}/inventario",
     ): frozenset({Permission.UNIDAD_INV_VER}),
     (
