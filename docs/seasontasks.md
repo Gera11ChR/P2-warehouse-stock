@@ -457,7 +457,7 @@ Read first:
 3. `docs/Seasons.md` §5 (S03 scope) and the active change artifacts (`openspec/changes/<change>/`).
 4. `hashrelation/` — frozen S01 (`s01/t25/`) and S02 (`s02/t09/`) contracts.
 
-Next owner action: review the T05 structural OpenAPI diff at OWNER GATE #2 (after T01–T04). No `hashrelation/s03/` freeze or T05 until approved.
+Next owner action: sign off Checkpoint C (T08 evidence complete; T01–T08 VERIFIED). Promotion to `main` is NOT authorized: `0033` must reach `p2` in the same window as the code, because `EXPECTED_TENANT_REVISION = "0033"` fails closed against the current operational `0032`.
 
 ## H. Sync rule (reminder)
 
@@ -500,7 +500,7 @@ verifier: <independent agent/pane or final diff reviewer>
 | T05 | VERIFIED | OWNER GATE #2 approved 2026-12-08; `hashrelation/s03/t05/` frozen (snapshot == live export; +3/−2 operations, +7/−4 schemas, 77→78 ops / 96→99 schemas / 57→59 paths); live comparison moved to `test_openapi_contract_s03.py`; S02 suite lost only its live-export test; `hashrelation/s01|s02/` 22 files byte-identical (sha256 before=after); hardened bytecode leakage (`sys.dont_write_bytecode` around the S01 evidence loader; `.pyc`/`__pycache__` excluded from the historical set). Gate: contract suites 26 passed plain and with `PYTHONDONTWRITEBYTECODE=1` | Claude (w1:p2, independent) PASS incl. re-verification | OWNER GATE #2 (cleared) |
 | T06 | VERIFIED | Frontend Consumo: tabs Inventario/Configuración/Consumo/Actividades (inner view select relabeled **Vista de inventario**), direct **Cerrar consumo** (one POST `/consumos` with per-draft `clave_idempotencia`, rotated only on a real draft change), `Agregar todo` blank quantities, folio notice + **Exportar acta** (`normal|extenso`, closure `acta_id`), export failure retryable without resending, result rendered from local POST state so a failed refetch cannot hide it, legacy drain only with `ABIERTA`; retired cliente hooks/services removed. Gate: `pnpm test` 95 files / 1022 tests, lint, build | Codex (w1:p3, independent) PASS after 3 findings fixed | — |
 | T07 | VERIFIED | Actividades on folios: **FOLIO** select at the top-right of MATERIALES CONSUMIDOS (API-only options, newest-pending default), selection shows the stored snapshot, null historical price renders `—`, registered folio read-only with its `R` folio (association derived from detail ?? summary, closing the list/detail race), empty state with no mock data; **SOLICITANTE(S)** + exact placeholder (payload still `clientes`); folio caches invalidated after closure and activity; dead frontend `/pendiente` code removed (backend route kept). Gate: `pnpm test` 97 files / 1,034 tests, lint, build | Codex (w1:p3, independent) PASS after 1 finding fixed (mutation-proven) | — |
-| T08 | BLOCKED | | OpenCode (w1:p1) + Claude (w1:p2) | Checkpoint C (single full-suite run) |
+| T08 | VERIFIED | Checkpoint C validation (single full regression): backend **1620 passed / 0 failed** (23:33), sql_tests 50, mypy 116 files clean, S03 DB/API suites 56, contract suites 26; frontend 97 files / 1,034 tests, lint, build; **47/47 ACs traced** (no MISSING, no weak assertion); 101 changed paths vs `7eea0bf`, 0 out-of-scope; `hashrelation/s01|s02` byte-identical (per-file sha256 + tree); no secrets/env/tenancy weakening; working tree clean | OpenCode (w1:p1) part A + Claude (w1:p2) part B, independent | Checkpoint C (evidence complete; owner sign-off pending) |
 
 ### Role rotation (owner, 2026-12-08)
 
