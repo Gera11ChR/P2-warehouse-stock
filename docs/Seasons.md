@@ -1,7 +1,7 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **CURRENT (2026-12-07):** S02 is promoted to `main` as `c03087e` (integration `cf00c17`); by owner decision of 2026-12-07, migration `0032` is RATIFIED and applied to the operational `p2` database, which closes rollout risk R1. S03 is not authorized.
+> **CURRENT (2026-12-10):** S03 is `ARCHIVED`: promoted to `main` as `eeb0343`, migration `0033` applied to operational `p2`. S02 was promoted as `c03087e` and `0032` ratified 2026-12-07. S04 is not authorized.
 
 See [historical checkpoint banners](archive/seasons_history_S01_S02.md) for the S01–S02 record.
 
@@ -98,7 +98,7 @@ Restated here from the Constitution, `AGENTS.md` and the S01/S02 baselines, whic
 | --- | --- | --- | --- | --- |
 | `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `ARCHIVED` (accepted D-136; archived D-138) |
 | `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `CHECKPOINT_C_SIGNED_OFF` (D-163); promoted to `main`; not archived |
-| `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | NOT_STARTED |
+| `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | `ARCHIVED` (accepted and archived 2026-12-10) |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
 | `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
 | `S06` | Analytical Metrics Dashboard | `S01`–`S05` reliable sources | Real and scope-correct stock distribution, coverage and valuation | NOT_STARTED |
@@ -603,7 +603,7 @@ S01 and S02 passed under the former separate A and B checkpoints; their records 
 | --- | --- | --- | --- | --- |
 | S01 — Tenant/Auth/RBAC | `ARCHIVED` | ☑ (A and B 2026-11-04; amendment D-101) | ☑ (D-136, 2026-11-17) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (D-138); `docs/archive/seasons_history_S01_S02.md` |
 | S02 — Stock/Notifications | `CHECKPOINT_C_SIGNED_OFF` | ☑ (A D-142; B D-145) | ☑ (D-163, 2026-12-04) | `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; `hashrelation/s02/t09/`; `main` `c03087e` |
-| S03 — Consumption/Folios/Activities | `NOT_STARTED` | ☐ | ☐ | — |
+| S03 — Consumption/Folios/Activities | `ARCHIVED` | ☑ (2026-12-08) | ☑ (2026-12-10) | `openspec/changes/archive/2026-12-s03-consumo-directo-folios/`; `hashrelation/s03/t05/`; `main` `eeb0343` |
 | S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | — |
 | S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | — |
 | S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | — |
@@ -637,13 +637,13 @@ next_season_authorized: false
 
 #### S03 — Approval checklist
 
-- [ ] Preconditions accepted and current consumption model inspected.
-- [ ] Folio/close/Activities clarifications approved.
-- [ ] Atomic DB closure, API contract and idempotency/concurrency tests passed.
-- [ ] Direct-Consumo and Activities FOLIO UI integrated.
-- [ ] Existing consumption XLSX trigger and regression evidence submitted.
-- [ ] **Owner explicitly approved S03 final completion.**
-- [ ] OpenSpec change archived and archive link recorded.
+- [x] Preconditions accepted and current consumption model inspected.
+- [x] Folio/close/Activities clarifications approved.
+- [x] Atomic DB closure, API contract and idempotency/concurrency tests passed.
+- [x] Direct-Consumo and Activities FOLIO UI integrated.
+- [x] Existing consumption XLSX trigger and regression evidence submitted.
+- [x] **Owner explicitly approved S03 final completion.**
+- [x] OpenSpec change archived and archive link recorded.
 
 #### S04 — Approval checklist
 
