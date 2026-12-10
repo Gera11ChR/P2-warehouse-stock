@@ -1,6 +1,7 @@
 from app.models.acta import ActaReporte
 from app.models.actividad import ActividadReporte
 from app.models.auditoria import AuditoriaEvento
+from app.models.consumo_folio import ConsumoFolio
 from app.models.equipo import Equipo, EquipoIntegrante
 from app.models.importacion import HistorialImportacion
 from app.models.inventario import (
@@ -26,6 +27,7 @@ __all__ = [
     "AuditoriaEvento",
     "CatalogoMaterial",
     "Categoria",
+    "ConsumoFolio",
     "Equipo",
     "EquipoIntegrante",
     "EquipoMaterialConfig",

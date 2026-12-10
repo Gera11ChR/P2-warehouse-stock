@@ -29,6 +29,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from app.services.plantilla_reporte import MEDIA_TYPE_XLSX
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     borrador_devol,
     borrador_teams,
     carga_inicial,
@@ -80,15 +81,14 @@ async def _consumo(
         raise TypeError("S01 authenticated scenario required")
     if client.identity.role == "SZ":
         client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": tomada}]},
+    seguimiento_id = sembrar_seguimiento_legado(
+        equipo["equipo_id"],
+        [{"material_id": material["id_lista"], "cantidad_tomada": tomada}],
+        usuario=client.identity.login,
     )
-    assert resp.status_code == 201, resp.text
-    seguimiento = resp.json()
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/"
-        f"{seguimiento['id']}/cerrar",
+        f"{seguimiento_id}/cerrar",
         json={
             "consumidos": [
                 {"material_id": material["id_lista"], "cantidad_consumida": consumido}
@@ -268,15 +268,12 @@ async def test_REQ_P2_CON_005_cerrar_seguimiento_genera_acta_de_consumo(
 
 
 async def test_seguimiento_abierto_no_genera_acta_de_consumo(
-    client: AsyncClient, auth_context,
+    client: AsyncClient,
 ) -> None:
     material, equipo, _ = await _entrega(client)
-    auth_context.grant("qa", Permission.CONSUMO_OPERAR)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 10}]},
+    sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": material["id_lista"], "cantidad_tomada": 10}]
     )
-    assert resp.status_code == 201
     assert (await client.get("/api/v1/reportes/consumo")).json()["actas"] == []
 
 

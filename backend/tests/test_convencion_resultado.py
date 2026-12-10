@@ -324,18 +324,13 @@ async def test_RF_5_c_flujo_representativo_solo_emite_exito(
     await procesar(client, devol["id"])
     await cancelar(client, devol["id"], motivo="Guardián RF-5")
 
-    # Seguimiento (apertura y cierre) e Inventario FO.
-    seg = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": mid, "cantidad_tomada": 5}]},
-    )
-    assert seg.status_code == 201, seg.text
+    # Consumo directo e Inventario FO.
     cierre = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/"
-        f"{seg.json()['id']}/cerrar",
-        json={"consumidos": [{"material_id": mid, "cantidad_consumida": 2}]},
+        f"/api/v1/equipos/{equipo['equipo_id']}/consumos",
+        json={"items": [{"material_id": mid, "cantidad_consumida": 2}],
+              "clave_idempotencia": "cierre-convencion"},
     )
-    assert cierre.status_code == 200, cierre.text
+    assert cierre.status_code == 201, cierre.text
     fo = await crear_material(client, descripcion="Cable FO RF5")
     await fibra_carga_inicial(client, material_id=fo["id_lista"], cantidad=10)
     await fibra_ajuste(client, material_id=fo["id_lista"], nuevo_stock=8)

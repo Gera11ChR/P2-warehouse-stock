@@ -1,10 +1,7 @@
 """Lecturas del flujo CONSUMO de campo — entidad `seguimiento` — SOLO LECTURA.
 
-El ciclo de vida ABIERTA -> CERRADA lo gestionan exclusivamente las stored
-functions `fn_crear_seguimiento` / `fn_cerrar_seguimiento` vía
-services.transaccional; este módulo solo resuelve lecturas con sus items
-(ledger append-only). Cero escrituras directas sobre `seguimientos` /
-`seguimiento_items` y cero aritmética de stock.
+Las funciones SQL cierran el consumo directo y drenan seguimientos legados.
+Este módulo solo lee seguimientos y snapshots de folio persistidos.
 """
 
 from sqlalchemy import select
@@ -12,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.errors import BusinessRuleError
-from app.models import Seguimiento
+from app.models import ConsumoFolio, Seguimiento
+from app.schemas.consumo import ConsumoDirectoOut, FolioMaterialOut
 from app.schemas.seguimiento import SeguimientoOut
 
 
@@ -59,3 +57,26 @@ async def obtener_seguimiento(
     """Seguimiento individual con verificación de pertenencia al equipo."""
     seguimiento = await _obtener(session, equipo_id, seguimiento_id)
     return SeguimientoOut.model_validate(seguimiento)
+
+
+async def obtener_consumo_cerrado(
+    session: AsyncSession, equipo_id: int, seguimiento_id: int
+) -> ConsumoDirectoOut:
+    """Lee la respuesta original desde el folio inmutable de la Unidad."""
+    folio = await session.scalar(
+        select(ConsumoFolio).where(
+            ConsumoFolio.equipo_id == equipo_id,
+            ConsumoFolio.seguimiento_id == seguimiento_id,
+        )
+    )
+    if folio is None or folio.acta_id is None:
+        raise BusinessRuleError("Consumo sin folio y acta registrados", status_code=409)
+    return ConsumoDirectoOut(
+        folio=f"C-{folio.folio_num:04d}",
+        folio_num=folio.folio_num,
+        acta_id=folio.acta_id,
+        seguimiento_id=folio.seguimiento_id,
+        equipo_id=folio.equipo_id,
+        fecha_cierre=folio.fecha_cierre,
+        materiales=[FolioMaterialOut.model_validate(linea) for linea in folio.materiales],
+    )

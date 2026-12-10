@@ -19,7 +19,12 @@ ROOT = REPO / 'hashrelation/s01/t25'
 SPEC = importlib.util.spec_from_file_location('s01_contract_diff', ROOT / 't25.diff-evidence.py')
 assert SPEC is not None and SPEC.loader is not None
 DIFF = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(DIFF)
+previous_dont_write_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    SPEC.loader.exec_module(DIFF)
+finally:
+    sys.dont_write_bytecode = previous_dont_write_bytecode
 BEFORE = json.loads((ROOT / 'openapi.pre-s01.json').read_bytes())
 AFTER = json.loads((ROOT / 'openapi.candidate.json').read_bytes())
 EXCEPTION = json.loads((ROOT / 't25.approved-exceptions.json').read_bytes())

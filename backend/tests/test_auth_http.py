@@ -886,11 +886,11 @@ async def test_t16_f2_stock_transfer_consumption_and_rollback(
                                 json={"movimiento_id": oversized.json()["id"]})
     assert denied.status_code in (400, 422), denied.text
     assert _sql(native, "SELECT stock_actual FROM inventario_almacen WHERE almacen_id = %s AND material_id = %s", (almacen, material))[0][0] == 6
-    opened = await cliente.post(f"/api/v1/equipos/{equipo}/seguimientos", headers=headers,
-                                json={"items": [{"material_id": material, "cantidad_tomada": 2}]})
-    assert opened.status_code == 201, opened.text
-    closed = await cliente.post(f"/api/v1/equipos/{equipo}/seguimientos/{opened.json()['id']}/cerrar", headers=headers,
-                                json={"consumidos": [{"material_id": material, "cantidad_consumida": 2}]})
-    assert closed.status_code == 200, closed.text
+    closed = await cliente.post(
+        f"/api/v1/equipos/{equipo}/consumos", headers=headers,
+        json={"items": [{"material_id": material, "cantidad_consumida": 2}],
+              "clave_idempotencia": "cierre-flujo-s01"},
+    )
+    assert closed.status_code == 201, closed.text
     assert _sql(native, "SELECT stock_actual FROM inventario_equipos WHERE equipo_id = %s AND material_id = %s", (equipo, material))[0][0] == 2
     assert _sql(native, "SELECT count(*) FROM auditoria_eventos WHERE tipo_accion = 'SEGUIMIENTO_CERRADO' AND usuario = %s", (_OA_LOGIN,))[0][0] >= 1

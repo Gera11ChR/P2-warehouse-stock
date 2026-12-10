@@ -31,10 +31,10 @@ import { CONSULTA_OPCIONES, type ConsultaVista } from '../utils/consultaUnidad'
 import { useAuth } from '../auth/useAuth'
 
 const TABS = [
-  { value: 'consulta', label: 'Consulta' },
+  { value: 'consulta', label: 'Inventario' },
   { value: 'configuracion', label: 'Configuración' },
-  { value: 'consumo', label: 'CONSUMO' },
-  { value: 'actividades', label: 'ACTIVIDADES' },
+  { value: 'consumo', label: 'Consumo' },
+  { value: 'actividades', label: 'Actividades' },
 ] as const
 
 type TabValue = (typeof TABS)[number]['value']
@@ -348,7 +348,7 @@ export default function InventarioPorEquipos() {
                 htmlFor="consulta-vista"
                 className="block text-sm font-medium text-slate-700"
               >
-                Consulta
+                Vista de inventario
               </label>
               <select
                 id="consulta-vista"
@@ -422,7 +422,7 @@ export default function InventarioPorEquipos() {
         </div>
       )}
 
-      {/* Consumo — seguimientos (FASE 7) */}
+      {/* Consumo — cierre directo con folio (S03) */}
       {tab === 'consumo' &&
         (effectiveEquipoId === null ? (
           <div className="rounded-lg border border-slate-200 bg-white p-6 text-center">

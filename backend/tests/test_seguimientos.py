@@ -14,6 +14,7 @@ from datetime import date
 
 import pytest
 from httpx import AsyncClient, Response
+from psycopg.errors import RaiseException
 from sqlalchemy import select, text
 
 from app.models import AuditoriaEvento, InventarioEquipo
@@ -26,6 +27,7 @@ from tests.helpers.fabrica import (
     crear_material,
     inventario_equipo,
     procesar,
+    sembrar_seguimiento_legado,
 )
 
 
@@ -58,23 +60,6 @@ async def _setup_equipo_stock(
     return material, equipo
 
 
-async def _crear_seguimiento(
-    client: AsyncClient,
-    equipo_id: int,
-    items: list[dict],
-    observaciones: str | None = None,
-    expect: int = 201,
-) -> Response:
-    payload: dict = {"items": items}
-    if observaciones is not None:
-        payload["observaciones"] = observaciones
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo_id}/seguimientos", json=payload
-    )
-    assert resp.status_code == expect, resp.text
-    return resp
-
-
 async def _cerrar_seguimiento(
     client: AsyncClient,
     equipo_id: int,
@@ -91,19 +76,22 @@ async def _cerrar_seguimiento(
 
 
 @pytest.mark.critical
-async def test_REQ_DEPLOY_001_002_crear_seguimiento_201_estado_abierta_con_items(
+async def test_REQ_DEPLOY_001_002_leer_seguimiento_legado_abierto_con_items(
     client: AsyncClient,
 ) -> None:
-    """REQ-DEPLOY-001/002: la apertura devuelve 201 con estado ABIERTA,
+    """REQ-DEPLOY-001/002: el detalle conserva el estado ABIERTA,
     fecha del día, usuario del actor y las líneas con su cantidad_tomada
     registrada (consumida aún NULL)."""
     material, equipo = await _setup_equipo_stock(client)
 
-    resp = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
+    resp = await client.get(
+        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{seguimiento_id}"
+    )
+    assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["estado"] == "ABIERTA"
     assert body["fecha"] == date.today().isoformat()
@@ -125,12 +113,15 @@ async def test_REQ_DEPLOY_003_observaciones_registradas_y_devueltas(
     inmutables en el evento SEGUIMIENTO_CREADO."""
     material, equipo = await _setup_equipo_stock(client)
 
-    resp = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 5}],
         observaciones="Corte en Av. Central — 3 cuadrillas",
     )
+    resp = await client.get(
+        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{seguimiento_id}"
+    )
+    assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["observaciones"] == "Corte en Av. Central — 3 cuadrillas"
 
@@ -148,26 +139,14 @@ async def test_REQ_DEPLOY_003_observaciones_registradas_y_devueltas(
     assert evento.usuario == "qa"
 
 
-async def test_REQ_DEPLOY_001_segundo_seguimiento_abierto_mismo_equipo_409(
+async def test_REQ_DEPLOY_001_segundo_seguimiento_legado_abierto_rechazado(
     client: AsyncClient,
 ) -> None:
-    """REQ-DEPLOY-001: UN SOLO seguimiento abierto por equipo — la segunda
-    apertura es rechazada con 409 por fn_crear_seguimiento (índice único
-    parcial como red de seguridad)."""
     material, equipo = await _setup_equipo_stock(client)
-    await _crear_seguimiento(
-        client,
-        equipo["equipo_id"],
-        [{"material_id": material["id_lista"], "cantidad_tomada": 5}],
-    )
-
-    resp = await _crear_seguimiento(
-        client,
-        equipo["equipo_id"],
-        [{"material_id": material["id_lista"], "cantidad_tomada": 3}],
-        expect=409,
-    )
-    assert "ya posee un seguimiento abierto" in resp.json()["error"]["message"]
+    items = [{"material_id": material["id_lista"], "cantidad_tomada": 5}]
+    sembrar_seguimiento_legado(equipo["equipo_id"], items)
+    with pytest.raises(RaiseException, match="ya posee un seguimiento abierto"):
+        sembrar_seguimiento_legado(equipo["equipo_id"], items)
 
 
 @pytest.mark.critical
@@ -178,12 +157,10 @@ async def test_REQ_DEPLOY_004_005_cierre_con_consumidos_200_estado_cerrada(
     a CERRADA con closed_at y registra cantidad_consumida en cada línea del
     ledger."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
-    seguimiento_id = creado.json()["id"]
 
     resp = await _cerrar_seguimiento(
         client,
@@ -208,15 +185,14 @@ async def test_REQ_DEPLOY_005_stock_equipo_ajustado_y_auditoria_por_linea(
     equipo (50 - 15 = 35) y audita SEGUIMIENTO_CERRADO por línea con
     tomada/consumida/stock_remanente y el actor del header."""
     material, equipo = await _setup_equipo_stock(client, cantidad=50)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": 15}],
     )
 
@@ -234,7 +210,7 @@ async def test_REQ_DEPLOY_005_stock_equipo_ajustado_y_auditoria_por_linea(
     assert evento.material_id == material["id_lista"]
     assert evento.cantidad == 15
     detalles = evento.detalles or {}
-    assert detalles["seguimiento_id"] == creado.json()["id"]
+    assert detalles["seguimiento_id"] == seguimiento_id
     assert detalles["cantidad_tomada"] == 20
     assert "cantidad_sobrante" not in detalles
     assert detalles["cantidad_consumida"] == 15
@@ -247,8 +223,7 @@ async def test_REQ_DEPLOY_006_seguimiento_creado_auditado(
     """REQ-DEPLOY-006: la apertura emite el evento inmutable
     SEGUIMIENTO_CREADO capturando actor, equipo, materiales y cantidades."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 8}],
     )
@@ -264,7 +239,7 @@ async def test_REQ_DEPLOY_006_seguimiento_creado_auditado(
     assert evento.resultado == "EXITO"
     assert evento.equipo_destino_id == equipo["equipo_id"]
     detalles = evento.detalles or {}
-    assert detalles["seguimiento_id"] == creado.json()["id"]
+    assert detalles["seguimiento_id"] == seguimiento_id
     assert detalles["cantidad_items"] == 1
 
 
@@ -274,22 +249,21 @@ async def test_REQ_DEPLOY_005_doble_cierre_409_sin_doble_ajuste(
     """REQ-DEPLOY-005 (máquina de estados): el segundo cierre es 409 y el
     stock NO se descuenta dos veces."""
     material, equipo = await _setup_equipo_stock(client, cantidad=50)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": 15}],
     )
 
     resp = await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": 0}],
         expect=409,
     )
@@ -321,15 +295,14 @@ async def test_REQ_DEPLOY_004_consumido_mayor_tomada_400(
     """REQ-DEPLOY-004: consumido > cantidad tomada es rechazado por
     fn_cerrar_seguimiento con 400 (validación autoritativa en PostgreSQL)."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     resp = await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": 21}],
         expect=400,
     )
@@ -339,15 +312,14 @@ async def test_REQ_DEPLOY_004_consumido_mayor_tomada_400(
 async def test_REQ_DEPLOY_004_consumido_negativo_422(client: AsyncClient) -> None:
     """REQ-DEPLOY-004: consumido negativo viola el esquema (ge=0) → 422."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     resp = await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": -1}],
         expect=422,
     )
@@ -360,15 +332,14 @@ async def test_REQ_DEPLOY_004_consumido_material_ajeno_400(
     seguimiento es rechazado con 400."""
     material, equipo = await _setup_equipo_stock(client)
     ajeno = await crear_material(client_admin, descripcion="Material ajeno")
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     resp = await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": ajeno["id_lista"], "cantidad_consumida": 1}],
         expect=400,
     )
@@ -381,14 +352,13 @@ async def test_REQ_DEPLOY_004_consumido_duplicado_422(
     """REQ-DEPLOY-004: líneas de consumo duplicadas violan el validator del
     esquema → 422."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/"
-        f"{creado.json()['id']}/cerrar",
+        f"{seguimiento_id}/cerrar",
         json={
             "consumidos": [
                 {"material_id": material["id_lista"], "cantidad_consumida": 2},
@@ -400,18 +370,18 @@ async def test_REQ_DEPLOY_004_consumido_duplicado_422(
 
 
 async def test_REQ_DEPLOY_002_items_duplicados_422(client: AsyncClient) -> None:
-    """REQ-DEPLOY-002: duplicar un material en la lista de seguimiento viola
-    el validator del esquema → 422."""
     material, equipo = await _setup_equipo_stock(client)
-    resp = await _crear_seguimiento(
-        client,
-        equipo["equipo_id"],
-        [
-            {"material_id": material["id_lista"], "cantidad_tomada": 5},
-            {"material_id": material["id_lista"], "cantidad_tomada": 7},
-        ],
-        expect=422,
+    resp = await client.post(
+        f"/api/v1/equipos/{equipo['equipo_id']}/consumos",
+        json={
+            "items": [
+                {"material_id": material["id_lista"], "cantidad_consumida": 5},
+                {"material_id": material["id_lista"], "cantidad_consumida": 7},
+            ],
+            "clave_idempotencia": "duplicados",
+        },
     )
+    assert resp.status_code == 422
 
 
 async def test_REQ_DEPLOY_005_cierre_stock_insuficiente_400_rollback_total(
@@ -421,12 +391,10 @@ async def test_REQ_DEPLOY_005_cierre_stock_insuficiente_400_rollback_total(
     del equipo, fn_cerrar_seguimiento hace RAISE y la transacción completa
     revierte — estado sigue ABIERTA, stock intacto y consumidos en NULL."""
     material, equipo = await _setup_equipo_stock(client, cantidad=30)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 50}],
     )
-    seguimiento_id = creado.json()["id"]
 
     resp = await _cerrar_seguimiento(
         client,
@@ -472,8 +440,7 @@ async def test_REQ_DEPLOY_004_cierre_multilinea_consumos_por_material(
     )
     await procesar(client_admin, b["id"])
 
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [
             {"material_id": material["id_lista"], "cantidad_tomada": 10},
@@ -483,7 +450,7 @@ async def test_REQ_DEPLOY_004_cierre_multilinea_consumos_por_material(
     resp = await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [
             {"material_id": material["id_lista"], "cantidad_consumida": 7},
             {"material_id": extra["id_lista"], "cantidad_consumida": 10},
@@ -498,10 +465,9 @@ async def test_REQ_DEPLOY_001_aislamiento_no_integrante_403(
     client: AsyncClient, client_factory, session, auth_context,
 ) -> None:
     """REQ-DEPLOY-001 + SEC-003: un actor con scope pero SIN membresía en el
-    equipo recibe 403 en crear, listar y cerrar seguimientos."""
+    equipo recibe 403 en consumo directo, listado y cierre legado."""
     material, equipo = await _setup_equipo_stock(client)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 5}],
     )
@@ -511,10 +477,11 @@ async def test_REQ_DEPLOY_001_aislamiento_no_integrante_403(
     ext = client_factory("extrano")
     try:
         resp = await ext.post(
-            f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
+            f"/api/v1/equipos/{equipo['equipo_id']}/consumos",
             json={
+                "clave_idempotencia": "sin-membresia",
                 "items": [
-                    {"material_id": material["id_lista"], "cantidad_tomada": 3}
+                    {"material_id": material["id_lista"], "cantidad_consumida": 3}
                 ]
             },
         )
@@ -525,7 +492,7 @@ async def test_REQ_DEPLOY_001_aislamiento_no_integrante_403(
 
         resp = await ext.post(
             f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/"
-            f"{creado.json()['id']}/cerrar",
+            f"{seguimiento_id}/cerrar",
             json={
                 "consumidos": [
                     {"material_id": material["id_lista"], "cantidad_consumida": 1}
@@ -544,13 +511,15 @@ async def test_REQ_DEPLOY_001_admin_pase_transversal(
     equipo sin ser integrante (pase transversal, Constitution 3.1)."""
     material, equipo = await _setup_equipo_stock(client)
 
-    resp = await _crear_seguimiento(
-        client_admin,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 10}],
+        usuario="admin-qa",
     )
-    assert resp.status_code == 201
-    seguimiento_id = resp.json()["id"]
+    resp = await client_admin.get(
+        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{seguimiento_id}"
+    )
+    assert resp.status_code == 200, resp.text
 
     resp = await client_admin.get(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos"
@@ -576,12 +545,10 @@ async def test_REQ_DEPLOY_005_concurrencia_dos_cierres_serializados(
     UN solo request (200) y rechaza limpio al otro (409) con un ÚNICO ajuste
     de stock y una sola línea de auditoría SEGUIMIENTO_CERRADO."""
     material, equipo = await _setup_equipo_stock(client, cantidad=50)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 20}],
     )
-    seguimiento_id = creado.json()["id"]
 
     c1 = client_factory()
     c2 = client_factory()
@@ -630,8 +597,7 @@ async def test_REQ_DEPLOY_001_listado_ordenado_y_detalle_equipo_equivocado_404(
     material, equipo = await _setup_equipo_stock(client)
     otro_equipo = await crear_equipo(client_admin, nombre="Equipo Vecino")
     auth_context.assign_unit("qa", otro_equipo["equipo_id"])
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 5}],
     )
@@ -641,11 +607,11 @@ async def test_REQ_DEPLOY_001_listado_ordenado_y_detalle_equipo_equivocado_404(
     )
     assert resp.status_code == 200
     ids = [d["id"] for d in resp.json()["seguimientos"]]
-    assert ids == [creado.json()["id"]]
+    assert ids == [seguimiento_id]
 
     resp = await client.get(
         f"/api/v1/equipos/{otro_equipo['equipo_id']}/seguimientos/"
-        f"{creado.json()['id']}"
+        f"{seguimiento_id}"
     )
     assert resp.status_code == 404
 
@@ -657,15 +623,14 @@ async def test_REQ_DEPLOY_005_fila_stock_cero_conservada_y_oculta_en_lectura(
     física de inventario_equipos (queda en stock 0), pero GET inventario la
     oculta (filtro stock_actual > 0, cero fantasmas)."""
     material, equipo = await _setup_equipo_stock(client, cantidad=50)
-    creado = await _crear_seguimiento(
-        client,
+    seguimiento_id = sembrar_seguimiento_legado(
         equipo["equipo_id"],
         [{"material_id": material["id_lista"], "cantidad_tomada": 50}],
     )
     await _cerrar_seguimiento(
         client,
         equipo["equipo_id"],
-        creado.json()["id"],
+        seguimiento_id,
         [{"material_id": material["id_lista"], "cantidad_consumida": 50}],
         expect=200,
     )

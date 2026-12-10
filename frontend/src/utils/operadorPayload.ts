@@ -188,7 +188,7 @@ export function construirPayloadMover(
  * `crypto.randomUUID` (36 caracteres, dentro del máximo de 100).
  */
 export function generarClaveIdempotencia(
-  prefijo: 'sumar' | 'mover' | 'agregar-todo' = 'sumar',
+  prefijo: 'sumar' | 'mover' | 'agregar-todo' | 'consumo' = 'sumar',
 ): string {
   const aleatorio =
     typeof globalThis.crypto?.randomUUID === 'function'

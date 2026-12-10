@@ -18,12 +18,14 @@ from typing import Any, cast
 
 import pytest
 from httpx import AsyncClient
+from psycopg.errors import RaiseException
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.errors import BusinessRuleError
 from app.services import transaccional
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     borrador_devol,
     borrador_teams,
     carga_inicial,
@@ -90,8 +92,9 @@ async def test_REQ_UNI_006_seguimiento_unidad_inexistente(
 ) -> None:
     auth_context.grant("qa", "consumo.operar")
     resp = await client.post(
-        "/api/v1/equipos/9999/seguimientos",
-        json={"items": [{"material_id": 1, "cantidad_tomada": 1}]},
+        "/api/v1/equipos/9999/consumos",
+        json={"items": [{"material_id": 1, "cantidad_consumida": 1}],
+              "clave_idempotencia": "unidad-inexistente"},
     )
     assert resp.status_code == 404
     assert _mensaje(resp) == "Unidad no encontrada"
@@ -176,12 +179,9 @@ async def test_REQ_UNI_007_cierre_stock_insuficiente_400(
     client: AsyncClient,
 ) -> None:
     material, equipo = await _unidad_con_stock(client, 30)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": 50}]},
+    sid = sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": material["id_lista"], "cantidad_tomada": 50}]
     )
-    assert resp.status_code == 201, resp.text
-    sid = resp.json()["id"]
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{sid}/cerrar",
         json={"consumidos": [{"material_id": material["id_lista"], "cantidad_consumida": 50}]},
@@ -191,20 +191,17 @@ async def test_REQ_UNI_007_cierre_stock_insuficiente_400(
     _sin_equipo(_mensaje(resp))
 
 
-async def test_REQ_UNI_007_seguimiento_abierto_duplicado_409(
+async def test_REQ_UNI_007_seguimiento_legado_abierto_duplicado(
     client: AsyncClient,
 ) -> None:
     material, equipo = await _unidad_con_stock(client, 30)
-    payload = {"items": [{"material_id": material["id_lista"], "cantidad_tomada": 1}]}
-    url = f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos"
-    assert (await client.post(url, json=payload)).status_code == 201
-    resp = await client.post(url, json=payload)
-    assert resp.status_code == 409
-    # REQ-UNI-007 (POST-0024, sin excepciones): el RAISE oficial de
-    # fn_crear_seguimiento dice "La unidad ID % ya posee un seguimiento
-    # abierto." — jamás la nomenclatura antigua.
-    assert _mensaje(resp) == "La unidad ID 1 ya posee un seguimiento abierto."
-    _sin_equipo(_mensaje(resp))
+    items = [{"material_id": material["id_lista"], "cantidad_tomada": 1}]
+    sembrar_seguimiento_legado(equipo["equipo_id"], items)
+    with pytest.raises(RaiseException) as error:
+        sembrar_seguimiento_legado(equipo["equipo_id"], items)
+    mensaje = error.value.diag.message_primary
+    assert mensaje == f"La unidad ID {equipo['equipo_id']} ya posee un seguimiento abierto."
+    _sin_equipo(mensaje)
 
 
 async def test_REQ_UNI_007_devolucion_sin_stock_400(client: AsyncClient) -> None:

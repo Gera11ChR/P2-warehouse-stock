@@ -33,14 +33,15 @@ import type {
 export const queryKeys = {
   /** Valor Total del inventario (GET /inventario/resumen-general). */
   resumenGeneral: () => ['inventario', 'resumen-general'] as const,
+  /** Folios de consumo de una Unidad (lista + detalle anidado bajo el prefijo). */
+  folios: (equipoId: number | null) => ['folios', equipoId] as const,
+  folio: (equipoId: number | null, folioNum: number | null) =>
+    ['folios', equipoId, folioNum] as const,
   /** Lista de seguimientos de un equipo (+ detalle anidado bajo el prefijo). */
   seguimientos: (equipoId: number | null) =>
     ['seguimientos', equipoId] as const,
   seguimiento: (equipoId: number | null, seguimientoId: number | null) =>
     ['seguimientos', equipoId, 'detalle', seguimientoId] as const,
-  /** Actividad pendiente de la Unidad (GET .../actividades/pendiente). */
-  actividadPendiente: (equipoId: number | null) =>
-    ['actividades', equipoId, 'pendiente'] as const,
   /** Historial de actividades confirmadas de la Unidad (GET .../actividades). */
   actividades: (equipoId: number | null) =>
     ['actividades', equipoId] as const,
@@ -95,6 +96,15 @@ export function invalidarResumenGeneral(
   return queryClient.invalidateQueries({ queryKey: queryKeys.resumenGeneral() })
 }
 
+/** Folios de la Unidad (lista y detalles): un cierre de consumo crea un folio
+ *  y una actividad lo registra; el selector re-lee el estado persistido. */
+export function invalidarFolios(
+  queryClient: QueryClient,
+  equipoId: number,
+): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: queryKeys.folios(equipoId) })
+}
+
 /** Seguimientos del equipo (lista y detalles) + su inventario. Por regla de
  *  plan §4.1 toda mutación de seguimientos refresca además el Valor Total
  *  (el backend es quien decide si cambió). */
@@ -105,6 +115,7 @@ export function invalidarSeguimientoEquipo(
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.seguimientos(equipoId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.equipo(equipoId) }),
+    invalidarFolios(queryClient, equipoId),
     invalidarResumenGeneral(queryClient),
   ]).then(() => undefined)
 }
@@ -118,7 +129,7 @@ export function invalidarActas(
   return queryClient.invalidateQueries({ queryKey: queryKeys.actas(tipo) })
 }
 
-/** Actividades de la Unidad: tras confirmar se recargan pendiente, historial
+/** Actividades de la Unidad: tras confirmar se recargan folios, historial
  *  por Unidad, el listado de Reportes › Actividades y auditoría; React
  *  re-renderiza el estado PERSISTIDO (folio y fecha los asigna PostgreSQL).
  *  NUNCA se parchea el cache con datos del cliente.
@@ -130,9 +141,7 @@ export function invalidarActividadesEquipo(
   equipoId: number,
 ): Promise<void> {
   return Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.actividadPendiente(equipoId),
-    }),
+    invalidarFolios(queryClient, equipoId),
     queryClient.invalidateQueries({ queryKey: queryKeys.actividades(equipoId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.reporteActividades() }),
     invalidarAuditoria(queryClient),
