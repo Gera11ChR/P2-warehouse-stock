@@ -206,6 +206,8 @@ How the stops apply:
 - **Independent** means the reviewer authored none of the diff under review. Verifiers and auditors do not fix what they review.
 - **DB-level evidence** means results observed in PostgreSQL on the private disposable cluster: atomic rollback, concurrency, idempotency, negative-balance rejection and the resulting ledger/audit rows.
 - In the single-agent tier, "verifier" in §2.4(c) means the executor's per-task checks and the final independent reviewer.
+- **Per-task gate scope (owner, 2026-12-08).** Per-task gates run only the task's focused checks (`pytest tests/<focused>` + `mypy app`, or `pnpm test && pnpm lint && pnpm build`); the full repository regression runs once at Checkpoint C.
+- This narrows execution cost only: §2.3 evidence rules, independent verification and the DB-level evidence for stock tasks are unchanged.
 - Every tier keeps the evidence rules of §2.3 and needs owner acceptance. `S01` and `S02` are not re-tiered.
 
 ---

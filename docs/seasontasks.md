@@ -38,7 +38,7 @@ Statuses use `docs/Seasons.md` §10.1. **Historical snapshot through T25 (supers
 |---|---|---|---|---|
 | S01 — Identity, Tenant, Authentication & RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (A/B approved; T1–T20 `[x]` APPROVED; **T21 `[x]` APPROVED D-109**, original evidence plus T21A residual accepted; prerequisite accepted D-106; **T21A `[x]` APPROVED D-108** on D-107 evidence, AC-P09-C complete; **T22 `[x]` APPROVED D-111** on unchanged D-110/§E.43 evidence; **T23 `[x]` APPROVED D-113** on unchanged D-112/§E.45 evidence (focused 10 / related 160 / backend 1151 / SQL 50 PASS; focused MyPy clean, full MyPy eight B-008 only); **T24 `[x]` APPROVED D-114 as a restored-copy rehearsal only** (dependencies T7/T8/T11/T12/T13 APPROVED; §E.46); **T25 `[ ]` AWAITING_OWNER_APPROVAL, API technically FROZEN**; T26–T33 PENDING/unauthorized) | T1–T20 §E.3–§E.36; T21 §E.37; D-101 §E.38; prerequisite preflight §E.39/correction §E.40; T21A §E.41 (56 focused / 170 related / 1134 backend / 50 SQL PASS; MyPy eight B-008 only); separate approvals/dependency check §E.42; T22 §E.43 (7 focused / 251 related / 1141 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.44; T23 §E.45 (10 focused / 160 related / 1151 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.46; T24 authorization/dependency check and gate block §E.46; T24 Phase B §E.49, Phase C §§E.50–E.51, isolated follow-up §E.52, approval §E.53 (rehearsal only); T25 initial comparison §E.54, exception D-115 §E.55, historical timeout §E.56; complete backend1,232/SQL50 PASS, coverage and four fresh reviewer PASS, technical freeze §E.57 (full MyPy retains B-008) | APPROVED (D-136, 2026-11-17; §E.86) |
 | S02 — Three-State Stock Health & Notifications | `CHECKPOINT_C_SIGNED_OFF` (D-163, 2026-12-04); implementation COMPLETE, UNCOMMITTED at HEAD `3046135` | `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (Checkpoints A D-142 and B D-145 approved; T00–T12 complete; untracked, not archived) | T12 (isolated regression, §E.88) | Checkpoint C signed off D-163; commit, `P2-Test_Imp` integration, 0032 rollout and promotion to `main` not authorized |
-| S03 — Direct Unit Consumption, Folios & Activities | `NOT_STARTED` | Not determined | — | Pending |
+| S03 — Direct Unit Consumption, Folios & Activities | `IN_EXECUTION` (Checkpoint AB approved; T01–T04 authorized) | `openspec/changes/2026-12-s03-consumo-directo-folios/` | — | Pending |
 | S04 — Official XLSX Report Adjustments | `NOT_STARTED` | Not determined | — | Pending |
 | S05 — Configuration & Existing Catalog Relocation | `NOT_STARTED` | Not determined | — | Pending |
 | S06 — Real Analytical Metrics Dashboard | `NOT_STARTED` | Not determined | — | Pending |
@@ -449,7 +449,7 @@ See the [S01–S02 execution register archive](archive/seasons_history_S01_S02.m
 
 ## G. NEXT SESSION RESUME CONTEXT
 
-State: S02 promoted to `main` (`c03087e`); `0032` ratified and applied to operational `p2`; R1 closed; S03 `NOT_STARTED` and NOT authorized.
+State: S02 promoted to `main` (`c03087e`); `0032` ratified and applied to operational `p2`; R1 closed; S03 `IN_EXECUTION` on branch `S03` (Checkpoint AB approved 2026-12-08; T01–T04 authorized, halt at OWNER GATE #2).
 
 Read first:
 1. `AGENTS.md` — working method, boundaries and verification expectations.
@@ -457,13 +457,28 @@ Read first:
 3. `docs/Seasons.md` §5 (S03 scope) and the active change artifacts (`openspec/changes/<change>/`).
 4. `hashrelation/` — frozen S01 (`s01/t25/`) and S02 (`s02/t09/`) contracts.
 
-Next owner action: open S03 under Checkpoint AB (`docs/Seasons.md`). Nothing else is authorized.
+Next owner action: sign off Checkpoint C (T08 evidence complete; T01–T08 VERIFIED). Promotion to `main` is NOT authorized: `0033` must reach `p2` in the same window as the code, because `EXPECTED_TENANT_REVISION = "0033"` fails closed against the current operational `0032`.
 
 ## H. Sync rule (reminder)
 
 One authorized batch at a time (`tasks.md` "Execution protocol" + `docs/Seasons.md` §2.4): run the approved `T01..Tn` in order, verifying each task before the next, and stop at every §2.4 condition. When the owner narrows the authorization to a single task, run that task alone. When a task is finished and verified: (1) record its evidence in `tasks.md`, set its state to `AWAITING_OWNER_APPROVAL` in §C and **stop**; do not tick `[x]`. When the owner expressly approves it: (2) tick `[x]` in `tasks.md`, set `APPROVED`, update `last_approved_task`/`last_approval_reference` in §C and §D/§E; (3) leave `authorized_task` null and `next_task_authorized` false until the owner names the next task (`Apruebo T1. Autorizo iniciar T2.`); a bare `Apruebo T1` only records the approval. (4) Leave unapproved approval fields untouched. If `tasks.md` and this file disagree, reconcile from code, tests, approvals and history — a checkbox alone is not proof.
 
 ## I. Lean season template (S03–S06)
+
+### S03 — Direct Unit Consumption, Folios & Activities — `IN_EXECUTION`
+
+```
+season: S03
+status: IN_EXECUTION        # Checkpoint AB approved (owner, 2026-12-08): D1–D6 + #1–#7 + [PLAN-P01]=clave_idempotencia body field; OWNER GATE #1 (0033 migration on disposable DBs) authorized; executing T01–T04, halting at OWNER GATE #2 (hashrelation/s03/ freeze)
+risk_tier: STRICT           # docs/Seasons.md §2.5
+change: openspec/changes/2026-12-s03-consumo-directo-folios/
+contract: hashrelation/s03/t05/      # freeze target at T05; not yet frozen
+executor: codex (w1:p3)     # GPT-6.2-Astra/Sol high
+verifier: claude (w1:p2)    # Sonnet 5.5 high (independent)
+auditor: opencode (w1:p1)
+```
+
+### Template (S04–S06)
 
 ```
 season: S0X
@@ -478,7 +493,32 @@ verifier: <independent agent/pane or final diff reviewer>
 
 | Task | Status | Evidence | Verifier | Gate |
 |---|---|---|---|---|
-| T01 | NOT_STARTED | | | |
+| T01 | VERIFIED | Migration `0033` + folio table/functions/backfill/grants/revision pin; full backend 1572 passed / 0 failed, sql_tests 50, mypy clean 112 files, 50/50 behavior probe; 3 verifier findings corrected (audit INSERT…VALUES guard, stale activity fixtures, missing AC-CDIR-001.1/007.1 assertions) | Claude (w1:p2, independent) PASS on re-verification | OWNER GATE #1 cleared by owner 2026-12-08 |
+| T02 | VERIFIED | `test_s03_consumo_directo_bd.py` (26 cases) + `0033` Fix 1: deterministic dedup Unit pre-lock (`ORDER BY material_id ASC, equipo_id ASC FOR UPDATE`) in `fn_procesar_movimiento`/`fn_cancelar_movimiento` before warehouse locks, original line/audit order preserved; downgrade restores 0027/0028/0029 verbatim. Evidence: 5/5 focused runs (26 passed each, no deadlock), migration 13, sql_tests 50, mypy clean, movement+S02 147, full backend 1598/1598; mutation proof (removing the pre-lock/ORDER BY DESC reproduces the deadlock and fails the tests) | Claude (w1:p2, independent) PASS incl. mutation checks | — |
+| T03 | VERIFIED | Direct closure `POST /equipos/{id}/consumos` (body `clave_idempotencia`, `REPORTES_TZ`), retired `POST seguimientos`/`agregar-todo`, legacy close keeps shape + issues folio, consumption-only TZ report bounds, RBAC unchanged; another-Unit key → explicit 409 (T01 follow-up b closed). Evidence: new `test_s03_consumo_directo_api.py` green, sql_tests 50, mypy clean 113 files, RBAC/scope 379 passed, full backend 1608 passed / 1 failed = expected S02 live-export drift (T05) | Claude (w1:p2, independent) PASS | — |
+| T04 | VERIFIED | Folio list/detail API (`GET /equipos/{id}/folios`, `/folios/{folio_num}`) reading the stored snapshot (null price/acta_id preserved), activity 1:1 linkage 409/404, RBAC + tenant scoping (`actividades.ver`, non-member 403, cross-tenant isolated); `test_rbac_matriz.py` gained the `folio_num` path param. Evidence: folios suite green, RBAC matrix 84, sql_tests 50, mypy 116 files, full backend 1616 passed / 1 expected red (S02 live-export drift) | Claude (w1:p2, independent) PASS ×2 (incl. re-verification after the 1-line fix) | — |
+| T05 | VERIFIED | OWNER GATE #2 approved 2026-12-08; `hashrelation/s03/t05/` frozen (snapshot == live export; +3/−2 operations, +7/−4 schemas, 77→78 ops / 96→99 schemas / 57→59 paths); live comparison moved to `test_openapi_contract_s03.py`; S02 suite lost only its live-export test; `hashrelation/s01|s02/` 22 files byte-identical (sha256 before=after); hardened bytecode leakage (`sys.dont_write_bytecode` around the S01 evidence loader; `.pyc`/`__pycache__` excluded from the historical set). Gate: contract suites 26 passed plain and with `PYTHONDONTWRITEBYTECODE=1` | Claude (w1:p2, independent) PASS incl. re-verification | OWNER GATE #2 (cleared) |
+| T06 | VERIFIED | Frontend Consumo: tabs Inventario/Configuración/Consumo/Actividades (inner view select relabeled **Vista de inventario**), direct **Cerrar consumo** (one POST `/consumos` with per-draft `clave_idempotencia`, rotated only on a real draft change), `Agregar todo` blank quantities, folio notice + **Exportar acta** (`normal|extenso`, closure `acta_id`), export failure retryable without resending, result rendered from local POST state so a failed refetch cannot hide it, legacy drain only with `ABIERTA`; retired cliente hooks/services removed. Gate: `pnpm test` 95 files / 1022 tests, lint, build | Codex (w1:p3, independent) PASS after 3 findings fixed | — |
+| T07 | VERIFIED | Actividades on folios: **FOLIO** select at the top-right of MATERIALES CONSUMIDOS (API-only options, newest-pending default), selection shows the stored snapshot, null historical price renders `—`, registered folio read-only with its `R` folio (association derived from detail ?? summary, closing the list/detail race), empty state with no mock data; **SOLICITANTE(S)** + exact placeholder (payload still `clientes`); folio caches invalidated after closure and activity; dead frontend `/pendiente` code removed (backend route kept). Gate: `pnpm test` 97 files / 1,034 tests, lint, build | Codex (w1:p3, independent) PASS after 1 finding fixed (mutation-proven) | — |
+| T08 | VERIFIED | Checkpoint C validation (single full regression): backend **1620 passed / 0 failed** (23:33), sql_tests 50, mypy 116 files clean, S03 DB/API suites 56, contract suites 26; frontend 97 files / 1,034 tests, lint, build; **47/47 ACs traced** (no MISSING, no weak assertion); 101 changed paths vs `7eea0bf`, 0 out-of-scope; `hashrelation/s01|s02` byte-identical (per-file sha256 + tree); no secrets/env/tenancy weakening; working tree clean | OpenCode (w1:p1) part A + Claude (w1:p2) part B, independent | Checkpoint C (evidence complete; owner sign-off pending) |
+
+### Integration validation in `P2-Test_Imp` (2026-12-10)
+
+- Merge `S03` (`e31b968`) → `P2-Test_Imp` as `8d052a9` (`--no-ff`), clean, tree clean after.
+- Isolated disposable cluster (`initdb`, socket-only, torn down): no active writers to drain; operational `p2` never connected.
+- Revision `0033` applied through the harness chain; upgrade/backfill proven by `test_migracion_0033` (0032 → 0033 with historical `CERRADA` rows: consecutive folios, null prices, history unchanged) and by an explicit query asserting **zero `CERRADA` rows lack a folio**.
+- `uvicorn` boot on the merged code: `/api/v1/health` 200, `EXPECTED_TENANT_REVISION = "0033"`, live OpenAPI **identical** to the frozen `hashrelation/s03/t05` snapshot (78 operations, canonical sha `67031dc0…`).
+- Smoke: inventory read 200 → `POST /consumos` 201 (folio + `acta_id`) → same-key replay 200 with the same folio → `GET /folios` 1 entry → `GET /folios/{n}` 2 stored lines → consumption acta XLSX export opens.
+- Focused suites in `P2-Test_Imp`: 82 passed (migration, S03 BD/API/folios, S01/S02/S03 contracts). Frontend `pnpm build` OK (artifacts not committed).
+- `hashrelation/s01|s02` unchanged vs `cf00c17` (0 diff); S03 change stays **unarchived**; `main` untouched at `9f31464`.
+
+### Role rotation (owner, 2026-12-08)
+
+- `T01`–`T05`: Codex (`w1:p3`) implements, Claude (`w1:p2`) verifies.
+- `T06`–`T07` (frontend): Claude (`w1:p2`, Sonnet 5.5-high) implements; Codex (`w1:p3`) independently reviews the diff against `spec.md`/`plan.md` §5 and runs the frontend gate. Fast gate: `pnpm test && pnpm lint && pnpm build` only.
+- `T08` (Checkpoint C): OpenCode (`w1:p1`) + Claude (`w1:p2`) run the final full-suite validation (the single full `pytest tests/` run).
+
+T01 follow-ups recorded (not defects): (a) rollout must stop the old backend and drain sessions before `0033`, then assert no `CERRADA` row lacks a folio (plan §7); (b) a key replayed against a different Unit maps SQLSTATE 23505 → 409 without disclosure (tasks.md T03).
 
 Statuses: `NOT_STARTED` · `AUTHORIZED` · `IMPLEMENTED` · `VERIFIED` · `ACCEPTED` · `FAILED` · `BLOCKED`.
 

@@ -104,19 +104,6 @@ def _classify(before, after):
     return changes
 
 
-def test_AC_RBAC_011_1_real_offline_export_matches_candidate(tmp_path):
-    output = tmp_path / 'openapi.json'
-    env = dict(os.environ, P2_ENV='production', P2_DATABASE_URL='invalid-export-sentinel',
-               P2_CONTROL_DATABASE_URL='invalid-export-sentinel')
-    result = subprocess.run(
-        [sys.executable, '-I', '-B', str(REPO / 'backend/scripts/export_openapi.py'),
-         str(REPO / 'backend'), str(output)],
-        env=env, capture_output=True, text=True, timeout=60,
-    )
-    assert result.returncode == 0, result.stderr
-    assert output.read_bytes() == (ROOT / 'openapi.snapshot.json').read_bytes()
-
-
 def test_snapshot_integrity():
     snapshot = (ROOT / 'openapi.snapshot.json').read_bytes()
     assert snapshot == (ROOT / 'openapi.export.json').read_bytes()

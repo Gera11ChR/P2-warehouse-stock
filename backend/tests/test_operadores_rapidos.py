@@ -1,10 +1,7 @@
-"""Operadores rápidos de inventario y "Agregar todo" — REQ-P2-INV-001..007,
-REQ-P2-CON-003/004.
+"""Operadores rápidos de inventario — REQ-P2-INV-001..007.
 
   * POST /api/v1/inventario/sumar-cantidad  -> fn_sumar_cantidad
   * POST /api/v1/inventario/mover           -> fn_mover_material
-  * POST /api/v1/equipos/{id}/seguimientos/{id}/agregar-todo
-                                            -> fn_agregar_todo_seguimiento
 
 La suma, el descuento/acreditación y la auditoría inmutable viven en
 PostgreSQL; Python solo delega (cero aritmética de stock).
@@ -18,15 +15,11 @@ from httpx import AsyncClient
 from sqlalchemy import text
 
 from app.auth.permissions import Permission
-from tests.helpers.authenticated import AuthenticatedClient
 from tests.helpers.fabrica import (
     ALMACEN_GENERAL,
-    borrador_teams,
     carga_inicial,
-    crear_equipo,
     crear_material,
     fibra_carga_inicial,
-    procesar,
     stock_seccion,
 )
 
@@ -396,153 +389,6 @@ async def test_REQ_P2_INV_007_mover_reenvio_idempotente(
     assert (await stock_seccion(client_admin, ALMACEN_GENERAL))[m["id_lista"]] == 6
     assert (await _stock_fibra(client_admin))[m["id_lista"]] == 4
     assert len(await _eventos(session, "MOVIMIENTO_INVENTARIO")) == 1
-
-
-# ── "Agregar todo" ─────────────────────────────────────────────────────────
-
-
-async def _equipo_con_stock(client: AsyncClient) -> tuple[dict, list[dict]]:
-    """Equipo con dos materiales (50 y 30 u.) confirmados por TEAMS.
-
-    La preparación la hace una OA real; el actor probado queda asignado a la
-    Unidad por account_id y con sólo `consumo.operar`."""
-    if not isinstance(client, AuthenticatedClient):
-        raise TypeError("S01 authenticated scenario required")
-    materiales = []
-    async with AuthenticatedClient(client.context, "admin-qa") as admin:
-        equipo = await crear_equipo(admin, nombre="Equipo Agregar Todo")
-        for i, cantidad in enumerate((50, 30)):
-            m = await crear_material(admin, descripcion=f"Material AT {i}")
-            await carga_inicial(admin, material_id=m["id_lista"], cantidad=100)
-            b = await borrador_teams(
-                admin,
-                almacen_id=1,
-                equipo_id=equipo["equipo_id"],
-                material_id=m["id_lista"],
-                cantidad=cantidad,
-            )
-            await procesar(admin, b["id"])
-            materiales.append(m)
-    client.context.assign_unit(client.identity.login, equipo["equipo_id"])
-    client.context.grant(client.identity.login, Permission.CONSUMO_OPERAR)
-    return equipo, materiales
-
-
-async def _abrir_seguimiento(client, equipo, material, tomada=10) -> dict:
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={"items": [{"material_id": material["id_lista"], "cantidad_tomada": tomada}]},
-    )
-    assert resp.status_code == 201, resp.text
-    return resp.json()
-
-
-def _agregar_todo(equipo: dict, seguimiento: dict) -> str:
-    return (
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/"
-        f"{seguimiento['id']}/agregar-todo"
-    )
-
-
-@pytest.mark.critical
-async def test_REQ_P2_CON_003_agregar_todo_carga_todo_el_inventario_del_equipo(
-    client: AsyncClient, session
-) -> None:
-    equipo, (m1, m2) = await _equipo_con_stock(client)
-    seg = await _abrir_seguimiento(client, equipo, m1, tomada=10)
-
-    resp = await client.post(_agregar_todo(equipo, seg))
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    # m1 ya estaba (10 u.): solo se agrega m2 (idempotente, no duplica ni pisa).
-    assert body["lineas_agregadas"] == 1
-    items = {i["material_id"]: i["cantidad_tomada"] for i in body["seguimiento"]["items"]}
-    assert items == {m1["id_lista"]: 10, m2["id_lista"]: 30}
-    assert body["seguimiento"]["estado"] == "ABIERTA"
-
-    eventos = await _eventos(session, "AGREGAR_TODO")
-    assert len(eventos) == 1
-
-
-async def test_agregar_todo_segunda_invocacion_no_duplica_lineas(
-    client: AsyncClient, session
-) -> None:
-    equipo, (m1, _m2) = await _equipo_con_stock(client)
-    seg = await _abrir_seguimiento(client, equipo, m1)
-
-    await client.post(_agregar_todo(equipo, seg))
-    resp = await client.post(_agregar_todo(equipo, seg))
-    assert resp.status_code == 200, resp.text
-    assert resp.json()["lineas_agregadas"] == 0
-    assert len(resp.json()["seguimiento"]["items"]) == 2
-    # Sin líneas nuevas, el ledger no emite un segundo evento.
-    assert len(await _eventos(session, "AGREGAR_TODO")) == 1
-
-
-async def test_agregar_todo_reenvio_con_clave_devuelve_resultado_original(
-    client: AsyncClient,
-) -> None:
-    equipo, (m1, _m2) = await _equipo_con_stock(client)
-    seg = await _abrir_seguimiento(client, equipo, m1)
-    cuerpo = {"clave_idempotencia": "at-001"}
-
-    primera = await client.post(_agregar_todo(equipo, seg), json=cuerpo)
-    segunda = await client.post(_agregar_todo(equipo, seg), json=cuerpo)
-    assert primera.status_code == segunda.status_code == 200
-    assert primera.json()["lineas_agregadas"] == 1
-    assert segunda.json()["lineas_agregadas"] == 1  # resultado original
-    assert len(segunda.json()["seguimiento"]["items"]) == 2
-
-
-async def test_REQ_P2_CON_004_agregar_todo_en_seguimiento_cerrado_409(
-    client: AsyncClient,
-) -> None:
-    equipo, (m1, _m2) = await _equipo_con_stock(client)
-    seg = await _abrir_seguimiento(client, equipo, m1)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{seg['id']}/cerrar",
-        json={"consumidos": [{"material_id": m1["id_lista"], "cantidad_consumida": 1}]},
-    )
-    assert resp.status_code == 200
-    resp = await client.post(_agregar_todo(equipo, seg))
-    assert resp.status_code == 409, resp.text
-
-
-async def test_agregar_todo_seguimiento_de_otro_equipo_404(
-    client: AsyncClient, auth_context,
-) -> None:
-    equipo, (m1, _m2) = await _equipo_con_stock(client)
-    async with AuthenticatedClient(auth_context, "admin-qa") as admin:
-        otro = await crear_equipo(admin, nombre="Otro equipo")
-    auth_context.assign_unit("qa", otro["equipo_id"])
-    seg = await _abrir_seguimiento(client, equipo, m1)
-    resp = await client.post(
-        f"/api/v1/equipos/{otro['equipo_id']}/seguimientos/{seg['id']}/agregar-todo"
-    )
-    assert resp.status_code == 404, resp.text
-
-
-async def test_agregar_todo_seguimiento_inexistente_404(client: AsyncClient) -> None:
-    equipo, _ = await _equipo_con_stock(client)
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/99999/agregar-todo"
-    )
-    assert resp.status_code == 404, resp.text
-
-
-async def test_agregar_todo_actor_no_integrante_403(
-    client: AsyncClient, client_factory, auth_context
-) -> None:
-    equipo, (m1, _m2) = await _equipo_con_stock(client)
-    seg = await _abrir_seguimiento(client, equipo, m1)
-    # Identidad regular con la acción, pero sin asignación a esta Unidad.
-    auth_context.grant("intruso", Permission.CONSUMO_OPERAR)
-    ajeno = client_factory("intruso")
-    try:
-        resp = await ajeno.post(_agregar_todo(equipo, seg))
-        assert resp.status_code == 403
-    finally:
-        await ajeno.aclose()
 
 
 # ── Correcciones de seguridad (T3.2, dictamen sec-ops) ──────────────────────

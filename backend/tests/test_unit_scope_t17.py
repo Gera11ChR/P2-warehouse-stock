@@ -537,20 +537,22 @@ async def test_AC_RBAC_004_1_tc_solo_unidades_asignadas(
 
     tc_headers = _headers(tc["csrf_token"])
     denied_consumo = await tc_client.post(
-        f"/api/v1/equipos/{u2}/seguimientos",
+        f"/api/v1/equipos/{u2}/consumos",
         json={
+            "clave_idempotencia": "unit-scope-t17",
             "items": [
-                {"material_id": material, "cantidad_tomada": 1}
+                {"material_id": material, "cantidad_consumida": 1}
             ]
         },
         headers=tc_headers,
     )
     assert denied_consumo.status_code == 403, denied_consumo.text
     allowed_consumo = await tc_client.post(
-        f"/api/v1/equipos/{u1}/seguimientos",
+        f"/api/v1/equipos/{u1}/consumos",
         json={
+            "clave_idempotencia": "unit-scope-t17",
             "items": [
-                {"material_id": material, "cantidad_tomada": 1}
+                {"material_id": material, "cantidad_consumida": 1}
             ]
         },
         headers=tc_headers,
@@ -591,10 +593,10 @@ async def test_AC_RBAC_004_1_tc_solo_unidades_asignadas(
 
     # A matching legacy `usuario` does not authorize: u2 has usuario=tc.t17
     # but account_id NULL. u1 is authorized through account_id despite its
-    # unrelated legacy usuario string.
+    # unrelated legacy usuario string. The confirmed consumption uses one unit.
     assert _stock_unidad(
         tenant, equipo_id=u1, material_id=material
-    ) == 5
+    ) == 4
     assert _stock_unidad(
         tenant, equipo_id=u2, material_id=material
     ) == 0

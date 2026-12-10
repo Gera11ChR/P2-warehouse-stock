@@ -6,4 +6,4 @@ fallar cerrado ante un tenant cuya revisión difiere de la esperada
 correspondiente.
 """
 
-EXPECTED_TENANT_REVISION = "0032"
+EXPECTED_TENANT_REVISION = "0033"

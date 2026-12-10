@@ -6,11 +6,9 @@ import ActividadesPanel from '../ActividadesPanel'
 import { ToastProvider } from '../ToastProvider'
 import { NavigationContext } from '../../hooks/navigationContext'
 import type { NavigationTarget } from '../../types'
-import {
-  crearActividad,
-  obtenerActividadPendiente,
-} from '../../services/actividades'
-import type { Actividad } from '../../types'
+import { crearActividad } from '../../services/actividades'
+import { listarFolios, obtenerFolio } from '../../services/folios'
+import type { Actividad, FolioDetalle } from '../../types'
 
 // ============================================================================
 // ENLACE DESDE EL AVISO DE CONFIRMACIÓN (REQ-REP-015)
@@ -21,20 +19,25 @@ import type { Actividad } from '../../types'
 // ============================================================================
 
 vi.mock('../../services/actividades', () => ({
-  obtenerActividadPendiente: vi.fn(),
   listarActividades: vi.fn(),
   crearActividad: vi.fn(),
 }))
+vi.mock('../../services/folios', () => ({
+  listarFolios: vi.fn(),
+  obtenerFolio: vi.fn(),
+}))
 
-const mPendiente = vi.mocked(obtenerActividadPendiente)
 const mCrear = vi.mocked(crearActividad)
 
-const pendiente = {
-  seguimiento: {
-    seguimiento_id: 9,
-    fecha_cierre: '2026-10-20T09:00:00Z',
-    materiales: [],
-  },
+const folio: FolioDetalle = {
+  folio: 'C-0009',
+  folio_num: 9,
+  seguimiento_id: 9,
+  acta_id: 3,
+  fecha_cierre: '2026-10-20T09:00:00Z',
+  fecha: '2026-10-20',
+  actividad: null,
+  materiales: [],
 }
 
 const actividad: Actividad = {
@@ -71,7 +74,7 @@ function renderPanel(navigate?: (target: NavigationTarget) => void) {
 
 async function confirmarActividad(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('Vehículo'), 'Camioneta 12')
-  await user.type(screen.getByLabelText('Nombre Cliente(s)'), 'Cliente A')
+  await user.type(screen.getByLabelText('SOLICITANTE(S)'), 'Cliente A')
   await user.type(screen.getByLabelText('Dirección(es)'), 'Calle 1')
   await user.type(screen.getByLabelText('Actividad realizada 1'), 'Tendido')
   await user.click(screen.getByRole('button', { name: 'Confirmar' }))
@@ -81,7 +84,8 @@ async function confirmarActividad(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mPendiente.mockResolvedValue({ seguimiento: pendiente.seguimiento })
+  vi.mocked(listarFolios).mockResolvedValue([folio])
+  vi.mocked(obtenerFolio).mockResolvedValue(folio)
   mCrear.mockResolvedValue(actividad)
 })
 

@@ -17,6 +17,7 @@ from sqlalchemy import select, text
 from app.models import AuditoriaEvento
 from app.auth.permissions import Permission
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     ajustar_stock,
     borrador_teams,
     cancelar,
@@ -265,14 +266,9 @@ async def test_RF_006_seguimiento_con_cantidades_decimales(
     auth_context.assign_unit("qa", equipo["equipo_id"])
     auth_context.grant("qa", Permission.CONSUMO_OPERAR)
 
-    resp = await client.post(
-        f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos",
-        json={
-            "items": [{"material_id": m["id_lista"], "cantidad_tomada": 2.5}]
-        },
+    sid = sembrar_seguimiento_legado(
+        equipo["equipo_id"], [{"material_id": m["id_lista"], "cantidad_tomada": 2.5}]
     )
-    assert resp.status_code == 201, resp.text
-    sid = resp.json()["id"]
 
     resp = await client.post(
         f"/api/v1/equipos/{equipo['equipo_id']}/seguimientos/{sid}/cerrar",

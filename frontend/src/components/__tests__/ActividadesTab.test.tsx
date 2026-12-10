@@ -9,7 +9,7 @@ import {
   listEquipos,
   inventarioEquipo,
 } from '../../services/equipos'
-import { obtenerActividadPendiente } from '../../services/actividades'
+import { listarFolios, obtenerFolio } from '../../services/folios'
 
 // ============================================================================
 // PESTAÑA ACTIVIDADES — subsección de Inventario por Unidad (Etapa 1, T10)
@@ -26,9 +26,12 @@ vi.mock('../../services/equipos', () => ({
   patchInventarioLocal: vi.fn(),
 }))
 vi.mock('../../services/actividades', () => ({
-  obtenerActividadPendiente: vi.fn(),
   listarActividades: vi.fn(),
   crearActividad: vi.fn(),
+}))
+vi.mock('../../services/folios', () => ({
+  listarFolios: vi.fn(),
+  obtenerFolio: vi.fn(),
 }))
 vi.mock('../SeguimientoPanel', () => ({ default: () => <div>panel consumo</div> }))
 vi.mock('../../hooks/useCategorias', () => ({
@@ -83,29 +86,36 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(listEquipos).mockResolvedValue(UNIDADES)
   vi.mocked(inventarioEquipo).mockResolvedValue([FILA])
-  vi.mocked(obtenerActividadPendiente).mockResolvedValue({
-    seguimiento: {
-      seguimiento_id: 9,
-      fecha_cierre: '2026-10-19T09:00:00Z',
-      materiales: [
-        {
-          material_id: 3,
-          codigo: null,
-          descripcion: 'Cable FO',
-          u_m: 'MTS',
-          cantidad_consumida: 4,
-          valor_unitario: 7.5,
-        },
-      ],
-    },
+  const folio = {
+    folio: 'C-0009',
+    folio_num: 9,
+    seguimiento_id: 9,
+    acta_id: 3,
+    fecha_cierre: '2026-10-19T09:00:00Z',
+    fecha: '2026-10-19',
+    actividad: null,
+  }
+  vi.mocked(listarFolios).mockResolvedValue([folio])
+  vi.mocked(obtenerFolio).mockResolvedValue({
+    ...folio,
+    materiales: [
+      {
+        material_id: 3,
+        codigo: null,
+        descripcion: 'Cable FO',
+        u_m: 'MTS',
+        cantidad_consumida: 4,
+        valor_unitario: 7.5,
+      },
+    ],
   })
 })
 
 describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () => {
   it('la pestaña ACTIVIDADES existe y está DESPUÉS de CONSUMO', async () => {
     renderPagina()
-    const consumo = await screen.findByRole('button', { name: 'CONSUMO' })
-    const actividades = screen.getByRole('button', { name: 'ACTIVIDADES' })
+    const consumo = await screen.findByRole('button', { name: 'Consumo' })
+    const actividades = screen.getByRole('button', { name: 'Actividades' })
     // compareDocumentPosition devuelve dónde está `actividades` respecto a
     // `consumo`: FOLLOWING significa que ACTIVIDADES viene después.
     expect(
@@ -118,7 +128,7 @@ describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () =
     const user = userEvent.setup()
     vi.mocked(listEquipos).mockResolvedValue([])
     renderPagina()
-    await user.click(await screen.findByRole('button', { name: 'ACTIVIDADES' }))
+    await user.click(await screen.findByRole('button', { name: 'Actividades' }))
     expect(await screen.findByText('Seleccione una unidad')).toBeInTheDocument()
   })
 
@@ -129,10 +139,11 @@ describe('Inventario por Unidad — subsección ACTIVIDADES (REQ-ACT-001)', () =
       await screen.findByLabelText('Seleccionar Unidad'),
       '1',
     )
-    await user.click(screen.getByRole('button', { name: 'ACTIVIDADES' }))
+    await user.click(screen.getByRole('button', { name: 'Actividades' }))
 
     expect(await screen.findByText('Materiales Consumidos')).toBeInTheDocument()
     expect(await screen.findByText('Cable FO')).toBeInTheDocument()
-    expect(obtenerActividadPendiente).toHaveBeenCalledWith(1)
+    expect(listarFolios).toHaveBeenCalledWith(1)
+    expect(obtenerFolio).toHaveBeenCalledWith(1, 9)
   })
 })

@@ -1,0 +1,786 @@
+{
+  "s02_snapshot_sha256": "926d7d563395b31f7a8b42a3a6c5e56dbb6ba47bb9fb7b0d66edd0f5731b7eee",
+  "s03_snapshot_sha256": "4ce1c88e70a49d508259618927def33fcac785e9f1addfd8014368d22db2700e",
+  "counts": {
+    "operations": {
+      "before": 77,
+      "after": 78,
+      "added": 3,
+      "removed": 2,
+      "existing_changed": 0
+    },
+    "schemas": {
+      "before": 96,
+      "after": 99,
+      "added": 7,
+      "removed": 4,
+      "existing_changed": 0
+    },
+    "paths": {
+      "before": 57,
+      "after": 59,
+      "added": 3,
+      "removed": 1
+    },
+    "structural_changes": 16
+  },
+  "changes": [
+    {
+      "kind": "operation_added",
+      "method": "POST",
+      "path": "/api/v1/equipos/{equipo_id}/consumos",
+      "operation": {
+        "description": "Cierra un consumo de la Unidad y devuelve el folio persistido.",
+        "operationId": "cerrar_consumo_directo_api_v1_equipos__equipo_id__consumos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsumoDirectoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumoDirectoOut"
+                }
+              }
+            },
+            "description": "Reenvío idempotente"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsumoDirectoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cerrar Consumo Directo",
+        "tags": [
+          "seguimientos"
+        ]
+      }
+    },
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "path": "/api/v1/equipos/{equipo_id}/folios",
+      "operation": {
+        "description": "Lista los folios de la Unidad del más reciente al más antiguo.",
+        "operationId": "listar_folios_api_v1_equipos__equipo_id__folios_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FolioResumenOut"
+                  },
+                  "title": "Response Listar Folios Api V1 Equipos  Equipo Id  Folios Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Folios",
+        "tags": [
+          "folios"
+        ]
+      }
+    },
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "path": "/api/v1/equipos/{equipo_id}/folios/{folio_num}",
+      "operation": {
+        "description": "Devuelve la cabecera y los materiales guardados al cerrar el consumo.",
+        "operationId": "obtener_folio_api_v1_equipos__equipo_id__folios__folio_num__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "folio_num",
+            "required": true,
+            "schema": {
+              "title": "Folio Num",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolioDetalleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Folio",
+        "tags": [
+          "folios"
+        ]
+      }
+    },
+    {
+      "kind": "operation_removed",
+      "method": "POST",
+      "path": "/api/v1/equipos/{equipo_id}/seguimientos",
+      "operation": {
+        "description": "Apertura de seguimiento (ABIERTA) delegada a fn_crear_seguimiento:\nvalidación de materiales, cero duplicados, UN SOLO seguimiento abierto\npor equipo y evento 'SEGUIMIENTO_CREADO' íntegros en PostgreSQL.",
+        "operationId": "crear_seguimiento_api_v1_equipos__equipo_id__seguimientos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeguimientoCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeguimientoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Crear Seguimiento",
+        "tags": [
+          "seguimientos"
+        ]
+      }
+    },
+    {
+      "kind": "operation_removed",
+      "method": "POST",
+      "path": "/api/v1/equipos/{equipo_id}/seguimientos/{seguimiento_id}/agregar-todo",
+      "operation": {
+        "description": "\"Agregar todo\": carga al seguimiento ABIERTA todas las líneas con\nstock del inventario del equipo, delegada a fn_agregar_todo_seguimiento\n(atómica e idempotente: una doble invocación no duplica líneas).\n\nUn reenvío con la misma `clave_idempotencia` devuelve 200 con el\nresultado original (REQ-P2-INV-007) sin duplicar efectos.",
+        "operationId": "agregar_todo_api_v1_equipos__equipo_id__seguimientos__seguimiento_id__agregar_todo_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipo_id",
+            "required": true,
+            "schema": {
+              "title": "Equipo Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "seguimiento_id",
+            "required": true,
+            "schema": {
+              "title": "Seguimiento Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AgregarTodoRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgregarTodoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Agregar Todo",
+        "tags": [
+          "seguimientos"
+        ]
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "ConsumoDirectoCreate",
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "clave_idempotencia": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Clave Idempotencia",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumoDirectoItem"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "observaciones": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observaciones"
+          }
+        },
+        "required": [
+          "items",
+          "clave_idempotencia"
+        ],
+        "title": "ConsumoDirectoCreate",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "ConsumoDirectoItem",
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "cantidad_consumida": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidad Consumida"
+          },
+          "material_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "material_id",
+          "cantidad_consumida"
+        ],
+        "title": "ConsumoDirectoItem",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "ConsumoDirectoOut",
+      "definition": {
+        "properties": {
+          "acta_id": {
+            "title": "Acta Id",
+            "type": "integer"
+          },
+          "equipo_id": {
+            "title": "Equipo Id",
+            "type": "integer"
+          },
+          "fecha_cierre": {
+            "format": "date-time",
+            "title": "Fecha Cierre",
+            "type": "string"
+          },
+          "folio": {
+            "title": "Folio",
+            "type": "string"
+          },
+          "folio_num": {
+            "title": "Folio Num",
+            "type": "integer"
+          },
+          "materiales": {
+            "items": {
+              "$ref": "#/components/schemas/FolioMaterialOut"
+            },
+            "title": "Materiales",
+            "type": "array"
+          },
+          "seguimiento_id": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folio",
+          "folio_num",
+          "acta_id",
+          "seguimiento_id",
+          "equipo_id",
+          "fecha_cierre",
+          "materiales"
+        ],
+        "title": "ConsumoDirectoOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "FolioActividadOut",
+      "definition": {
+        "properties": {
+          "actividad_id": {
+            "title": "Actividad Id",
+            "type": "integer"
+          },
+          "folio": {
+            "title": "Folio",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actividad_id",
+          "folio"
+        ],
+        "title": "FolioActividadOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "FolioDetalleOut",
+      "definition": {
+        "properties": {
+          "acta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          },
+          "actividad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FolioActividadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fecha_cierre": {
+            "format": "date-time",
+            "title": "Fecha Cierre",
+            "type": "string"
+          },
+          "folio": {
+            "title": "Folio",
+            "type": "string"
+          },
+          "folio_num": {
+            "title": "Folio Num",
+            "type": "integer"
+          },
+          "materiales": {
+            "items": {
+              "$ref": "#/components/schemas/FolioMaterialOut"
+            },
+            "title": "Materiales",
+            "type": "array"
+          },
+          "seguimiento_id": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folio",
+          "folio_num",
+          "seguimiento_id",
+          "acta_id",
+          "fecha_cierre",
+          "fecha",
+          "actividad",
+          "materiales"
+        ],
+        "title": "FolioDetalleOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "FolioMaterialOut",
+      "definition": {
+        "properties": {
+          "cantidad_consumida": {
+            "title": "Cantidad Consumida",
+            "type": "number"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "material_id": {
+            "title": "Material Id",
+            "type": "integer"
+          },
+          "u_m": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "U M"
+          },
+          "valor_unitario": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Unitario"
+          }
+        },
+        "required": [
+          "material_id",
+          "codigo",
+          "descripcion",
+          "u_m",
+          "cantidad_consumida",
+          "valor_unitario"
+        ],
+        "title": "FolioMaterialOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_added",
+      "schema": "FolioResumenOut",
+      "definition": {
+        "properties": {
+          "acta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acta Id"
+          },
+          "actividad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FolioActividadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fecha": {
+            "format": "date",
+            "title": "Fecha",
+            "type": "string"
+          },
+          "fecha_cierre": {
+            "format": "date-time",
+            "title": "Fecha Cierre",
+            "type": "string"
+          },
+          "folio": {
+            "title": "Folio",
+            "type": "string"
+          },
+          "folio_num": {
+            "title": "Folio Num",
+            "type": "integer"
+          },
+          "seguimiento_id": {
+            "title": "Seguimiento Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folio",
+          "folio_num",
+          "seguimiento_id",
+          "acta_id",
+          "fecha_cierre",
+          "fecha",
+          "actividad"
+        ],
+        "title": "FolioResumenOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_removed",
+      "schema": "AgregarTodoOut",
+      "definition": {
+        "description": "Resultado del \"Agregar todo\": cantidad de líneas añadidas por la\nfunción SQL (0 en un reenvío idempotente) y el seguimiento resultante.",
+        "properties": {
+          "lineas_agregadas": {
+            "title": "Lineas Agregadas",
+            "type": "integer"
+          },
+          "seguimiento": {
+            "$ref": "#/components/schemas/SeguimientoOut"
+          }
+        },
+        "required": [
+          "lineas_agregadas",
+          "seguimiento"
+        ],
+        "title": "AgregarTodoOut",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_removed",
+      "schema": "AgregarTodoRequest",
+      "definition": {
+        "additionalProperties": false,
+        "description": "\"Agregar todo\": carga al seguimiento ABIERTA todas las líneas con\nstock del inventario del equipo. La clave de idempotencia (opcional)\nprotege contra doble submit; la idempotencia natural (UNIQUE\nseguimiento+material) vive en `fn_agregar_todo_seguimiento`.",
+        "properties": {
+          "clave_idempotencia": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clave Idempotencia"
+          }
+        },
+        "title": "AgregarTodoRequest",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_removed",
+      "schema": "SeguimientoCreate",
+      "definition": {
+        "additionalProperties": false,
+        "description": "Apertura de seguimiento (estado ABIERTA).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeguimientoItemIn"
+            },
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "observaciones": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observaciones"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SeguimientoCreate",
+        "type": "object"
+      }
+    },
+    {
+      "kind": "schema_removed",
+      "schema": "SeguimientoItemIn",
+      "definition": {
+        "additionalProperties": false,
+        "description": "Línea de apertura: material y cantidad tomada del inventario del\nequipo (validación autoritativa en fn_crear_seguimiento).\n`cantidad_tomada` decimal con hasta 3 decimales (RF-6).",
+        "properties": {
+          "cantidad_tomada": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cantidad Tomada"
+          },
+          "material_id": {
+            "description": "Referencia a id_lista inmutable",
+            "exclusiveMinimum": 0.0,
+            "title": "Material Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "material_id",
+          "cantidad_tomada"
+        ],
+        "title": "SeguimientoItemIn",
+        "type": "object"
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
-import { seguimientoCreateSchema } from '../schemas/seguimiento'
+import { consumoDirectoSchema } from '../schemas/consumo'
 import {
   calcularAgregarTodo,
   mensajeAgregarTodo,
@@ -10,44 +10,44 @@ import type {
   AgregarTodoResultado,
   SeguimientoLinea,
 } from '../utils/agregarTodo'
-import type { InventarioEquipoRow, SeguimientoCreatePayload } from '../types'
+import { generarClaveIdempotencia } from '../utils/operadorPayload'
+import type { ConsumoDirectoPayload, InventarioEquipoRow } from '../types'
 
 // ============================================================================
-// FORMULARIO — NUEVA LISTA DE SEGUIMIENTO (CONSUMO) (FASE 7, apertura)
+// FORMULARIO — CONSUMO DIRECTO DE LA UNIDAD (S03, REQ-CUI-002)
 //
 // Editor de líneas (carrito temporal, SOLO UX): cada línea es
-// material_id + cantidad_tomada. El `max` por línea es una GUARDIA DE
+// material_id + cantidad_consumida. El `max` por línea es una GUARDIA DE
 // PRESENTACIÓN (stock_actual > 0 del inventario de la unidad); la autoridad
 // del contrato sigue siendo el backend (validación Pydantic + PostgreSQL).
-// El formulario NUNCA descuenta stock: captura la intención y la valida
-// con `seguimientoCreateSchema` (mín. 1 línea, positivos, sin duplicados).
+// El formulario NUNCA descuenta stock: captura la intención y la valida con
+// `consumoDirectoSchema` (mín. 1 línea, positivos, sin duplicados). Un único
+// paso: «Cerrar consumo» entrega el payload al padre, que pide confirmación y
+// envía UNA solicitud POST /equipos/{id}/consumos (no existe «Crear Seguimiento»).
 //
-// "+ Agregar todo" (REQ-P2-CON-003/004) — DECISIÓN DE FLUJO (T4.2):
-// la lista se arma ANTES de crear el seguimiento, y el endpoint
-// POST /equipos/{id}/seguimientos/{seguimiento_id}/agregar-todo opera sobre
-// un seguimiento ABIERTA ya creado. Por eso, en este flujo, "Agregar todo"
-// precarga LOCALMENTE el borrador desde el inventario de la unidad ya
-// disponible en el cliente (prop `materiales`), sin red. Mismo contrato que
-// el SP (solo agrega los faltantes, no duplica, no pisa cantidades). El
-// borrador se valida y persiste al "Crear Seguimiento" (autoridad: backend).
+// "+ Agregar todo": precarga LOCALMENTE, sin red, un renglón por cada material
+// con stock que falte en el borrador, con la cantidad EN BLANCO (el operador
+// captura lo consumido; nunca se precarga el stock).
+//
+// Clave de idempotencia: UNA por borrador (`crypto.randomUUID` vía
+// `generarClaveIdempotencia`). Se regenera con CUALQUIER edición real del
+// borrador (otro borrador = otra intención; un «Agregar todo» sin efecto no
+// cuenta como edición) y se conserva al reintentar el mismo envío
+// (red caída, doble clic) para que el backend no duplique el cierre. Tras un
+// éxito el padre remonta el formulario (borrador y clave nuevos).
 //
 // Contrato de props:
 //   { materiales, onSubmit, onCancel,
 //     editable?, isLoading?, onAgregarTodo?, titulo? }
-//  - editable (def. true): false → "Agregar todo" deshabilitado con motivo.
+//  - editable (def. true): false → todo el formulario deshabilitado.
 //  - isLoading: el inventario se está refrescando; bloquea "Agregar todo"
 //    para no precargar con stock obsoleto.
-//  - onAgregarTodo: callback informativo tras la precarga local (no es
-//    requerido para que el flujo funcione).
-// El endpoint agregar-todo ya está expuesto en la capa de estado
-// (services/seguimientos.agregarTodoSeguimiento + useAgregarTodoSeguimiento)
-// pero NO se monta aquí: solo aplicaría a la edición de un seguimiento ABIERTO
-// existente (hoy sin pantalla). "Nueva lista" usa la precarga local.
+//  - onAgregarTodo: callback informativo tras la precarga local.
 // ============================================================================
 
 interface SeguimientoNuevaListaFormProps {
   materiales: InventarioEquipoRow[]
-  onSubmit: (payload: SeguimientoCreatePayload) => void
+  onSubmit: (payload: ConsumoDirectoPayload) => void
   onCancel: () => void
   titulo?: string
   editable?: boolean
@@ -59,7 +59,7 @@ export default function SeguimientoNuevaListaForm({
   materiales,
   onSubmit,
   onCancel,
-  titulo = 'Nueva lista de seguimiento',
+  titulo = 'Consumo de la unidad',
   editable = true,
   isLoading = false,
   onAgregarTodo,
@@ -68,6 +68,10 @@ export default function SeguimientoNuevaListaForm({
   const [observaciones, setObservaciones] = useState('')
   const [errores, setErrores] = useState<string[]>([])
   const [aviso, setAviso] = useState<string | null>(null)
+  const [clave, setClave] = useState(() => generarClaveIdempotencia('consumo'))
+
+  // Cualquier edición del borrador es otra intención: nueva clave.
+  const borradorEditado = () => setClave(generarClaveIdempotencia('consumo'))
 
   // Solo materiales con stock real (REQ-DOMAIN-001/002: sin fantasmas).
   const materialesDisponibles = materiales.filter((m) => m.stock_actual > 0)
@@ -96,6 +100,17 @@ export default function SeguimientoNuevaListaForm({
     if (agregarTodoBloqueo !== null) return
     const resultado = calcularAgregarTodo(lineas, materiales)
     setLineas(resultado.lineas)
+    // Solo un borrador distinto es otra intención: si no hubo nada nuevo que
+    // agregar (ni filas vacías que descartar) la clave se conserva, para que
+    // reintentar un cierre cuya respuesta se perdió siga siendo idempotente.
+    const cambio =
+      resultado.lineas.length !== lineas.length ||
+      resultado.lineas.some(
+        (l, i) =>
+          l.materialId !== lineas[i].materialId ||
+          l.cantidad !== lineas[i].cantidad,
+      )
+    if (cambio) borradorEditado()
     setErrores([])
     setAviso(mensajeAgregarTodo(resultado))
     onAgregarTodo?.(resultado)
@@ -103,12 +118,14 @@ export default function SeguimientoNuevaListaForm({
 
   const handleAgregarLinea = () => {
     setLineas([...lineas, { materialId: null, cantidad: '1' }])
+    borradorEditado()
     setErrores([])
     setAviso(null)
   }
 
   const handleQuitarLinea = (index: number) => {
     setLineas(lineas.filter((_, i) => i !== index))
+    borradorEditado()
     setErrores([])
     setAviso(null)
   }
@@ -120,6 +137,7 @@ export default function SeguimientoNuevaListaForm({
     setLineas(
       lineas.map((linea, i) => (i === index ? { ...linea, ...cambios } : linea)),
     )
+    borradorEditado()
     setErrores([])
     setAviso(null)
   }
@@ -140,17 +158,18 @@ export default function SeguimientoNuevaListaForm({
       }
     }
 
-    const payload: SeguimientoCreatePayload = {
+    const payload: ConsumoDirectoPayload = {
       items: lineas.map((linea) => ({
         material_id: linea.materialId ?? 0,
-        cantidad_tomada: Number(linea.cantidad) || 0,
+        cantidad_consumida: Number(linea.cantidad) || 0,
       })),
+      clave_idempotencia: clave,
     }
     if (observaciones.trim() !== '') {
       payload.observaciones = observaciones.trim()
     }
 
-    const resultado = seguimientoCreateSchema.safeParse(payload)
+    const resultado = consumoDirectoSchema.safeParse(payload)
     if (!resultado.success) {
       const mensajes: string[] = []
       for (const issue of resultado.error.issues) {
@@ -161,10 +180,10 @@ export default function SeguimientoNuevaListaForm({
           issue.path[0] === 'items' &&
           issue.code === 'too_small'
         ) {
-          mensajes.push('Agregue al menos una línea al seguimiento.')
+          mensajes.push('Agregue al menos una línea al consumo.')
         } else if (issue.path[2] === 'material_id') {
           mensajes.push('Seleccione un material válido para cada línea.')
-        } else if (issue.path[2] === 'cantidad_tomada') {
+        } else if (issue.path[2] === 'cantidad_consumida') {
           mensajes.push(
             'La cantidad debe ser un número mayor que 0, con máximo 3 decimales, en cada línea.',
           )
@@ -202,7 +221,7 @@ export default function SeguimientoNuevaListaForm({
       <span id="seguimiento-agregar-todo-ayuda" className="sr-only">
         {agregarTodoBloqueo
           ? `Agregar todo no está disponible. ${agregarTodoBloqueo}`
-          : 'Carga en la lista todos los materiales con stock de la unidad sin duplicar los ya agregados.'}
+          : 'Carga en la lista los materiales con stock de la unidad, con la cantidad en blanco, sin duplicar los ya agregados.'}
       </span>
     </div>
   )
@@ -242,7 +261,7 @@ export default function SeguimientoNuevaListaForm({
         <div className="space-y-2 border-t border-slate-200 pt-3">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-              Materiales del seguimiento
+              Materiales consumidos
             </label>
             <span className="text-xs text-slate-500">
               Líneas: {lineas.length}
@@ -252,7 +271,8 @@ export default function SeguimientoNuevaListaForm({
           {lineas.length === 0 && (
             <p className="text-xs text-slate-500">
               No hay líneas agregadas. Agregue líneas una a una o use «Agregar
-              todo» para cargar todo el stock de la unidad.
+              todo» para cargar los materiales con stock de la unidad (cantidad
+              en blanco).
             </p>
           )}
 
@@ -369,10 +389,13 @@ export default function SeguimientoNuevaListaForm({
           <textarea
             id="seguimiento-observaciones"
             value={observaciones}
-            onChange={(event) => setObservaciones(event.target.value)}
+            onChange={(event) => {
+              setObservaciones(event.target.value)
+              borradorEditado()
+            }}
             maxLength={2000}
             rows={2}
-            placeholder="Ej. Seguimiento de consumo para obra en Zona Norte"
+            placeholder="Ej. Consumo de obra en Zona Norte"
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
@@ -401,9 +424,9 @@ export default function SeguimientoNuevaListaForm({
           </button>
           <button
             type="submit"
-            className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
           >
-            Crear Seguimiento
+            Cerrar consumo
           </button>
         </div>
       </fieldset>

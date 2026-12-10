@@ -26,6 +26,7 @@ from sqlalchemy import text
 from app.auth.permissions import Permission
 
 from tests.helpers.fabrica import (
+    sembrar_seguimiento_legado,
     borrador_teams,
     carga_inicial,
     crear_equipo,
@@ -696,17 +697,13 @@ async def test_req_rep_008_desborde_via_api(client: AsyncClient, session, client
     auth_context.assign_unit("qa", eid)
     auth_context.grant("qa", Permission.CONSUMO_OPERAR, Permission.ACTIVIDADES_CREAR)
 
-    resp = await client.post(
-        f"/api/v1/equipos/{eid}/seguimientos",
-        json={
-            "items": [
-                {"material_id": m["id_lista"], "cantidad_tomada": 10}
-                for m in materiales
-            ]
-        },
+    seg = sembrar_seguimiento_legado(
+        eid,
+        [
+            {"material_id": m["id_lista"], "cantidad_tomada": 10}
+            for m in materiales
+        ],
     )
-    assert resp.status_code == 201, resp.text
-    seg = resp.json()["id"]
     resp = await client.post(
         f"/api/v1/equipos/{eid}/seguimientos/{seg}/cerrar",
         json={
@@ -792,17 +789,13 @@ async def test_req_rep_009_xlsx_descargable_y_hojas(
         await patch_material(client_admin, m2["id_lista"], valor_unitario=0.5)
     ).status_code == 200
 
-    resp = await client.post(
-        f"/api/v1/equipos/{eid}/seguimientos",
-        json={
-            "items": [
-                {"material_id": m1["id_lista"], "cantidad_tomada": 10},
-                {"material_id": m2["id_lista"], "cantidad_tomada": 10},
-            ]
-        },
+    seg = sembrar_seguimiento_legado(
+        eid,
+        [
+            {"material_id": m1["id_lista"], "cantidad_tomada": 10},
+            {"material_id": m2["id_lista"], "cantidad_tomada": 10},
+        ],
     )
-    assert resp.status_code == 201, resp.text
-    seg = resp.json()["id"]
     resp = await client.post(
         f"/api/v1/equipos/{eid}/seguimientos/{seg}/cerrar",
         json={

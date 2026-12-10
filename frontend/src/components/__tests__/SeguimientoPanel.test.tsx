@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import SeguimientoPanel from '../SeguimientoPanel'
 import { ToastProvider } from '../ToastProvider'
@@ -7,7 +7,7 @@ import { NavigationContext } from '../../hooks/navigationContext'
 import type { AppNavigate } from '../../hooks/navigationContext'
 import { useSeguimientos } from '../../hooks/useSeguimientos'
 import { useEquipoInventario } from '../../hooks/useEquipoInventario'
-import { useCrearSeguimiento } from '../../hooks/useCrearSeguimiento'
+import { useCerrarConsumo } from '../../hooks/useCerrarConsumo'
 import { useCerrarSeguimiento } from '../../hooks/useCerrarSeguimiento'
 import type { Seguimiento, InventarioEquipoRow } from '../../types'
 
@@ -15,8 +15,14 @@ vi.mock('../../hooks/useSeguimientos', () => ({ useSeguimientos: vi.fn() }))
 vi.mock('../../hooks/useEquipoInventario', () => ({
   useEquipoInventario: vi.fn(),
 }))
-vi.mock('../../hooks/useCrearSeguimiento', () => ({
-  useCrearSeguimiento: vi.fn(),
+vi.mock('../../hooks/useCerrarConsumo', () => ({
+  useCerrarConsumo: vi.fn(),
+}))
+// Evita red: el aviso de folio usa la exportación real (cubierta en el flujo).
+vi.mock('../ConsumoCerradoAviso', () => ({
+  default: ({ resultado }: { resultado: { folio: string } }) => (
+    <p>Folio {resultado.folio}</p>
+  ),
 }))
 vi.mock('../../hooks/useCerrarSeguimiento', () => ({
   useCerrarSeguimiento: vi.fn(),
@@ -24,7 +30,7 @@ vi.mock('../../hooks/useCerrarSeguimiento', () => ({
 
 const mockedUseSeguimientos = vi.mocked(useSeguimientos)
 const mockedUseEquipoInventario = vi.mocked(useEquipoInventario)
-const mockedUseCrearSeguimiento = vi.mocked(useCrearSeguimiento)
+const mockedUseCerrarConsumo = vi.mocked(useCerrarConsumo)
 const mockedUseCerrarSeguimiento = vi.mocked(useCerrarSeguimiento)
 
 function fila(overrides: Partial<InventarioEquipoRow>): InventarioEquipoRow {
@@ -63,14 +69,15 @@ function querySeguimientos(
   } as ReturnType<typeof useSeguimientos>
 }
 
-const crearMutate = vi.fn()
+const consumoMutate = vi.fn()
 const cerrarMutate = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  mockedUseCrearSeguimiento.mockReturnValue({
-    mutate: crearMutate,
-  } as unknown as ReturnType<typeof useCrearSeguimiento>)
+  mockedUseCerrarConsumo.mockReturnValue({
+    mutate: consumoMutate,
+    isPending: false,
+  } as unknown as ReturnType<typeof useCerrarConsumo>)
   mockedUseCerrarSeguimiento.mockReturnValue({
     mutate: cerrarMutate,
   } as unknown as ReturnType<typeof useCerrarSeguimiento>)
@@ -110,38 +117,88 @@ const seguimientoAbierto: Seguimiento = {
   ],
 }
 
-describe('SeguimientoPanel — sin seguimiento abierto', () => {
-  it('renderiza el formulario de nueva lista', () => {
+describe('SeguimientoPanel — sin seguimiento abierto (consumo directo)', () => {
+  it('renderiza el formulario de consumo directo y NO el drenaje heredado ni «Crear Seguimiento»', () => {
     mockedUseSeguimientos.mockReturnValue(querySeguimientos())
     renderPanel()
 
-    expect(screen.getByText('Nueva lista de seguimiento')).toBeInTheDocument()
+    expect(screen.getByText('Consumo de la unidad')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Crear Seguimiento' }),
+      screen.getByRole('button', { name: 'Cerrar consumo' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Agregar línea' }),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Crear Seguimiento' }),
+    ).not.toBeInTheDocument()
+    // AC-CUI-003.x: sin fila ABIERTA no se renderiza el panel de drenaje.
+    expect(screen.queryByText(/Seguimiento abierto/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Cierre del seguimiento')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Cerrar Seguimiento' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('enviar la lista → crear mutación con el payload', async () => {
+  it('AC-CUI-002.2: Cerrar consumo → confirmación → UNA solicitud con la clave; cancelar no envía', async () => {
     const user = userEvent.setup()
     mockedUseSeguimientos.mockReturnValue(querySeguimientos())
     renderPanel()
 
     await user.click(screen.getByRole('button', { name: 'Agregar línea' }))
     await user.selectOptions(screen.getByRole('combobox'), '10')
-    await user.click(screen.getByRole('button', { name: 'Crear Seguimiento' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar consumo' }))
 
-    expect(crearMutate).toHaveBeenCalledTimes(1)
-    expect(crearMutate).toHaveBeenCalledWith(
-      { items: [{ material_id: 10, cantidad_tomada: 1 }] },
+    // Confirmación previa: aún no hay solicitud.
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(consumoMutate).not.toHaveBeenCalled()
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(consumoMutate).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar consumo' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    expect(consumoMutate).toHaveBeenCalledTimes(1)
+    expect(consumoMutate).toHaveBeenCalledWith(
+      {
+        items: [{ material_id: 10, cantidad_consumida: 1 }],
+        clave_idempotencia: expect.stringMatching(/^consumo-\S+$/),
+      },
       expect.any(Object),
     )
   })
+
+  it('AC-CUI-003.1: tras el éxito muestra el folio devuelto por el servidor y limpia el borrador', async () => {
+    const user = userEvent.setup()
+    mockedUseSeguimientos.mockReturnValue(querySeguimientos())
+    consumoMutate.mockImplementation((_payload, opts) =>
+      opts.onSuccess({
+        folio: 'C-0088',
+        folio_num: 88,
+        acta_id: 41,
+        seguimiento_id: 9,
+        equipo_id: 1,
+        fecha_cierre: '2026-12-09T10:00:00',
+        materiales: [],
+      }),
+    )
+    renderPanel()
+
+    await user.click(screen.getByRole('button', { name: 'Agregar línea' }))
+    await user.selectOptions(screen.getByRole('combobox'), '10')
+    expect(screen.queryByText('Folio C-0088')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar consumo' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+
+    expect(screen.getByText('Folio C-0088')).toBeInTheDocument()
+    expect(screen.getByText('Líneas: 0')).toBeInTheDocument()
+  })
 })
 
-describe('SeguimientoPanel — con seguimiento abierto', () => {
+describe('SeguimientoPanel — con seguimiento ABIERTA (drenaje heredado)', () => {
   it('renderiza el cierre y abre el ConfirmDialog al enviar', async () => {
     const user = userEvent.setup()
     mockedUseSeguimientos.mockReturnValue(
@@ -150,6 +207,10 @@ describe('SeguimientoPanel — con seguimiento abierto', () => {
     renderPanel()
 
     expect(screen.getByText(/Seguimiento abierto — /)).toBeInTheDocument()
+    // El formulario de consumo directo sigue disponible debajo del drenaje.
+    expect(
+      screen.getByRole('button', { name: 'Cerrar consumo' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Obra zona norte')).toBeInTheDocument()
     // Descripción presente en resumen y en el formulario de cierre.
     expect(screen.getAllByText('Cable UTP Cat 6').length).toBeGreaterThan(0)
@@ -159,7 +220,7 @@ describe('SeguimientoPanel — con seguimiento abierto', () => {
 
     expect(screen.getByText('Cerrar seguimiento')).toBeInTheDocument()
     expect(
-      screen.getByText(/Se registrará lo consumido/),
+      screen.getByText(/Se registrará lo consumido y se descontará/),
     ).toBeInTheDocument()
     expect(cerrarMutate).not.toHaveBeenCalled()
 
