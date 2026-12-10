@@ -502,6 +502,16 @@ verifier: <independent agent/pane or final diff reviewer>
 | T07 | VERIFIED | Actividades on folios: **FOLIO** select at the top-right of MATERIALES CONSUMIDOS (API-only options, newest-pending default), selection shows the stored snapshot, null historical price renders `—`, registered folio read-only with its `R` folio (association derived from detail ?? summary, closing the list/detail race), empty state with no mock data; **SOLICITANTE(S)** + exact placeholder (payload still `clientes`); folio caches invalidated after closure and activity; dead frontend `/pendiente` code removed (backend route kept). Gate: `pnpm test` 97 files / 1,034 tests, lint, build | Codex (w1:p3, independent) PASS after 1 finding fixed (mutation-proven) | — |
 | T08 | VERIFIED | Checkpoint C validation (single full regression): backend **1620 passed / 0 failed** (23:33), sql_tests 50, mypy 116 files clean, S03 DB/API suites 56, contract suites 26; frontend 97 files / 1,034 tests, lint, build; **47/47 ACs traced** (no MISSING, no weak assertion); 101 changed paths vs `7eea0bf`, 0 out-of-scope; `hashrelation/s01|s02` byte-identical (per-file sha256 + tree); no secrets/env/tenancy weakening; working tree clean | OpenCode (w1:p1) part A + Claude (w1:p2) part B, independent | Checkpoint C (evidence complete; owner sign-off pending) |
 
+### Integration validation in `P2-Test_Imp` (2026-12-10)
+
+- Merge `S03` (`e31b968`) → `P2-Test_Imp` as `8d052a9` (`--no-ff`), clean, tree clean after.
+- Isolated disposable cluster (`initdb`, socket-only, torn down): no active writers to drain; operational `p2` never connected.
+- Revision `0033` applied through the harness chain; upgrade/backfill proven by `test_migracion_0033` (0032 → 0033 with historical `CERRADA` rows: consecutive folios, null prices, history unchanged) and by an explicit query asserting **zero `CERRADA` rows lack a folio**.
+- `uvicorn` boot on the merged code: `/api/v1/health` 200, `EXPECTED_TENANT_REVISION = "0033"`, live OpenAPI **identical** to the frozen `hashrelation/s03/t05` snapshot (78 operations, canonical sha `67031dc0…`).
+- Smoke: inventory read 200 → `POST /consumos` 201 (folio + `acta_id`) → same-key replay 200 with the same folio → `GET /folios` 1 entry → `GET /folios/{n}` 2 stored lines → consumption acta XLSX export opens.
+- Focused suites in `P2-Test_Imp`: 82 passed (migration, S03 BD/API/folios, S01/S02/S03 contracts). Frontend `pnpm build` OK (artifacts not committed).
+- `hashrelation/s01|s02` unchanged vs `cf00c17` (0 diff); S03 change stays **unarchived**; `main` untouched at `9f31464`.
+
 ### Role rotation (owner, 2026-12-08)
 
 - `T01`–`T05`: Codex (`w1:p3`) implements, Claude (`w1:p2`) verifies.
