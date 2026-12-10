@@ -5,10 +5,9 @@
 > **Not archived** with individual OpenSpec changes. Detailed technical tasks live in `openspec/changes/<change>/tasks.md`; task cross-references use `S0X/Tn` (e.g. `S01/T1`), keeping the `T1..Tn` identifiers of the change's `tasks.md`.
 > **Language:** engineering text in English; operator-facing labels remain approved Spanish.
 
-> **STATE — 2026-12-07.** S02 is PROMOTED to `main` by merge `c03087e`; integration `cf00c17` passed verification in `P2-Test_Imp` but is NOT in `main`; the feature branch HEAD is `822f838`.
-> Migration `0032` was RATIFIED by the owner on 2026-12-07 and APPLIED to operational `p2`: `:5432` serves `0032`, `:8000` runs the promoted code, and R1 (0031 adoption pin vs 0032 expected revision) is CLOSED.
-> S03 is NOT authorized; the next owner action opens S03 under Checkpoint AB (`docs/Seasons.md`), and nothing else is authorized.
-> S02 evidence: §E.88; contract `hashrelation/s02/t09/`; the S01–S02 register is `docs/archive/seasons_history_S01_S02.md`.
+> **STATE — 2026-12-10.** S03 is `COMPLETED_APPROVED` and `ARCHIVED`: `S03` (`77c6be7`) was merged into `main` as `eeb0343`, and `0033` was applied to operational `p2`, which `:8000` now serves.
+> Owner wording: "Authorized for full production promotion (`main` + operational `p2`) and S03 season close"; after checking the live folio list: "I got the 29 folios, go ahead and archive S03".
+> S04 is NOT authorized; it needs its own approval. S01–S02 register: `docs/archive/seasons_history_S01_S02.md`.
 
 ---
 
@@ -38,7 +37,7 @@ Statuses use `docs/Seasons.md` §10.1. **Historical snapshot through T25 (supers
 |---|---|---|---|---|
 | S01 — Identity, Tenant, Authentication & RBAC | `ARCHIVED` (accepted D-136, 2026-11-17; archived D-138, 2026-12-02) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (A/B approved; T1–T20 `[x]` APPROVED; **T21 `[x]` APPROVED D-109**, original evidence plus T21A residual accepted; prerequisite accepted D-106; **T21A `[x]` APPROVED D-108** on D-107 evidence, AC-P09-C complete; **T22 `[x]` APPROVED D-111** on unchanged D-110/§E.43 evidence; **T23 `[x]` APPROVED D-113** on unchanged D-112/§E.45 evidence (focused 10 / related 160 / backend 1151 / SQL 50 PASS; focused MyPy clean, full MyPy eight B-008 only); **T24 `[x]` APPROVED D-114 as a restored-copy rehearsal only** (dependencies T7/T8/T11/T12/T13 APPROVED; §E.46); **T25 `[ ]` AWAITING_OWNER_APPROVAL, API technically FROZEN**; T26–T33 PENDING/unauthorized) | T1–T20 §E.3–§E.36; T21 §E.37; D-101 §E.38; prerequisite preflight §E.39/correction §E.40; T21A §E.41 (56 focused / 170 related / 1134 backend / 50 SQL PASS; MyPy eight B-008 only); separate approvals/dependency check §E.42; T22 §E.43 (7 focused / 251 related / 1141 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.44; T23 §E.45 (10 focused / 160 related / 1151 backend / 50 SQL PASS; focused MyPy clean, full MyPy eight B-008 only) and approval §E.46; T24 authorization/dependency check and gate block §E.46; T24 Phase B §E.49, Phase C §§E.50–E.51, isolated follow-up §E.52, approval §E.53 (rehearsal only); T25 initial comparison §E.54, exception D-115 §E.55, historical timeout §E.56; complete backend1,232/SQL50 PASS, coverage and four fresh reviewer PASS, technical freeze §E.57 (full MyPy retains B-008) | APPROVED (D-136, 2026-11-17; §E.86) |
 | S02 — Three-State Stock Health & Notifications | `CHECKPOINT_C_SIGNED_OFF` (D-163, 2026-12-04); implementation COMPLETE, UNCOMMITTED at HEAD `3046135` | `openspec/changes/2026-12-s02-salud-stock-notificaciones/` (Checkpoints A D-142 and B D-145 approved; T00–T12 complete; untracked, not archived) | T12 (isolated regression, §E.88) | Checkpoint C signed off D-163; commit, `P2-Test_Imp` integration, 0032 rollout and promotion to `main` not authorized |
-| S03 — Direct Unit Consumption, Folios & Activities | `IN_EXECUTION` (Checkpoint AB approved; T01–T04 authorized) | `openspec/changes/2026-12-s03-consumo-directo-folios/` | — | Pending |
+| S03 — Direct Unit Consumption, Folios & Activities | `ARCHIVED` (accepted and archived 2026-12-10) | `openspec/changes/archive/2026-12-s03-consumo-directo-folios/` | T08 | Owner, 2026-12-10 |
 | S04 — Official XLSX Report Adjustments | `NOT_STARTED` | Not determined | — | Pending |
 | S05 — Configuration & Existing Catalog Relocation | `NOT_STARTED` | Not determined | — | Pending |
 | S06 — Real Analytical Metrics Dashboard | `NOT_STARTED` | Not determined | — | Pending |
@@ -170,13 +169,13 @@ implementation_authorized: false   # S01 accepted; archive/commit/S02 require se
 
 ### S03 — Direct Unit Consumption, Folios & Activities (backlog)
 
-- [ ] Preconditions accepted and current consumption model inspected.
-- [ ] Folio/close/Activities clarifications approved.
-- [ ] Atomic DB closure, API contract and idempotency/concurrency tests passed.
-- [ ] Direct-Consumo and Activities FOLIO UI integrated.
-- [ ] Existing consumption XLSX trigger and regression evidence submitted.
-- [ ] Owner explicitly approved S03 final completion.
-- [ ] OpenSpec change archived.
+- [x] Preconditions accepted and current consumption model inspected.
+- [x] Folio/close/Activities clarifications approved.
+- [x] Atomic DB closure, API contract and idempotency/concurrency tests passed.
+- [x] Direct-Consumo and Activities FOLIO UI integrated.
+- [x] Existing consumption XLSX trigger and regression evidence submitted.
+- [x] Owner explicitly approved S03 final completion.
+- [x] OpenSpec change archived.
 
 ### S04 — Official XLSX Report Adjustments (backlog)
 
@@ -449,15 +448,15 @@ See the [S01–S02 execution register archive](archive/seasons_history_S01_S02.m
 
 ## G. NEXT SESSION RESUME CONTEXT
 
-State: S02 promoted to `main` (`c03087e`); `0032` ratified and applied to operational `p2`; R1 closed; S03 `IN_EXECUTION` on branch `S03` (Checkpoint AB approved 2026-12-08; T01–T04 authorized, halt at OWNER GATE #2).
+State: S03 `ARCHIVED` (2026-12-10); `main` `eeb0343`; operational `p2` at `0033`; `:8000` serves `main`. No season is active.
 
 Read first:
 1. `AGENTS.md` — working method, boundaries and verification expectations.
 2. `docs/Seasons.md` §0.4, §2.4 and §2.5 — authority, batch stops and the S03 tier.
-3. `docs/Seasons.md` §5 (S03 scope) and the active change artifacts (`openspec/changes/<change>/`).
-4. `hashrelation/` — frozen S01 (`s01/t25/`) and S02 (`s02/t09/`) contracts.
+3. `docs/Seasons.md` section of the next season and its change artifacts (`openspec/changes/<change>/`).
+4. `hashrelation/` — frozen S01 (`s01/t25/`), S02 (`s02/t09/`) and S03 (`s03/t05/`) contracts.
 
-Next owner action: sign off Checkpoint C (T08 evidence complete; T01–T08 VERIFIED). Promotion to `main` is NOT authorized: `0033` must reach `p2` in the same window as the code, because `EXPECTED_TENANT_REVISION = "0033"` fails closed against the current operational `0032`.
+Next owner action: approve S04 (Checkpoint AB) when wanted. Nothing else is authorized; pushing is not authorized.
 
 ## H. Sync rule (reminder)
 
@@ -465,14 +464,14 @@ One authorized batch at a time (`tasks.md` "Execution protocol" + `docs/Seasons.
 
 ## I. Lean season template (S03–S06)
 
-### S03 — Direct Unit Consumption, Folios & Activities — `IN_EXECUTION`
+### S03 — Direct Unit Consumption, Folios & Activities — `ARCHIVED`
 
 ```
 season: S03
-status: IN_EXECUTION        # Checkpoint AB approved (owner, 2026-12-08): D1–D6 + #1–#7 + [PLAN-P01]=clave_idempotencia body field; OWNER GATE #1 (0033 migration on disposable DBs) authorized; executing T01–T04, halting at OWNER GATE #2 (hashrelation/s03/ freeze)
+status: ARCHIVED            # accepted and archived 2026-12-10
 risk_tier: STRICT           # docs/Seasons.md §2.5
-change: openspec/changes/2026-12-s03-consumo-directo-folios/
-contract: hashrelation/s03/t05/      # freeze target at T05; not yet frozen
+change: openspec/changes/archive/2026-12-s03-consumo-directo-folios/
+contract: hashrelation/s03/t05/      # frozen at T05
 executor: codex (w1:p3)     # GPT-6.2-Astra/Sol high
 verifier: claude (w1:p2)    # Sonnet 5.5 high (independent)
 auditor: opencode (w1:p1)
@@ -501,6 +500,24 @@ verifier: <independent agent/pane or final diff reviewer>
 | T06 | VERIFIED | Frontend Consumo: tabs Inventario/Configuración/Consumo/Actividades (inner view select relabeled **Vista de inventario**), direct **Cerrar consumo** (one POST `/consumos` with per-draft `clave_idempotencia`, rotated only on a real draft change), `Agregar todo` blank quantities, folio notice + **Exportar acta** (`normal|extenso`, closure `acta_id`), export failure retryable without resending, result rendered from local POST state so a failed refetch cannot hide it, legacy drain only with `ABIERTA`; retired cliente hooks/services removed. Gate: `pnpm test` 95 files / 1022 tests, lint, build | Codex (w1:p3, independent) PASS after 3 findings fixed | — |
 | T07 | VERIFIED | Actividades on folios: **FOLIO** select at the top-right of MATERIALES CONSUMIDOS (API-only options, newest-pending default), selection shows the stored snapshot, null historical price renders `—`, registered folio read-only with its `R` folio (association derived from detail ?? summary, closing the list/detail race), empty state with no mock data; **SOLICITANTE(S)** + exact placeholder (payload still `clientes`); folio caches invalidated after closure and activity; dead frontend `/pendiente` code removed (backend route kept). Gate: `pnpm test` 97 files / 1,034 tests, lint, build | Codex (w1:p3, independent) PASS after 1 finding fixed (mutation-proven) | — |
 | T08 | VERIFIED | Checkpoint C validation (single full regression): backend **1620 passed / 0 failed** (23:33), sql_tests 50, mypy 116 files clean, S03 DB/API suites 56, contract suites 26; frontend 97 files / 1,034 tests, lint, build; **47/47 ACs traced** (no MISSING, no weak assertion); 101 changed paths vs `7eea0bf`, 0 out-of-scope; `hashrelation/s01|s02` byte-identical (per-file sha256 + tree); no secrets/env/tenancy weakening; working tree clean | OpenCode (w1:p1) part A + Claude (w1:p2) part B, independent | Checkpoint C (evidence complete; owner sign-off pending) |
+
+### Integration validation in `P2-Test_Imp` (2026-12-10)
+
+- Merge `S03` (`e31b968`) → `P2-Test_Imp` as `8d052a9` (`--no-ff`), clean, tree clean after.
+- Isolated disposable cluster (`initdb`, socket-only, torn down): no active writers to drain; operational `p2` never connected.
+- Revision `0033` applied through the harness chain; upgrade/backfill proven by `test_migracion_0033` (0032 → 0033 with historical `CERRADA` rows: consecutive folios, null prices, history unchanged) and by an explicit query asserting **zero `CERRADA` rows lack a folio**.
+- `uvicorn` boot on the merged code: `/api/v1/health` 200, `EXPECTED_TENANT_REVISION = "0033"`, live OpenAPI **identical** to the frozen `hashrelation/s03/t05` snapshot (78 operations, canonical sha `67031dc0…`).
+- Smoke: inventory read 200 → `POST /consumos` 201 (folio + `acta_id`) → same-key replay 200 with the same folio → `GET /folios` 1 entry → `GET /folios/{n}` 2 stored lines → consumption acta XLSX export opens.
+- Focused suites in `P2-Test_Imp`: 82 passed (migration, S03 BD/API/folios, S01/S02/S03 contracts). Frontend `pnpm build` OK (artifacts not committed).
+- `hashrelation/s01|s02` unchanged vs `cf00c17` (0 diff); S03 change stays **unarchived**; `main` untouched at `9f31464`.
+
+### Production promotion and close (2026-12-10)
+
+- Backup before any change (`pg_dump -Fc` of `p2` and `dms_control`, roles without passwords): `/home/gerar/p2-backups/s03-pre0033-20261210T185425Z/`; both dumps restored cleanly in a disposable cluster.
+- `:8000` was stopped and `p2` had no open transactions. Merge `77c6be7` → `main` as `eeb0343` (`--no-ff`; only `MEMORY.md` conflicted).
+- `0032 → 0033` applied as Alembic offline SQL through `psql` with `SET ROLE p2admin`, single transaction, rehearsed first on the restored backup (schema and backfill identical to online `alembic upgrade head`).
+- Verified on `p2`: `alembic_version` 0033; 0 `CERRADA` without folio (83 folios, 1..83); actas 169, actividades 11, auditoria 1885, all unchanged; runtime role has only SELECT/INSERT on `consumo_folios`.
+- Live: health 200; folio list 401 without session; owner confirmed 29 folios for Unidad 19 while signed in. No synthetic rows were created.
 
 ### Role rotation (owner, 2026-12-08)
 
