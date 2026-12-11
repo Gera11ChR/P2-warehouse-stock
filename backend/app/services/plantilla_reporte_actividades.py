@@ -35,6 +35,7 @@ REGLAS:
 import io
 from collections.abc import Sequence
 from copy import copy
+from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 from math import ceil
 from typing import Any, cast
@@ -213,6 +214,16 @@ def _incrustar_logo(hoja: Worksheet, logo_bytes: bytes, ancho: int, alto: int) -
     hoja.add_image(imagen)
 
 
+def _importe_linea(valor_unitario: float, cantidad_consumida: float) -> Decimal:
+    """Importe de una línea = valor unitario × cantidad (presentación/
+    transporte; aritmética Decimal exacta, REQ-VALOR-003/004). Cantidad cero
+    o vacía -> 0.00."""
+    if cantidad_consumida in (None, 0):
+        return Decimal("0.00")
+    producto = Decimal(str(valor_unitario)) * Decimal(str(cantidad_consumida))
+    return producto.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
 def _llenar_hoja(ws: Worksheet, actividad: ActividadOut, zona: ZoneInfo) -> None:
     """Inyecta los datos de una actividad en su hoja (plan §3.3, pasos 4-6).
 
@@ -288,7 +299,11 @@ def _llenar_hoja(ws: Worksheet, actividad: ActividadOut, zona: ZoneInfo) -> None
             ws.row_dimensions[fila].height = _alto_para_lineas(
                 _lineas_texto(material.descripcion, cpl_material)
             )
-        celda_valor = ws.cell(row=fila, column=9, value=material.valor_unitario)
+        celda_valor = ws.cell(
+            row=fila,
+            column=9,
+            value=_importe_linea(material.valor_unitario, material.cantidad_consumida),
+        )
         celda_valor.number_format = FORMATO_VALOR_UNITARIO
 
     # Actividades realizadas: una por fila, texto envuelto.
