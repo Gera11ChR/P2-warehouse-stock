@@ -40,7 +40,7 @@
 - Limits of subagent permissions: shell is not a sandbox (pytest runs repo code, so test safety relies on the private cluster); agent files are per-worktree, so start OpenCode at the intended worktree root, never `/home/gerar/P2` with implementers; `ask` was only tested non-interactively.
 
 ## Next Steps
-- **S04 closed (2026-12-11).** Change archived at `openspec/changes/archive/2026-12-s04-ajustes-reportes-xlsx/`; evidence in `docs/seasontasks.md` D-164–D-166. Activities XLSX column I now holds `valor_unitario × cantidad` (Decimal, half-up, render time only). Pushing remains unauthorized.
+- **S04 closed (2026-12-11).** Change archived at `openspec/changes/archive/2026-12-s04-ajustes-reportes-xlsx/`; merged into `main` as `eb63234`, served by `:8000`; evidence in `docs/seasontasks.md` D-164–D-167. Activities XLSX column I now holds `valor_unitario × cantidad` (Decimal, half-up, render time only). Pushing remains unauthorized.
 - Staging against real data: disposable cluster on `:55432` + backend `:8001` + Vite `:5174` (`DEV_API_PROXY_TARGET`). A cloned control DB's `organizations.db_host/db_port` still point at `:5432`: repoint them or seed a fresh control DB with new passwords.
 - S04 residuals: stale "tal cual" comments in `plantilla_reporte_actividades.py` (~31–32, ~288); OPS-002.2 says 403/404 but a foreign-tenant Unit id returns 200 + empty list (pre-existing); `cantidad_consumida` not asserted on the JSON list.
 - **S03 closed (2026-12-10).** Change archived at `openspec/changes/archive/2026-12-s03-consumo-directo-folios/`; per-task and promotion evidence in `docs/seasontasks.md` §I. Pre-upgrade backup: `/home/gerar/p2-backups/s03-pre0033-20261210T185425Z/`. Pushing remains unauthorized.
