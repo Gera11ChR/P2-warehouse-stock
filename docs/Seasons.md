@@ -1,7 +1,7 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **CURRENT (2026-12-10):** S03 is `ARCHIVED`: promoted to `main` as `eeb0343`, migration `0033` applied to operational `p2`. S02 was promoted as `c03087e` and `0032` ratified 2026-12-07. S04 is not authorized.
+> **CURRENT (2026-12-11):** S04 is `ARCHIVED` (accepted and archived 2026-12-11; no migration, operational head stays `0033`). S03 was promoted as `eeb0343` and S02 as `c03087e`. S05 is not authorized.
 
 See [historical checkpoint banners](archive/seasons_history_S01_S02.md) for the S01–S02 record.
 
@@ -99,7 +99,7 @@ Restated here from the Constitution, `AGENTS.md` and the S01/S02 baselines, whic
 | `S01` | Identity, Tenant, Authentication & RBAC | Approved baseline and access specification; ratified Constitution §3.4 (v2; now principle 5 and the approved S01 spec) | Central identity/control database + independent operational PostgreSQL database per tenant, secure routing/provisioning/migrations/isolation + trusted RBAC and administrative Users/Permissions UI | `ARCHIVED` (accepted D-136; archived D-138) |
 | `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `CHECKPOINT_C_SIGNED_OFF` (D-163); promoted to `main`; not archived |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | `ARCHIVED` (accepted and archived 2026-12-10) |
-| `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | NOT_STARTED |
+| `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | `ARCHIVED` (accepted and archived 2026-12-11) |
 | `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
 | `S06` | Analytical Metrics Dashboard | `S01`–`S05` reliable sources | Real and scope-correct stock distribution, coverage and valuation | NOT_STARTED |
 
@@ -604,7 +604,7 @@ S01 and S02 passed under the former separate A and B checkpoints; their records 
 | S01 — Tenant/Auth/RBAC | `ARCHIVED` | ☑ (A and B 2026-11-04; amendment D-101) | ☑ (D-136, 2026-11-17) | `openspec/changes/archive/2026-11-s01-identidad-tenant-rbac/` (D-138); `docs/archive/seasons_history_S01_S02.md` |
 | S02 — Stock/Notifications | `CHECKPOINT_C_SIGNED_OFF` | ☑ (A D-142; B D-145) | ☑ (D-163, 2026-12-04) | `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; `hashrelation/s02/t09/`; `main` `c03087e` |
 | S03 — Consumption/Folios/Activities | `ARCHIVED` | ☑ (2026-12-08) | ☑ (2026-12-10) | `openspec/changes/archive/2026-12-s03-consumo-directo-folios/`; `hashrelation/s03/t05/`; `main` `eeb0343` |
-| S04 — XLSX | `NOT_STARTED` | ☐ | ☐ | — |
+| S04 — XLSX | `ARCHIVED` | ☑ (2026-12-10) | ☑ (2026-12-11) | `openspec/changes/archive/2026-12-s04-ajustes-reportes-xlsx/`; no contract change |
 | S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | — |
 | S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | — |
 
@@ -647,12 +647,14 @@ next_season_authorized: false
 
 #### S04 — Approval checklist
 
-- [ ] Existing report templates and exact workbook cells identified.
-- [ ] Two acta column mappings and ambiguous monetary label/cell approved.
-- [ ] Backend `.xlsx` generator adjusted without unwanted template changes.
-- [ ] Numeric/formula, formatting, permission and report regression tests passed.
-- [ ] **Owner explicitly approved S04 final completion.**
-- [ ] OpenSpec change archived and archive link recorded.
+- [x] Existing report templates and exact workbook cells identified.
+- [x] Two acta column mappings and ambiguous monetary label/cell approved.
+- [x] Backend `.xlsx` generator adjusted without unwanted template changes.
+- [x] Numeric/formula, formatting, permission and report regression tests passed.
+- [x] **Owner explicitly approved S04 final completion.** *(2026-12-11)*
+- [x] OpenSpec change archived and archive link recorded: `openspec/changes/archive/2026-12-s04-ajustes-reportes-xlsx/`.
+
+The `Reportes` subsection rename mentioned in §S04.4 was outside the approved S04 scope (`proposal.md` §4) and was not done.
 
 #### S05 — Approval checklist
 

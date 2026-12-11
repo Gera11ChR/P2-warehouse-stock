@@ -17,6 +17,7 @@ import io
 import json
 import time
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any, cast
 from zoneinfo import ZoneInfo
 
@@ -848,11 +849,11 @@ async def test_req_rep_009_xlsx_descargable_y_hojas(
     assert ws["A13"].value == 2.5
     assert ws["B13"].value == "PZ"
     assert ws["C13"].value == "Material A Xlsx"
-    assert ws["I13"].value == 12.34
+    assert Decimal(str(ws["I13"].value)) == Decimal("30.85")
     assert ws["I13"].number_format == "#,##0.00#"
     assert ws["A14"].value == 7
     assert ws["C14"].value == "Material B Xlsx"
-    assert ws["I14"].value == 0.5
+    assert Decimal(str(ws["I14"].value)) == Decimal("3.50")
     assert ws["A25"].value == "Tarea 1"
     assert ws["A26"].value == "Tarea 2"
     assert len(cast(Any, ws)._images) == 1  # logo corporativo
