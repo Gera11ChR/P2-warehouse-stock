@@ -11,6 +11,7 @@ neutralización de fórmulas y eliminación de caracteres ilegales del XLSX.
 import hashlib
 import io
 from datetime import datetime, timezone
+from decimal import Decimal
 from math import ceil
 from typing import Any, cast
 from zoneinfo import ZoneInfo
@@ -111,12 +112,12 @@ def test_req_rep_007_distribucion_basica_de_campos_y_materiales() -> None:
     assert ws["A13"].value == 2.5
     assert ws["B13"].value == "PZ"
     assert ws["C13"].value == "CABLE COAXIAL RG6"
-    assert ws["I13"].value == 12.34
+    assert Decimal(str(ws["I13"].value)) == Decimal("30.85")
     assert ws["I13"].number_format == pa.FORMATO_VALOR_UNITARIO
     assert ws["A14"].value == 7.0
     assert ws["B14"].value == "BOLSA (500 PZ)"
     assert ws["C14"].value == "CONECTOR F"
-    assert ws["I14"].value == 0.5
+    assert Decimal(str(ws["I14"].value)) == Decimal("3.50")
     assert ws["I14"].number_format == pa.FORMATO_VALOR_UNITARIO
 
     assert ws["A25"].value == "Tendido de cable principal"
@@ -128,6 +129,53 @@ def test_req_rep_007_distribucion_basica_de_campos_y_materiales() -> None:
 
     assert ws["C32"].value == "Sin novedad"
     assert ws["A36"].value == "COLABORADORES"
+
+
+@pytest.mark.parametrize(
+    ("valor", "cantidad", "esperado"),
+    [
+        pytest.param(1.005, 1, Decimal("1.01"), id="mitad-hacia-arriba"),
+        pytest.param(0.1, 3, Decimal("0.30"), id="sin-residuo"),
+        pytest.param(12.34, 0, Decimal("0.00"), id="cantidad-cero"),
+    ],
+)
+def test_importe_linea_numerico(valor: float, cantidad: float, esperado: Decimal) -> None:
+    material = _material("MATERIAL", cantidad=cantidad, valor=valor)
+    _, wb = _generar(_actividad(materiales=[material]))
+    celda = wb["R0001"]["I13"]
+    assert celda.data_type == "n"
+    assert Decimal(str(celda.value)) == esperado
+    assert celda.number_format == pa.FORMATO_VALOR_UNITARIO
+
+
+@pytest.mark.parametrize(
+    ("cantidad_materiales", "celda_final", "esperado"),
+    [(11, "I23", Decimal("60.50")), (40, "I52", Decimal("800.00"))],
+)
+def test_importe_linea_en_desborde(
+    cantidad_materiales: int, celda_final: str, esperado: Decimal
+) -> None:
+    materiales = [
+        _material(f"MATERIAL {i}", material_id=i, cantidad=i, valor=i / 2)
+        for i in range(1, cantidad_materiales + 1)
+    ]
+    _, wb = _generar(_actividad(materiales=materiales))
+    celda = wb["R0001"][celda_final]
+    assert celda.data_type == "n"
+    assert Decimal(str(celda.value)) == esperado
+
+
+def test_importe_linea_conserva_encabezado_sin_agregar_totales() -> None:
+    _, wb = _generar(_actividad(materiales=[_material("MATERIAL")]))
+    ws = wb["R0001"]
+    assert ws["I12"].value == "VALOR UNITARIO"
+    for fila in ws.values:
+        for valor in fila:
+            if isinstance(valor, str):
+                assert all(
+                    etiqueta not in valor.upper()
+                    for etiqueta in ("TOTAL", "SUBTOTAL", "IMPORTE")
+                )
 
 
 def test_req_rep_007_fecha_se_escribe_como_texto_sin_prefijo() -> None:
@@ -145,7 +193,10 @@ def test_req_rep_006_plantilla_en_disco_permanece_intacta() -> None:
     modifica en disco (hash sha256 idéntico, incluso con desborde)."""
     ruta = pr.TEMPLATES_DIR / pa.PLANTILLA_ACTIVIDADES
     antes = hashlib.sha256(ruta.read_bytes()).hexdigest()
-    _generar(_actividad(materiales=[_material(f"MATERIAL {i + 1}") for i in range(30)]))
+    _, wb = _generar(
+        _actividad(materiales=[_material(f"MATERIAL {i + 1}") for i in range(30)])
+    )
+    assert Decimal(str(wb["R0001"]["I13"].value)) == Decimal("30.85")
     assert hashlib.sha256(ruta.read_bytes()).hexdigest() == antes
 
 
