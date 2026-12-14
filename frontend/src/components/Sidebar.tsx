@@ -6,6 +6,7 @@ import {
   FileBarChart,
   KeyRound,
   ShieldCheck,
+  Tags,
   Users,
   Wrench,
 } from 'lucide-react'
@@ -31,12 +32,13 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Auditoría', page: 'auditoria', icon: ShieldCheck },
 ]
 
-// T28 (REQ-UI-004): bajo «Configuración» solo «Usuarios» y «Permisos». La
-// gestión de catálogo NO se reubica (S05). El panel de plataforma (PA) es una
-// entrada propia (REQ-UI-008, pantalla en T30).
+// T28 (REQ-UI-004) + S05 (REQ-NAV-001): bajo «Configuración» van «Usuarios»,
+// «Permisos» y «Gestión de catálogo» (reubicada desde Sección General en S05).
+// El panel de plataforma (PA) es una entrada propia (REQ-UI-008, pantalla en T30).
 const CONFIG_ITEMS: NavItem[] = [
   { label: 'Usuarios', page: 'usuarios', icon: Users },
   { label: 'Permisos', page: 'permisos', icon: KeyRound },
+  { label: 'Gestión de catálogo', page: 'catalogo', icon: Tags },
 ]
 const PLATAFORMA_ITEM: NavItem = {
   label: 'Panel de plataforma',

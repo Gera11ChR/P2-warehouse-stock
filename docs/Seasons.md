@@ -1,7 +1,7 @@
 # Seasons.md — DMS-TELECOM WMS PRO
 ## Phased SDD Execution Roadmap, Agent Context & Owner Approval Ledger
 
-> **CURRENT (2026-12-11):** S04 is `ARCHIVED` (accepted and archived 2026-12-11; no migration, operational head stays `0033`). S03 was promoted as `eeb0343` and S02 as `c03087e`. S05 is not authorized.
+> **CURRENT (2026-12-14):** S05 is `ARCHIVED` (accepted, Checkpoint C signed off after owner manual UAT, archived 2026-12-14; no migration, no contract change, operational head stays `0033`; merged into `main`). S04 is `ARCHIVED` (2026-12-11). S03 was promoted as `eeb0343` and S02 as `c03087e`. S06 is not authorized.
 
 See [historical checkpoint banners](archive/seasons_history_S01_S02.md) for the S01–S02 record.
 
@@ -100,7 +100,7 @@ Restated here from the Constitution, `AGENTS.md` and the S01/S02 baselines, whic
 | `S02` | Three-State Stock Health & Notifications | `S01` permissions and tenant context | Deterministic stock color rules + authorized, lifecycle-managed alerts | `CHECKPOINT_C_SIGNED_OFF` (D-163); promoted to `main`; not archived |
 | `S03` | Direct Unit Consumption, Folios & Activities | `S01`; shared inventory transactions | One-step closure + folio-linked consumption and activities | `ARCHIVED` (accepted and archived 2026-12-10) |
 | `S04` | Official XLSX Report Adjustments | `S03`; existing reporting infrastructure | Targeted official templates and correct amount/column mappings | `ARCHIVED` (accepted and archived 2026-12-11) |
-| `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | NOT_STARTED |
+| `S05` | Configuration Navigation & Catalog Relocation | `S01`; existing catalog functions | Existing category/U.M. management relocated, secured and regression-verified | `ARCHIVED` (accepted and archived 2026-12-14, D-175) |
 | `S06` | Analytical Metrics Dashboard | `S01`–`S05` reliable sources | Real and scope-correct stock distribution, coverage and valuation | NOT_STARTED |
 
 ### 1.1 Dependency and change sequencing
@@ -200,7 +200,7 @@ How the stops apply:
 | --- | --- | --- | --- | --- |
 | `S03` — direct consumption: stock mutations, atomicity, non-negative balances | **STRICT** | Implementer MUST differ from verifier | Independent verification of each task; multi-agent review (independent verifier + at least one auditor), full regression and DB-level evidence | AB · §2.4 stops · C |
 | `S04` — XLSX mapping | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB (incl. exact worksheet/cell mapping) · §2.4 stops · C |
-| `S05` — UI catalog relocation | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB · §2.4 stops · C |
+| `S05` — UI catalog relocation | **MULTI-AGENT** (owner, D-169, 2026-12-14; replaces the original single-agent tier) | Claude Planner + Frontend; Codex backend/DB/RBAC verification and independent T02 diff review; OpenCode `DeepSeek 1214` bounded test-only drafts and read-only audits; Pi Coordinator | Independent verification of each task (T01 Codex, T02 Codex, T03 OpenCode sweep + Claude Checkpoint C); final full regression before the season closes | AB · §2.4 stops · C · owner manual UAT |
 | `S06` — read-only dashboard | **SINGLE-AGENT** | One agent executes end to end | Executor verifies each task; final independent diff review + full regression before the season closes | AB (incl. event-inclusion and valuation policy) · §2.4 stops · C |
 
 - **Independent** means the reviewer authored none of the diff under review. Verifiers and auditors do not fix what they review.
@@ -424,7 +424,7 @@ The approved S02 spec governs the remaining cases (including no minimum defined)
 
 ### S05.6 Review focus
 
-**Tier: SINGLE-AGENT (§2.5).** For the executor and the final independent diff review: baseline with no unnecessary migration, administrative permission scope, preserved selectors and references, regression and drift.
+**Tier: MULTI-AGENT (§2.5), amended status-only 2026-12-14 at Checkpoint AB (D-169).** S05 runs under the owner-approved delegation matrix: Pi Coordinator (governance, dispatch, git); Claude Lead Planner, all Frontend tasks and independent Checkpoint C review; Codex backend/DB/RBAC verification and focused gates; OpenCode (`DeepSeek 1214`) bounded test-only drafts and read-only audits. Claude never self-approves its own T02 frontend diff: it is reviewed independently by OpenCode (static sweep, T03) and Codex (independent diff review). No requirement text changes. For the executor and the final independent diff review: baseline with no unnecessary migration, administrative permission scope, preserved selectors and references, regression and drift.
 
 ---
 
@@ -605,7 +605,7 @@ S01 and S02 passed under the former separate A and B checkpoints; their records 
 | S02 — Stock/Notifications | `CHECKPOINT_C_SIGNED_OFF` | ☑ (A D-142; B D-145) | ☑ (D-163, 2026-12-04) | `openspec/changes/2026-12-s02-salud-stock-notificaciones/`; `hashrelation/s02/t09/`; `main` `c03087e` |
 | S03 — Consumption/Folios/Activities | `ARCHIVED` | ☑ (2026-12-08) | ☑ (2026-12-10) | `openspec/changes/archive/2026-12-s03-consumo-directo-folios/`; `hashrelation/s03/t05/`; `main` `eeb0343` |
 | S04 — XLSX | `ARCHIVED` | ☑ (2026-12-10) | ☑ (2026-12-11) | `openspec/changes/archive/2026-12-s04-ajustes-reportes-xlsx/`; no contract change |
-| S05 — Configuration/Catalog | `NOT_STARTED` | ☐ | ☐ | — |
+| S05 — Configuration/Catalog | `ARCHIVED` | ☑ (D-169, 2026-12-14) | ☑ (D-175, 2026-12-14) | `openspec/changes/archive/2026-12-s05-configuracion-reubicacion-catalogo/`; no contract change |
 | S06 — Metrics | `NOT_STARTED` | ☐ | ☐ | — |
 
 ### 10.4 Per-season immutable acceptance record (fill after actual owner approval)
@@ -658,12 +658,12 @@ The `Reportes` subsection rename mentioned in §S04.4 was outside the approved S
 
 #### S05 — Approval checklist
 
-- [ ] Existing catalog CRUD examined and minimal-diff approach approved.
-- [ ] Catalog administration moved under Configuración.
-- [ ] Existing category/U.M. references, permissions and inventory forms retained.
-- [ ] No unnecessary DB/API recreation or stock mutation introduced.
-- [ ] **Owner explicitly approved S05 final completion.**
-- [ ] OpenSpec change archived and archive link recorded.
+- [x] Existing catalog CRUD examined and minimal-diff approach approved. *(Checkpoint AB, D-169)*
+- [x] Catalog administration moved under Configuración. *(T02 APPROVED D-173)*
+- [x] Existing category/U.M. references, permissions and inventory forms retained. *(T01 + T03 evidence; owner manual UAT)*
+- [x] No unnecessary DB/API recreation or stock mutation introduced. *(T03: drift diff exit 0; no `0034`; head `0033`)*
+- [x] **Owner explicitly approved S05 final completion.** *(Checkpoint C signed off 2026-12-14 after manual UAT passed; D-175)*
+- [x] OpenSpec change archived and archive link recorded: `openspec/changes/archive/2026-12-s05-configuracion-reubicacion-catalogo/` (D-175).
 
 #### S06 — Approval checklist
 

@@ -11,7 +11,6 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import SumarCantidadDialog from '../components/SumarCantidadDialog'
 import MoverMaterialDialog from '../components/MoverMaterialDialog'
 import { etiquetaSeccion } from '../utils/seccionLabel'
-import CatalogManagementPanel from '../components/CatalogManagementPanel'
 import { useUms } from '../hooks/useUms'
 import { useSeccionesTransferibles } from '../hooks/useSeccionesTransferibles'
 import { useOperadorRapido } from '../hooks/useOperadorRapido'
@@ -67,7 +66,7 @@ export default function SeccionGeneral({
   })
 
   // Unidades de medida del catálogo (FASE 7): alimentan el select U.M. del
-  // MaterialForm y la gestión de catálogo (CatalogManagementPanel).
+  // MaterialForm. La gestión de catálogo vive en Configuración (S05).
   const { data: ums = [] } = useUms()
 
   // REQ-UI-005: join de PRESENTACIÓN material_id → categoría desde el
@@ -459,20 +458,6 @@ export default function SeccionGeneral({
         onConfirm={handleDelete}
         onCancel={() => setDeleteOpen(false)}
       />
-
-      {/* Gestión de catálogo (FASE 7) — categorías y unidades de medida */}
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="text-lg font-semibold text-slate-800">
-          Gestión de catálogo — Categorías y Unidades de Medida
-        </h3>
-        <p className="mt-1 text-xs text-slate-500">
-          Cree, renombre o desactive (soft-delete) categorías y unidades de
-          medida. La autoridad de validación y RBAC es del backend.
-        </p>
-        <div className="mt-4">
-          <CatalogManagementPanel />
-        </div>
-      </section>
     </div>
   )
 }

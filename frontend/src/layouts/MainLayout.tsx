@@ -20,6 +20,7 @@ const Reportes = lazy(() => import('../pages/Reportes'))
 const Auditoria = lazy(() => import('../pages/Auditoria'))
 const Usuarios = lazy(() => import('../pages/Usuarios'))
 const Permisos = lazy(() => import('../pages/Permisos'))
+const GestionCatalogo = lazy(() => import('../pages/GestionCatalogo'))
 const Plataforma = lazy(() => import('../pages/Plataforma'))
 
 const LABELS: Record<string, string> = {
@@ -31,6 +32,7 @@ const LABELS: Record<string, string> = {
   auditoria: 'Auditoría',
   usuarios: 'Configuración / Usuarios',
   permisos: 'Configuración / Permisos',
+  catalogo: 'Configuración / Gestión de catálogo',
   plataforma: 'Panel de plataforma',
 }
 
@@ -116,6 +118,7 @@ export default function MainLayout() {
               {permitida && route.page === 'auditoria' && <Auditoria />}
               {permitida && route.page === 'usuarios' && <Usuarios />}
               {permitida && route.page === 'permisos' && <Permisos />}
+              {permitida && route.page === 'catalogo' && <GestionCatalogo />}
               {permitida && route.page === 'plataforma' && <Plataforma />}
             </Suspense>
           </main>

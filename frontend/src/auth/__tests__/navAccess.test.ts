@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ORDEN_PAGINAS,
+  PAGE_PERMISSIONS,
   etiquetaRol,
   primeraPaginaVisible,
   puedeVerPagina,
@@ -21,6 +22,7 @@ describe('navAccess — visibilidad por permisos (REQ-UI-004)', () => {
       'auditoria',
       'usuarios',
       'permisos',
+      'catalogo',
     ])
     expect(visibles('SZ')).toEqual(['inventario-por-equipos', 'reportes'])
     expect(visibles('TC')).toEqual(['inventario-por-equipos', 'reportes'])
@@ -34,6 +36,17 @@ describe('navAccess — visibilidad por permisos (REQ-UI-004)', () => {
     expect(puedeVerPagina(PERMISOS_POR_ROL.OA, 'plataforma')).toBe(false)
     expect(puedeVerPagina(PERMISOS_POR_ROL.PA, 'usuarios')).toBe(false)
     expect(puedeVerPagina(PERMISOS_POR_ROL.PA, 'seccion-general')).toBe(false)
+  })
+
+  it('S05: «catalogo» exige catalogo.admin y va tras «permisos» en el orden', () => {
+    expect(PAGE_PERMISSIONS.catalogo).toEqual(['catalogo.admin'])
+    expect(ORDEN_PAGINAS.indexOf('catalogo')).toBe(ORDEN_PAGINAS.indexOf('permisos') + 1)
+    expect(puedeVerPagina(PERMISOS_POR_ROL.OA, 'catalogo')).toBe(true)
+    for (const rol of ['SZ', 'TC', 'PA'] as const) {
+      expect(puedeVerPagina(PERMISOS_POR_ROL[rol], 'catalogo')).toBe(false)
+    }
+    // catalogo.ver sola (selectores) no habilita la pantalla de administración.
+    expect(puedeVerPagina(['catalogo.ver'], 'catalogo')).toBe(false)
   })
 
   it('páginas desconocidas y permisos vacíos nunca son visibles', () => {

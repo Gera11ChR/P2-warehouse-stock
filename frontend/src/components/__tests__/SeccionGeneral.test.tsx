@@ -53,10 +53,6 @@ vi.mock('../../services/inventory', () => ({
     .mockResolvedValue({ valor_total: 1234.5, moneda: 'MXN' }),
 }))
 
-vi.mock('../../components/CatalogManagementPanel', () => ({
-  default: () => <div data-testid="catalog-panel" />,
-}))
-
 function renderConQueryClient() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -102,5 +98,17 @@ describe('SeccionGeneral — simplificación del buscador (REQ-SIMPL-001/002/006
     })
     const grid = posiciones[0].parentElement as HTMLElement
     expect(Array.from(grid.children)).toEqual(posiciones)
+  })
+})
+
+// S05 (AC-NAV-003.1): la gestión de catálogo se reubicó en Configuración.
+describe('SeccionGeneral — sin gestión de catálogo (S05)', () => {
+  it('no renderiza el bloque «Gestión de catálogo» ni el panel de administración', async () => {
+    renderConQueryClient()
+
+    expect(await screen.findByText(/Mostrando 0 de 0 registros/)).toBeTruthy()
+    expect(screen.queryByText(/Gestión de catálogo/i)).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Categorías' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Unidades de Medida' })).toBeNull()
   })
 })
