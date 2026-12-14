@@ -117,7 +117,7 @@ Agent definitions live in [`.opencode/agents/`](.opencode/agents/) (one file eac
 | [`AGENTS.md`](AGENTS.md) | Operational rules, commands, boundaries |
 | [`MEMORY.md`](MEMORY.md) | Current state, decisions, pitfalls |
 | `openspec/changes/<change>/` | Change-specific requirements, plan and tasks (`archive/` is historical) |
-| [`docs/Seasons.md`](docs/Seasons.md), [`docs/seasontasks.md`](docs/seasontasks.md) | Season roadmap, SDD lifecycle, approval ledger and register |
+| [`docs/archive/s01-s06/`](docs/archive/s01-s06/) | Archived S01–S06 season roadmap, context and register (historical, not authoritative) |
 | [`hashrelation/s01/t25/openapi.snapshot.json`](hashrelation/s01/t25/openapi.snapshot.json) | Frozen S01 HTTP contract |
 | [`.opencode/agents/`](.opencode/agents/), [`.opencode/skills/`](.opencode/skills/) | Agent definitions and skills |
 
