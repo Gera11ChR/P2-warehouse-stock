@@ -105,6 +105,38 @@ describe('Sidebar — entradas por permisos', () => {
     expect(screen.queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
   })
 
+  it('S06: «Métricas» es la primera entrada con metricas.ver y navega a «metricas» (AC-UI-001.1)', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    render(
+      <Sidebar
+        current={{ page: 'seccion-general' }}
+        onNavigate={onNavigate}
+        permissions={['inv_general.ver', 'reportes.ver', 'usuarios.admin', 'metricas.ver']}
+      />,
+    )
+    const titulos = within(screen.getByRole('navigation'))
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('title'))
+    expect(titulos).toEqual(['Métricas', 'Sección General', 'Reportes', 'Usuarios'])
+    await user.click(screen.getByRole('button', { name: 'Métricas' }))
+    expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'metricas' }))
+  })
+
+  it('S06: sin metricas.ver (o sin permisos explícitos) no aparece «Métricas»', () => {
+    const { unmount } = render(
+      <Sidebar
+        current={{ page: 'reportes' }}
+        onNavigate={vi.fn()}
+        permissions={['reportes.ver', 'inv_general.ver', 'inv_fo.ver']}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
+    unmount()
+    render(<Sidebar current={{ page: 'seccion-general' }} onNavigate={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
+  })
+
   it('sin permisos explícitos tampoco muestra «Gestión de catálogo»', () => {
     render(<Sidebar current={{ page: 'seccion-general' }} onNavigate={vi.fn()} />)
     expect(screen.queryByText(/cat[aá]logo/i)).not.toBeInTheDocument()

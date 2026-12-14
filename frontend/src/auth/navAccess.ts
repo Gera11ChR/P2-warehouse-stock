@@ -18,6 +18,9 @@ export const PAGE_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
   // catalogo.ver (SZ/TC) solo alimenta los selectores de los formularios.
   catalogo: ['catalogo.admin'],
   plataforma: ['plataforma.admin'],
+  // S06 (Q8/Q10): Métricas exige metricas.ver; el alcance de cada métrica
+  // (General/FO o Unidad asignada) lo decide el servidor.
+  metricas: ['metricas.ver'],
 }
 
 /** Orden de aterrizaje: primera pantalla permitida para la cuenta. */
@@ -28,6 +31,8 @@ export const ORDEN_PAGINAS: readonly string[] = [
   'transferencias',
   'reportes',
   'auditoria',
+  // S06 (D6): tras «auditoria», de modo que ningún rol cambia de aterrizaje.
+  'metricas',
   'usuarios',
   'permisos',
   'catalogo',

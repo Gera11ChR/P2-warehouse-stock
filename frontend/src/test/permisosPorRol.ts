@@ -9,6 +9,7 @@ const COMUNES_TC = [
   'referencia.ver',
   'reportes.ver',
   'catalogo.ver',
+  'metricas.ver',
 ]
 
 export const PERMISOS_POR_ROL = {
@@ -36,6 +37,7 @@ export const PERMISOS_POR_ROL = {
     'usuarios.admin',
     'permisos.admin',
     'auditoria_org.ver',
+    'metricas.ver',
   ],
   SZ: COMUNES_TC,
   TC: [...COMUNES_TC, 'consumo.operar', 'actividades.crear'],

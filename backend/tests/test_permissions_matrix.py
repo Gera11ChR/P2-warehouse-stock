@@ -59,6 +59,9 @@ _ROW_PERMISSIONS: dict[str, tuple[str, ...]] = {
 
 _ROWS_SIN_PERMISO = {"R29", "R30", "R31"}
 
+# S06 spec.md, REQ-SEC-001: fijo para OA e inicial y configurable para SZ/TC.
+_S06_DELTA = {"metricas.ver"}
+
 
 def _cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -154,19 +157,19 @@ def test_annex_a_v4_matrix_equals_permission_data() -> None:
     assert esperado_default[p.ROLE_PA] == set(
         p.ROLE_DEFAULT_PERMISSIONS[p.ROLE_PA]
     )
-    assert esperado_default[p.ROLE_OA] == set(
+    assert esperado_default[p.ROLE_OA] | _S06_DELTA == set(
         p.ROLE_DEFAULT_PERMISSIONS[p.ROLE_OA]
     )
-    assert esperado_inicial[p.ROLE_SZ] == set(
+    assert esperado_inicial[p.ROLE_SZ] | _S06_DELTA == set(
         p.ROLE_INITIAL_PERMISSIONS[p.ROLE_SZ]
     )
-    assert esperado_techo[p.ROLE_SZ] == set(
+    assert esperado_techo[p.ROLE_SZ] | _S06_DELTA == set(
         p.ROLE_CEILING_PERMISSIONS[p.ROLE_SZ]
     )
-    assert esperado_inicial[p.ROLE_TC] == set(
+    assert esperado_inicial[p.ROLE_TC] | _S06_DELTA == set(
         p.ROLE_INITIAL_PERMISSIONS[p.ROLE_TC]
     )
-    assert esperado_techo[p.ROLE_TC] == set(
+    assert esperado_techo[p.ROLE_TC] | _S06_DELTA == set(
         p.ROLE_CEILING_PERMISSIONS[p.ROLE_TC]
     )
 
@@ -199,16 +202,16 @@ def test_register_initial_values_equal_data() -> None:
         assert _permitido_config(ceiling), (row_id, ceiling)
         esperado[role].add(codigo)
 
-    assert esperado[p.ROLE_SZ] == set(
+    assert esperado[p.ROLE_SZ] | _S06_DELTA == set(
         p.ROLE_INITIAL_PERMISSIONS[p.ROLE_SZ]
     )
-    assert esperado[p.ROLE_TC] == set(
+    assert esperado[p.ROLE_TC] | _S06_DELTA == set(
         p.ROLE_INITIAL_PERMISSIONS[p.ROLE_TC]
     )
 
 
 def test_permission_data_integrity() -> None:
-    assert len(p.ALL_PERMISSIONS) == 24
+    assert len(p.ALL_PERMISSIONS) == 25
     assert p.VALID_ROLES == set(p.ROLE_DEFAULT_PERMISSIONS)
     assert p.VALID_ROLES == set(p.VALID_ROLES)
     for role, codes in p.ROLE_DEFAULT_PERMISSIONS.items():

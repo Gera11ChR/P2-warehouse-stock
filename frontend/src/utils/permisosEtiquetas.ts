@@ -21,6 +21,7 @@ const ETIQUETAS: Readonly<Record<string, string>> = {
   'referencia.write': 'Referencia: modificar',
   'reportes.ver': 'Reportes: ver',
   'auditoria_op.ver': 'Auditoría operativa: ver',
+  'metricas.ver': 'Métricas: ver',
   'usuarios.admin': 'Usuarios: administrar',
   'permisos.admin': 'Permisos: administrar',
   'auditoria_org.ver': 'Auditoría de la organización: ver',
