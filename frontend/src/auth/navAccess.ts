@@ -14,6 +14,9 @@ export const PAGE_PERMISSIONS: Readonly<Record<string, readonly string[]>> = {
   auditoria: ['auditoria_op.ver'],
   usuarios: ['usuarios.admin'],
   permisos: ['permisos.admin'],
+  // S05 (REQ-NAV-001/002): la administración de catálogo exige catalogo.admin;
+  // catalogo.ver (SZ/TC) solo alimenta los selectores de los formularios.
+  catalogo: ['catalogo.admin'],
   plataforma: ['plataforma.admin'],
 }
 
@@ -27,6 +30,7 @@ export const ORDEN_PAGINAS: readonly string[] = [
   'auditoria',
   'usuarios',
   'permisos',
+  'catalogo',
   'plataforma',
 ]
 

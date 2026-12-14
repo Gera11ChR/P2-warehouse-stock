@@ -19,6 +19,7 @@ vi.mock('../../pages/InventarioPorEquipos', async () => {
           Página Inventario por Unidad
           <button onClick={() => ir?.({ page: 'usuarios' })}>forzar-usuarios</button>
           <button onClick={() => ir?.({ page: 'auditoria' })}>forzar-auditoria</button>
+          <button onClick={() => ir?.({ page: 'catalogo' })}>forzar-catalogo</button>
           <button onClick={() => ir?.({ page: 'reportes' })}>ir-reportes</button>
         </div>
       )
@@ -27,9 +28,23 @@ vi.mock('../../pages/InventarioPorEquipos', async () => {
 })
 vi.mock('../../pages/Transferencias', () => ({ default: () => <div>Página Transferencias</div> }))
 vi.mock('../../pages/Reportes', () => ({ default: () => <div>Página Reportes</div> }))
-vi.mock('../../pages/Plataforma', () => ({ default: () => <h1>Panel de plataforma</h1> }))
+vi.mock('../../pages/Plataforma', async () => {
+  const { useAppNavigation } = await import('../../hooks/useAppNavigation')
+  return {
+    default: function PaginaPlataforma() {
+      const ir = useAppNavigation()
+      return (
+        <div>
+          <h1>Panel de plataforma</h1>
+          <button onClick={() => ir?.({ page: 'catalogo' })}>forzar-catalogo-pa</button>
+        </div>
+      )
+    },
+  }
+})
 vi.mock('../../pages/Usuarios', () => ({ default: () => <h1>Usuarios</h1> }))
 vi.mock('../../pages/Permisos', () => ({ default: () => <h1>Permisos</h1> }))
+vi.mock('../../pages/GestionCatalogo', () => ({ default: () => <h1>Gestión de catálogo</h1> }))
 vi.mock('../../pages/Auditoria', () => ({ default: () => <div>Página Auditoría</div> }))
 // S02 T11: la campana del encabezado consulta GET /notificaciones; aquí no se
 // prueba la campana (ver NotificationBell.test.tsx), solo se evita la red.
@@ -121,7 +136,7 @@ describe('MainLayout — encabezado de contexto (AC-UI-002.1)', () => {
 })
 
 describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
-  it('Administrador: seis pantallas operativas y «Configuración» con Usuarios y Permisos', () => {
+  it('Administrador: seis pantallas operativas y «Configuración» con Usuarios, Permisos y Gestión de catálogo', () => {
     montar(usuario('OA'))
     expect(entradas()).toEqual([
       'Sección General',
@@ -132,11 +147,16 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
       'Auditoría',
       'Usuarios',
       'Permisos',
+      'Gestión de catálogo',
     ])
+    // S05 (AC-NAV-001.1): la gestión de catálogo se reubica bajo Configuración,
+    // después de Usuarios y Permisos.
     const grupo = within(nav()).getByRole('group', { name: 'Configuración' })
-    expect(within(grupo).getAllByRole('button')).toHaveLength(2)
-    // La gestión de catálogo NO se reubica bajo Configuración.
-    expect(within(nav()).queryByText(/cat[aá]logo/i)).not.toBeInTheDocument()
+    expect(within(grupo).getAllByRole('button').map((b) => b.getAttribute('title'))).toEqual([
+      'Usuarios',
+      'Permisos',
+      'Gestión de catálogo',
+    ])
     expect(within(nav()).queryByText('Panel de plataforma')).not.toBeInTheDocument()
     expect(screen.getByText('Página Sección General')).toBeInTheDocument()
   })
@@ -144,6 +164,7 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
   it('Administrador de Plataforma: solo el panel de plataforma, sin pantallas operativas', () => {
     montar(usuario('PA'))
     expect(entradas()).toEqual(['Panel de plataforma'])
+    expect(within(nav()).queryByText(/cat[aá]logo/i)).not.toBeInTheDocument()
     expect(screen.queryByText('Página Sección General')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Panel de plataforma' })).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(/Buscar materiales/)).not.toBeInTheDocument()
@@ -156,6 +177,8 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
       expect(entradas()).toEqual(['Inventario por Unidad', 'Reportes'])
       expect(screen.getByText('Página Inventario por Unidad')).toBeInTheDocument()
       expect(screen.queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
+      // S05 (AC-NAV-002.1): catalogo.ver solo alimenta selectores; sin entrada.
+      expect(within(nav()).queryByText(/cat[aá]logo/i)).not.toBeInTheDocument()
       expect(screen.queryByPlaceholderText(/Buscar materiales/)).not.toBeInTheDocument()
     },
   )
@@ -174,6 +197,20 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
     )
     await user.click(within(nav()).getByRole('button', { name: 'Permisos' }))
     expect(await screen.findByRole('heading', { name: 'Permisos' })).toBeInTheDocument()
+  })
+
+  it('Administrador: navegar a Gestión de catálogo muestra su pantalla y migas (AC-NAV-001.1)', async () => {
+    const user = userEvent.setup()
+    montar(usuario('OA'))
+    await user.click(within(nav()).getByRole('button', { name: 'Gestión de catálogo' }))
+    expect(await screen.findByRole('heading', { name: 'Gestión de catálogo' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ruta actual' })).toHaveTextContent(
+      'Configuración / Gestión de catálogo',
+    )
+    expect(within(nav()).getByRole('button', { name: 'Gestión de catálogo' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('permisos configurados: una cuenta SZ con inv_fo.ver ve Inventario FO', async () => {
@@ -197,12 +234,55 @@ describe('MainLayout — navegación denegada y estado de sesión', () => {
     await screen.findByText('Página Inventario por Unidad')
     await user.click(screen.getByRole('button', { name: 'forzar-usuarios' }))
     await user.click(screen.getByRole('button', { name: 'forzar-auditoria' }))
-    // Sigue en la misma pantalla: ni Usuarios ni Auditoría se montaron.
+    await user.click(screen.getByRole('button', { name: 'forzar-catalogo' }))
+    // Sigue en la misma pantalla: ni Usuarios, ni Auditoría, ni Gestión de
+    // catálogo (AC-NAV-002.1) se montaron.
     expect(screen.getByText('Página Inventario por Unidad')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Usuarios' })).not.toBeInTheDocument()
     expect(screen.queryByText('Página Auditoría')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Gestión de catálogo' }),
+    ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'ir-reportes' }))
     expect(await screen.findByText('Página Reportes')).toBeInTheDocument()
+  })
+
+  it.each(['SZ', 'TC'] as const)(
+    '%s: navegar a «catalogo» se ignora aunque tenga catalogo.ver (AC-NAV-002.1)',
+    async (rol) => {
+      const user = userEvent.setup()
+      montar(usuario(rol))
+      await screen.findByText('Página Inventario por Unidad')
+      await user.click(screen.getByRole('button', { name: 'forzar-catalogo' }))
+      expect(screen.getByText('Página Inventario por Unidad')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'Gestión de catálogo' }),
+      ).not.toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: 'Ruta actual' })).not.toHaveTextContent(
+        /cat[aá]logo/i,
+      )
+    },
+  )
+
+  it('PA: navegar a «catalogo» se ignora y sigue en el Panel de plataforma (AC-NAV-002.1)', async () => {
+    const user = userEvent.setup()
+    montar(usuario('PA'))
+    expect(await screen.findByRole('heading', { name: 'Panel de plataforma' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'forzar-catalogo-pa' }))
+    expect(screen.getByRole('heading', { name: 'Panel de plataforma' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Gestión de catálogo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ruta actual' })).toHaveTextContent(
+      'Panel de plataforma',
+    )
+    expect(screen.getByRole('navigation', { name: 'Ruta actual' })).not.toHaveTextContent(
+      /cat[aá]logo/i,
+    )
+    expect(within(nav()).getByRole('button', { name: 'Panel de plataforma' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
   })
 
   it('el cambio de cuenta reconstruye la navegación con los permisos de la nueva sesión', () => {
