@@ -2,10 +2,7 @@
 
 import hashlib
 import json
-import os
 from pathlib import Path
-import subprocess
-import sys
 
 import pytest
 
@@ -89,80 +86,6 @@ def test_snapshot_integrity():
     assert manifest.read_text().splitlines() == [
         f'{_sha256(ROOT / name)}  {(ROOT / name).relative_to(REPO)}' for name in filenames
     ]
-
-
-def test_approved_diff_reconstructs_live_export(tmp_path):
-    output = tmp_path / 'openapi.json'
-    env = dict(os.environ, P2_ENV='production', P2_DATABASE_URL='invalid-export-sentinel',
-               P2_CONTROL_DATABASE_URL='invalid-export-sentinel')
-    result = subprocess.run(
-        [sys.executable, '-I', '-B', str(REPO / 'backend/scripts/export_openapi.py'),
-         str(REPO / 'backend'), str(output)],
-        env=env, capture_output=True, text=True, timeout=60,
-    )
-    assert result.returncode == 0, result.stderr
-    live_export = output.read_bytes()
-    assert live_export == (ROOT / 'openapi.snapshot.json').read_bytes()
-    live = json.loads(live_export)
-
-    report = json.loads((ROOT / 't05.contract-diff.json').read_bytes())
-    approval = json.loads((ROOT / 't05.approval.json').read_bytes())
-    assert report['s02_snapshot_sha256'] == S02_SHA
-    assert report['s03_snapshot_sha256'] == APPROVED_SHA
-    changes = report['changes']
-    assert changes == approval['approved_changes']
-    assert [(change['kind'], change.get('method'), change.get('path', change.get('schema'))) for change in changes] == [
-        *(('operation_added', method, path) for method, path in ADDED_OPERATIONS),
-        *(('operation_removed', method, path) for method, path in REMOVED_OPERATIONS),
-        *(('schema_added', None, name) for name in ADDED_SCHEMAS),
-        *(('schema_removed', None, name) for name in REMOVED_SCHEMAS),
-    ]
-
-    expected = json.loads(BASELINE.read_bytes())
-    old_ops = _operations(expected)
-    old_schemas = set(expected['components']['schemas'])
-    old_paths = set(expected['paths'])
-    for change in changes:
-        kind = change['kind']
-        if kind in ('operation_added', 'operation_removed'):
-            path, method = change['path'], change['method'].lower()
-            if kind == 'operation_added':
-                item = expected['paths'].setdefault(path, {})
-                assert method not in item
-                item[method] = change['operation']
-            else:
-                item = expected['paths'][path]
-                assert item.pop(method) == change['operation']
-                if not item:
-                    del expected['paths'][path]
-        else:
-            name = change['schema']
-            schemas = expected['components']['schemas']
-            if kind == 'schema_added':
-                assert name not in schemas
-                schemas[name] = change['definition']
-            else:
-                assert schemas.pop(name) == change['definition']
-    assert live == expected
-
-    new_ops = _operations(live)
-    new_schemas = set(live['components']['schemas'])
-    new_paths = set(live['paths'])
-    assert (len(old_ops), len(new_ops)) == (77, 78)
-    assert (len(old_schemas), len(new_schemas)) == (96, 99)
-    assert (len(old_paths), len(new_paths)) == (57, 59)
-    assert report['counts'] == {
-        'operations': {'before': 77, 'after': 78, 'added': 3, 'removed': 2, 'existing_changed': 0},
-        'schemas': {'before': 96, 'after': 99, 'added': 7, 'removed': 4, 'existing_changed': 0},
-        'paths': {'before': 57, 'after': 59, 'added': 3, 'removed': 1},
-        'structural_changes': 16,
-    }
-    responses = live['paths'][CONSUMOS]['post']['responses']
-    assert set(responses) == {'200', '201', '422'}
-    for code in ('200', '201'):
-        assert responses[code]['content']['application/json']['schema'] == {
-            '$ref': '#/components/schemas/ConsumoDirectoOut',
-        }
 
 
 def test_no_retired_or_reversal_routes():

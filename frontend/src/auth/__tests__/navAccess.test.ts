@@ -20,12 +20,13 @@ describe('navAccess — visibilidad por permisos (REQ-UI-004)', () => {
       'transferencias',
       'reportes',
       'auditoria',
+      'metricas',
       'usuarios',
       'permisos',
       'catalogo',
     ])
-    expect(visibles('SZ')).toEqual(['inventario-por-equipos', 'reportes'])
-    expect(visibles('TC')).toEqual(['inventario-por-equipos', 'reportes'])
+    expect(visibles('SZ')).toEqual(['inventario-por-equipos', 'reportes', 'metricas'])
+    expect(visibles('TC')).toEqual(['inventario-por-equipos', 'reportes', 'metricas'])
   })
 
   it('solo OA ve Usuarios/Permisos y solo PA el panel de plataforma', () => {
@@ -47,6 +48,20 @@ describe('navAccess — visibilidad por permisos (REQ-UI-004)', () => {
     }
     // catalogo.ver sola (selectores) no habilita la pantalla de administración.
     expect(puedeVerPagina(['catalogo.ver'], 'catalogo')).toBe(false)
+  })
+
+  it('S06: «metricas» exige metricas.ver, va tras «auditoria» y PA no la ve (AC-UI-001.1)', () => {
+    expect(PAGE_PERMISSIONS.metricas).toEqual(['metricas.ver'])
+    expect(ORDEN_PAGINAS.indexOf('metricas')).toBe(ORDEN_PAGINAS.indexOf('auditoria') + 1)
+    for (const rol of ['OA', 'SZ', 'TC'] as const) {
+      expect(puedeVerPagina(PERMISOS_POR_ROL[rol], 'metricas')).toBe(true)
+    }
+    expect(puedeVerPagina(PERMISOS_POR_ROL.PA, 'metricas')).toBe(false)
+    // Los permisos de lectura de inventario no la habilitan por sí solos.
+    expect(puedeVerPagina(['inv_general.ver', 'inv_fo.ver', 'unidad_inv.ver'], 'metricas')).toBe(false)
+    // Ningún rol cambia de pantalla de aterrizaje (D6); con solo metricas.ver aterriza en ella.
+    expect(primeraPaginaVisible(PERMISOS_POR_ROL.SZ)).toBe('inventario-por-equipos')
+    expect(primeraPaginaVisible(['metricas.ver'])).toBe('metricas')
   })
 
   it('páginas desconocidas y permisos vacíos nunca son visibles', () => {

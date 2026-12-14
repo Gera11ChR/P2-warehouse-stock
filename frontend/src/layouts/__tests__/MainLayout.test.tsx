@@ -21,6 +21,7 @@ vi.mock('../../pages/InventarioPorEquipos', async () => {
           <button onClick={() => ir?.({ page: 'auditoria' })}>forzar-auditoria</button>
           <button onClick={() => ir?.({ page: 'catalogo' })}>forzar-catalogo</button>
           <button onClick={() => ir?.({ page: 'reportes' })}>ir-reportes</button>
+          <button onClick={() => ir?.({ page: 'metricas' })}>ir-metricas</button>
         </div>
       )
     },
@@ -37,6 +38,7 @@ vi.mock('../../pages/Plataforma', async () => {
         <div>
           <h1>Panel de plataforma</h1>
           <button onClick={() => ir?.({ page: 'catalogo' })}>forzar-catalogo-pa</button>
+          <button onClick={() => ir?.({ page: 'metricas' })}>forzar-metricas-pa</button>
         </div>
       )
     },
@@ -46,6 +48,7 @@ vi.mock('../../pages/Usuarios', () => ({ default: () => <h1>Usuarios</h1> }))
 vi.mock('../../pages/Permisos', () => ({ default: () => <h1>Permisos</h1> }))
 vi.mock('../../pages/GestionCatalogo', () => ({ default: () => <h1>Gestión de catálogo</h1> }))
 vi.mock('../../pages/Auditoria', () => ({ default: () => <div>Página Auditoría</div> }))
+vi.mock('../../pages/Metricas', () => ({ default: () => <h1>Página Métricas</h1> }))
 // S02 T11: la campana del encabezado consulta GET /notificaciones; aquí no se
 // prueba la campana (ver NotificationBell.test.tsx), solo se evita la red.
 vi.mock('../../services/notificaciones', () => ({
@@ -139,6 +142,7 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
   it('Administrador: seis pantallas operativas y «Configuración» con Usuarios, Permisos y Gestión de catálogo', () => {
     montar(usuario('OA'))
     expect(entradas()).toEqual([
+      'Métricas',
       'Sección General',
       'Inventario FO',
       'Inventario por Unidad',
@@ -174,7 +178,7 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
     '%s: sin Sección General, FO, Transferencias, Auditoría, Usuarios ni Permisos; aterriza en Unidad',
     (rol) => {
       montar(usuario(rol))
-      expect(entradas()).toEqual(['Inventario por Unidad', 'Reportes'])
+      expect(entradas()).toEqual(['Métricas', 'Inventario por Unidad', 'Reportes'])
       expect(screen.getByText('Página Inventario por Unidad')).toBeInTheDocument()
       expect(screen.queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
       // S05 (AC-NAV-002.1): catalogo.ver solo alimenta selectores; sin entrada.
@@ -215,9 +219,29 @@ describe('MainLayout — navegación por rol (AC-UI-004.1)', () => {
 
   it('permisos configurados: una cuenta SZ con inv_fo.ver ve Inventario FO', async () => {
     montar(usuario('SZ', { permissions: [...PERMISOS_POR_ROL.SZ, 'inv_fo.ver'] }))
-    expect(entradas()).toEqual(['Inventario FO', 'Inventario por Unidad', 'Reportes'])
+    expect(entradas()).toEqual(['Métricas', 'Inventario FO', 'Inventario por Unidad', 'Reportes'])
     expect(await screen.findByText('Página Inventario FO')).toBeInTheDocument()
   })
+
+  it.each(['OA', 'SZ', 'TC'] as const)(
+    '%s: «Métricas» primero; abre la página con migas y no cambia el aterrizaje (AC-UI-001.1)',
+    async (rol) => {
+      const user = userEvent.setup()
+      montar(usuario(rol))
+      expect(entradas()[0]).toBe('Métricas')
+      // D6: el aterrizaje sigue siendo la primera pantalla de ORDEN_PAGINAS.
+      expect(
+        await screen.findByText(rol === 'OA' ? 'Página Sección General' : 'Página Inventario por Unidad'),
+      ).toBeInTheDocument()
+      await user.click(within(nav()).getByRole('button', { name: 'Métricas' }))
+      expect(await screen.findByRole('heading', { name: 'Página Métricas' })).toBeInTheDocument()
+      expect(screen.getByRole('navigation', { name: 'Ruta actual' })).toHaveTextContent('Métricas')
+      expect(within(nav()).getByRole('button', { name: 'Métricas' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+    },
+  )
 
   it('cuenta sin ningún permiso: mensaje determinista y sin entradas', () => {
     montar(usuario('TC', { permissions: [] }))
@@ -283,6 +307,28 @@ describe('MainLayout — navegación denegada y estado de sesión', () => {
       'aria-current',
       'page',
     )
+  })
+
+  it('PA: sin «Métricas»; navegar a «metricas» se ignora (AC-UI-001.1)', async () => {
+    const user = userEvent.setup()
+    montar(usuario('PA'))
+    expect(await screen.findByRole('heading', { name: 'Panel de plataforma' })).toBeInTheDocument()
+    expect(within(nav()).queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'forzar-metricas-pa' }))
+    expect(screen.queryByRole('heading', { name: 'Página Métricas' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Ruta actual' })).toHaveTextContent(
+      'Panel de plataforma',
+    )
+  })
+
+  it('sin metricas.ver: navegar a «metricas» se ignora; con él, navega', async () => {
+    const user = userEvent.setup()
+    montar(usuario('TC', { permissions: PERMISOS_POR_ROL.TC.filter((p) => p !== 'metricas.ver') }))
+    await screen.findByText('Página Inventario por Unidad')
+    expect(entradas()).not.toContain('Métricas')
+    await user.click(screen.getByRole('button', { name: 'ir-metricas' }))
+    expect(screen.getByText('Página Inventario por Unidad')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Página Métricas' })).not.toBeInTheDocument()
   })
 
   it('el cambio de cuenta reconstruye la navegación con los permisos de la nueva sesión', () => {

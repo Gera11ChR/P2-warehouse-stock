@@ -6,6 +6,7 @@ import type {
   TipoMovimiento,
 } from '../types'
 import type { ReporteTipo } from '../utils/reporteExport'
+import type { MetricasScope } from '../schemas/metricas'
 import type {
   MoverMaterialPayload,
   SumarCantidadPayload,
@@ -79,6 +80,12 @@ export const queryKeys = {
   referencia: (equipoId: number) => ['referencia', equipoId] as const,
   /** Campana de notificaciones (GET /notificaciones; S02 T11). */
   notificaciones: () => ['notificaciones'] as const,
+  /** Métricas S06 (solo lectura; sin invalidaciones: Q11, `staleTime` global). */
+  metricasEstadoStock: () => ['metricas', 'estado-stock'] as const,
+  metricasCobertura: (scope: MetricasScope, equipoId: number | null) =>
+    ['metricas', 'cobertura', scope, equipoId] as const,
+  metricasValorCategoria: (scope: MetricasScope, equipoId: number | null) =>
+    ['metricas', 'valor-categoria', scope, equipoId] as const,
 }
 
 /** Campana (REQ-NOTIF-012): recarga los avisos visibles desde el servidor. */

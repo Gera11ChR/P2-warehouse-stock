@@ -65,6 +65,13 @@ _LEGACY_ROUTES = frozenset(
     }
 )
 _MISSING_ID = 987654321
+# S06 spec.md, REQ-SEC-001/002: gate base y alcance general_fo por defecto.
+_S06_ROUTES = {
+    ("GET", "/api/v1/metricas/estado-stock"),
+    ("GET", "/api/v1/metricas/cobertura"),
+    ("GET", "/api/v1/metricas/valor-categoria"),
+}
+_GENERAL_FO = {Permission.INV_GENERAL_VER, Permission.INV_FO_VER}
 
 
 @dataclass(frozen=True)
@@ -387,6 +394,11 @@ def test_REQ_RBAC_006_route_inventory_is_explicit() -> None:
         ("POST", "/api/v1/auth/totp/verify"),
     } == set(ROUTE_PERMISSIONS)
     assert len(ROUTE_PERMISSIONS) >= 41
+    assert {route for route in reales if route[1].startswith("/api/v1/metricas/")} == _S06_ROUTES
+    for route in _S06_ROUTES:
+        assert ROUTE_PERMISSIONS[route] == {Permission.METRICAS_VER}
+        assert route not in ROUTE_MFA
+        assert route not in ROUTES_REQUIRE_ALL_PERMISSIONS
 
 
 @pytest.mark.parametrize(
@@ -420,6 +432,10 @@ async def test_REQ_RBAC_002_AC_P09_A_role_route_matrix(
                 assert denied.json()["error"]["code"] == "MFA_REQUIRED"
                 await client.elevate()
             response = await _request(client, method, template, rbac_world)
+            if (method, template) in _S06_ROUTES:
+                expected = 200 if _GENERAL_FO <= state.permissions else 403
+                assert response.status_code == expected, (state.label, template, response.text)
+                continue
             assert response.status_code in _OK_STATUSES, (
                 state.label,
                 method,

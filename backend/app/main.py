@@ -19,6 +19,7 @@ from app.api.v1 import (
     fibra,
     folios,
     inventario,
+    metricas,
     movimientos,
     notificaciones,
     organizacion,
@@ -79,6 +80,7 @@ app.include_router(auth_router, prefix="/api/v1")
 for router in (
     catalog.router,
     inventario.router,
+    metricas.router,
     movimientos.router,
     notificaciones.router,
     cancelaciones.router,
