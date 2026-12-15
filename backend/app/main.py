@@ -34,7 +34,7 @@ from app.api.v1 import (
 )
 from app.auth.errors import AuthenticationError, MfaRequiredError
 from app.auth.router import router as auth_router
-from app.config import ENV, settings
+from app.config import ENV, FRONTEND_DIST, settings
 from app.control.audit import SecurityEventKind, write_security_event
 from app.errors import (
     AuthorizationError,
@@ -43,6 +43,7 @@ from app.errors import (
     MovimientoStateError,
 )
 from app.security import authorize
+from app.spa import spa_mount
 from app.telemetry import emit_log, new_trace_id, trace_id_var
 from app.tenancy.errors import TenantRoutingError
 
@@ -332,3 +333,10 @@ async def request_validation_handler(
     else:
         errores = jsonable_encoder(_sanitizar_floats_no_finitos(exc.errors()))
     return JSONResponse(status_code=422, content={"detail": errores})
+
+
+# red-deploy (REQ-APP-001/002): build del frontend en el mismo origen, solo si
+# P2_FRONTEND_DIST está definido. Va al final: ``SpaMount`` nunca coincide con
+# ``/api`` y no forma parte del esquema OpenAPI.
+if FRONTEND_DIST is not None:
+    app.router.routes.append(spa_mount(FRONTEND_DIST))

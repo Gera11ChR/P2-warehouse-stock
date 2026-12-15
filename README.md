@@ -75,6 +75,8 @@ pnpm dev                              # http://127.0.0.1:5173, proxies /api to 1
 
 `frontend/.env.example` documents optional overrides (`VITE_API_BASE_URL`, `DEV_API_PROXY_TARGET`, `DEV_SERVER_HOST`, `DEV_SERVER_PORT`); the defaults work for local development.
 
+**LAN deployment** (operators on other devices, HTTPS, same origin): see [`deploy/lan/README.md`](deploy/lan/README.md).
+
 ### Tests and checks
 
 ```bash

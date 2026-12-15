@@ -169,6 +169,18 @@ class Settings(BaseSettings):
     allowed_origins: CommaSeparated = Field(
         default_factory=lambda: list(_DEFAULT_ALLOWED_ORIGINS)
     )
+    # red-deploy (REQ-APP-001..003): build del frontend servido en el mismo
+    # origen. Sin valor (o vacío) no se monta ninguna ruta estática.
+    frontend_dist: Path | None = Field(
+        default=None, validation_alias="P2_FRONTEND_DIST"
+    )
+
+    @field_validator("frontend_dist", mode="before")
+    @classmethod
+    def _dist_vacio_es_none(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("reportes_tz", mode="before")
     @classmethod
@@ -262,6 +274,17 @@ def validate_settings(config: Settings) -> None:
             "fuera del loopback de development"
         )
 
+    if config.frontend_dist is not None:
+        dist = config.frontend_dist.resolve()
+        index = dist / "index.html"
+        if not (
+            dist.is_dir() and index.is_file() and not index.is_symlink()
+        ):
+            raise ConfigError(
+                "P2_FRONTEND_DIST no contiene un build válido (index.html)"
+            )
+        config.frontend_dist = dist
+
     tenant_limit = config.tenant_pool_size + config.tenant_max_overflow
     tenant_ceiling = config.tenant_engine_cache_size * tenant_limit
     if not tenant_limit <= config.tenant_global_connection_limit <= (
@@ -313,3 +336,4 @@ TOTP_CLOSED_CHALLENGE_WINDOW_SECONDS = (
 TOTP_ELEVATION_BLOCK_SECONDS = settings.totp_elevation_block_seconds
 REPORTES_TZ = settings.reportes_tz
 ALLOWED_ORIGINS = settings.allowed_origins
+FRONTEND_DIST = settings.frontend_dist
