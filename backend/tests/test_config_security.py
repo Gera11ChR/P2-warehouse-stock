@@ -20,6 +20,7 @@ _S01_ENV_KEYS = (
     "P2_TENANT_SECRETS_FILE",
     "P2_DATABASE_URL",
     "ALLOWED_ORIGINS",
+    "P2_FRONTEND_DIST",
 )
 
 
@@ -229,3 +230,97 @@ def test_REQ_AUTHN_010_mensaje_de_error_sin_secreto(
     with pytest.raises(ConfigError, match="MFA_ENCRYPTION_KEY") as exc:
         validate_settings(config)
     assert key not in str(exc.value)
+
+
+# ── red-deploy (REQ-APP-003, REQ-SEC-001) ──────────────────────────────────
+_LAN_HTTPS = "https://192.0.2.10:8443"  # RFC 5737, documentación
+
+
+def test_red_deploy_SEC_001_1_origen_lan_http_rechazado() -> None:
+    key = Fernet.generate_key().decode()
+    result = _import_config(
+        _clean_env(
+            P2_ENV="production",
+            P2_MFA_ENCRYPTION_KEY=key,
+            ALLOWED_ORIGINS="http://192.0.2.10:8443",
+        )
+    )
+    assert result.returncode != 0
+    assert "Secure" in result.stderr
+    assert key not in result.stdout + result.stderr
+
+
+def test_red_deploy_SEC_001_2_origen_lan_https_aceptado(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<!doctype html>")
+    key = Fernet.generate_key().decode()
+    result = _import_config(
+        _clean_env(
+            P2_ENV="production",
+            P2_MFA_ENCRYPTION_KEY=key,
+            ALLOWED_ORIGINS=_LAN_HTTPS,
+            P2_FRONTEND_DIST=str(tmp_path),
+        )
+    )
+    assert result.returncode == 0, result.stderr
+    assert key not in result.stdout + result.stderr
+
+
+def test_red_deploy_APP_002_dist_ausente_o_vacio_es_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config = _local_settings(monkeypatch)
+    validate_settings(config)
+    assert config.frontend_dist is None
+
+    monkeypatch.setenv("P2_FRONTEND_DIST", "  ")
+    config = Settings()
+    validate_settings(config)
+    assert config.frontend_dist is None
+
+
+def test_red_deploy_APP_003_dist_valido_se_normaliza(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.html").write_text("<!doctype html>")
+    _local_settings(monkeypatch)
+    monkeypatch.setenv("P2_FRONTEND_DIST", str(tmp_path / "x" / ".." / "dist"))
+    config = Settings()
+    validate_settings(config)
+    assert config.frontend_dist == dist.resolve()
+
+
+@pytest.mark.parametrize(
+    "caso", ["inexistente", "sin_index", "index_directorio", "index_symlink", "archivo"]
+)
+def test_red_deploy_APP_003_1_dist_invalido_impide_arranque(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caso: str
+) -> None:
+    dist = tmp_path / "dist-privado-no-debe-aparecer"
+    if caso != "inexistente":
+        if caso == "archivo":
+            dist.write_text("x")
+        else:
+            dist.mkdir()
+    if caso == "index_directorio":
+        (dist / "index.html").mkdir()
+    if caso == "index_symlink":
+        target = tmp_path / "fuera.html"
+        target.write_text("<!doctype html>")
+        (dist / "index.html").symlink_to(target)
+    _local_settings(monkeypatch)
+    monkeypatch.setenv("P2_FRONTEND_DIST", str(dist))
+    config = Settings()
+    with pytest.raises(ConfigError, match="P2_FRONTEND_DIST") as exc:
+        validate_settings(config)
+    assert str(dist) not in str(exc.value)
+    assert "dist-privado" not in str(exc.value)
+
+
+def test_red_deploy_APP_003_1_import_falla_sin_index(tmp_path: Path) -> None:
+    result = _import_config(
+        _clean_env(P2_ENV="development", P2_FRONTEND_DIST=str(tmp_path))
+    )
+    assert result.returncode != 0
+    assert "P2_FRONTEND_DIST" in result.stderr
