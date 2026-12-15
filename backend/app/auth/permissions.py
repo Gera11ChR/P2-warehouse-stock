@@ -51,6 +51,7 @@ class Permission:
     AUDITORIA_ORG_VER = "auditoria_org.ver"
     PLATAFORMA_ADMIN = "plataforma.admin"
     AUDITORIA_CENTRAL_VER = "auditoria_central.ver"
+    METRICAS_VER = "metricas.ver"
 
 
 ALL_PERMISSIONS = frozenset(
@@ -90,6 +91,7 @@ _OA_FIXED = frozenset(
         Permission.USUARIOS_ADMIN,
         Permission.PERMISOS_ADMIN,
         Permission.AUDITORIA_ORG_VER,
+        Permission.METRICAS_VER,
     }
 )
 
@@ -102,6 +104,7 @@ _SZ_INITIAL = frozenset(
         Permission.REFERENCIA_VER,
         Permission.REPORTES_VER,
         Permission.CATALOGO_VER,
+        Permission.METRICAS_VER,
     }
 )
 
@@ -116,6 +119,7 @@ _TC_INITIAL = frozenset(
         Permission.REFERENCIA_VER,
         Permission.REPORTES_VER,
         Permission.CATALOGO_VER,
+        Permission.METRICAS_VER,
     }
 )
 
@@ -164,6 +168,9 @@ _CUALQUIERA_INVENTARIO = frozenset(
 )
 
 ROUTE_PERMISSIONS: dict[tuple[str, str], frozenset[str]] = {
+    ("GET", "/api/v1/metricas/estado-stock"): frozenset({Permission.METRICAS_VER}),
+    ("GET", "/api/v1/metricas/cobertura"): frozenset({Permission.METRICAS_VER}),
+    ("GET", "/api/v1/metricas/valor-categoria"): frozenset({Permission.METRICAS_VER}),
     ("GET", "/api/v1/notificaciones"): frozenset(
         {Permission.INV_GENERAL_VER, Permission.INV_FO_VER, Permission.UNIDAD_INV_VER, Permission.UNIDADES_VER}
     ),

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Sidebar from '../Sidebar'
 
@@ -71,5 +71,74 @@ describe('Sidebar — entradas por permisos', () => {
     await user.click(screen.getByRole('button', { name: 'Usuarios' }))
     expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'usuarios' }))
     expect(screen.getByRole('button', { name: /Reportes/ })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('S05: «Gestión de catálogo» va en Configuración tras Usuarios y Permisos y navega a «catalogo»', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    render(
+      <Sidebar
+        current={{ page: 'seccion-general' }}
+        onNavigate={onNavigate}
+        permissions={['usuarios.admin', 'permisos.admin', 'catalogo.ver', 'catalogo.admin']}
+      />,
+    )
+    const grupo = screen.getByRole('group', { name: 'Configuración' })
+    expect(within(grupo).getAllByRole('button').map((b) => b.getAttribute('title'))).toEqual([
+      'Usuarios',
+      'Permisos',
+      'Gestión de catálogo',
+    ])
+    await user.click(within(grupo).getByRole('button', { name: 'Gestión de catálogo' }))
+    expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'catalogo' }))
+  })
+
+  it('S05: con solo catalogo.ver no aparece «Gestión de catálogo»', () => {
+    render(
+      <Sidebar
+        current={{ page: 'reportes' }}
+        onNavigate={vi.fn()}
+        permissions={['reportes.ver', 'catalogo.ver']}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Gestión de catálogo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Configuración' })).not.toBeInTheDocument()
+  })
+
+  it('S06: «Métricas» es la primera entrada con metricas.ver y navega a «metricas» (AC-UI-001.1)', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    render(
+      <Sidebar
+        current={{ page: 'seccion-general' }}
+        onNavigate={onNavigate}
+        permissions={['inv_general.ver', 'reportes.ver', 'usuarios.admin', 'metricas.ver']}
+      />,
+    )
+    const titulos = within(screen.getByRole('navigation'))
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('title'))
+    expect(titulos).toEqual(['Métricas', 'Sección General', 'Reportes', 'Usuarios'])
+    await user.click(screen.getByRole('button', { name: 'Métricas' }))
+    expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ page: 'metricas' }))
+  })
+
+  it('S06: sin metricas.ver (o sin permisos explícitos) no aparece «Métricas»', () => {
+    const { unmount } = render(
+      <Sidebar
+        current={{ page: 'reportes' }}
+        onNavigate={vi.fn()}
+        permissions={['reportes.ver', 'inv_general.ver', 'inv_fo.ver']}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
+    unmount()
+    render(<Sidebar current={{ page: 'seccion-general' }} onNavigate={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Métricas' })).not.toBeInTheDocument()
+  })
+
+  it('sin permisos explícitos tampoco muestra «Gestión de catálogo»', () => {
+    render(<Sidebar current={{ page: 'seccion-general' }} onNavigate={vi.fn()} />)
+    expect(screen.queryByText(/cat[aá]logo/i)).not.toBeInTheDocument()
   })
 })

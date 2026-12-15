@@ -20,7 +20,9 @@ const Reportes = lazy(() => import('../pages/Reportes'))
 const Auditoria = lazy(() => import('../pages/Auditoria'))
 const Usuarios = lazy(() => import('../pages/Usuarios'))
 const Permisos = lazy(() => import('../pages/Permisos'))
+const GestionCatalogo = lazy(() => import('../pages/GestionCatalogo'))
 const Plataforma = lazy(() => import('../pages/Plataforma'))
+const Metricas = lazy(() => import('../pages/Metricas'))
 
 const LABELS: Record<string, string> = {
   'seccion-general': 'Sección General',
@@ -31,7 +33,9 @@ const LABELS: Record<string, string> = {
   auditoria: 'Auditoría',
   usuarios: 'Configuración / Usuarios',
   permisos: 'Configuración / Permisos',
+  catalogo: 'Configuración / Gestión de catálogo',
   plataforma: 'Panel de plataforma',
+  metricas: 'Métricas',
 }
 
 const SUB_LABELS: Record<string, string> = {
@@ -116,7 +120,9 @@ export default function MainLayout() {
               {permitida && route.page === 'auditoria' && <Auditoria />}
               {permitida && route.page === 'usuarios' && <Usuarios />}
               {permitida && route.page === 'permisos' && <Permisos />}
+              {permitida && route.page === 'catalogo' && <GestionCatalogo />}
               {permitida && route.page === 'plataforma' && <Plataforma />}
+              {permitida && route.page === 'metricas' && <Metricas />}
             </Suspense>
           </main>
         </div>

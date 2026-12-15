@@ -1,0 +1,13 @@
+{
+  "P2_ENV": "production",
+  "P2_MFA_ENCRYPTION_KEY": "<REPLACE: existing persistent Fernet key(s), comma-separated; never regenerate>",
+  "ALLOWED_ORIGINS": "https://<LAN_HOST>:8443",
+  "P2_DATABASE_URL": "postgresql+psycopg://<RUNTIME_ROLE>@127.0.0.1:5432/p2",
+  "P2_CONTROL_DATABASE_URL": "postgresql+psycopg://<CONTROL_ROLE>@127.0.0.1:5432/dms_control",
+  "P2_TENANT_SECRETS_FILE": "<REPLACE: absolute path to the private 0600 tenant-secrets.json>",
+  "P2_FRONTEND_DIST": "<REPLACE: absolute path to frontend/dist of the promoted main worktree>",
+  "LAN_BIND_HOST": "0.0.0.0",
+  "LAN_PORT": "8443",
+  "LAN_CERT": "<REPLACE: absolute path to server.pem from lan_cert.py>",
+  "LAN_KEY": "<REPLACE: absolute path to server.key (mode 0600) from lan_cert.py>"
+}

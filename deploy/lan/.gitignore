@@ -1,0 +1,10 @@
+# red-deploy (REQ-CFG-002): private LAN material never enters Git.
+# Keep real configs, certificates and keys OUTSIDE the repository;
+# these patterns are a second line of defence.
+*.pem
+*.key
+*.crt
+*.json
+!lan.example.json
+*.pid
+*.log

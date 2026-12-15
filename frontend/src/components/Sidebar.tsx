@@ -1,11 +1,13 @@
 import {
   ArrowRightLeft,
+  BarChart3,
   Boxes,
   Building2,
   Cable,
   FileBarChart,
   KeyRound,
   ShieldCheck,
+  Tags,
   Users,
   Wrench,
 } from 'lucide-react'
@@ -31,12 +33,18 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Auditoría', page: 'auditoria', icon: ShieldCheck },
 ]
 
-// T28 (REQ-UI-004): bajo «Configuración» solo «Usuarios» y «Permisos». La
-// gestión de catálogo NO se reubica (S05). El panel de plataforma (PA) es una
-// entrada propia (REQ-UI-008, pantalla en T30).
+// S06 (Q10, D6): «Métricas» es la primera entrada visible y solo aparece con
+// permisos explícitos (como las entradas de S01): sin `permissions` el menú
+// conserva las seis entradas operativas heredadas.
+const METRICAS_ITEM: NavItem = { label: 'Métricas', page: 'metricas', icon: BarChart3 }
+
+// T28 (REQ-UI-004) + S05 (REQ-NAV-001): bajo «Configuración» van «Usuarios»,
+// «Permisos» y «Gestión de catálogo» (reubicada desde Sección General en S05).
+// El panel de plataforma (PA) es una entrada propia (REQ-UI-008, pantalla en T30).
 const CONFIG_ITEMS: NavItem[] = [
   { label: 'Usuarios', page: 'usuarios', icon: Users },
   { label: 'Permisos', page: 'permisos', icon: KeyRound },
+  { label: 'Gestión de catálogo', page: 'catalogo', icon: Tags },
 ]
 const PLATAFORMA_ITEM: NavItem = {
   label: 'Panel de plataforma',
@@ -58,6 +66,8 @@ interface SidebarProps {
 export default function Sidebar({ current, onNavigate, permissions }: SidebarProps) {
   const visible = (item: NavItem) =>
     permissions === undefined || puedeVerPagina(permissions, item.page)
+  const metricas =
+    permissions !== undefined && visible(METRICAS_ITEM) ? [METRICAS_ITEM] : []
   const operativos = NAV_ITEMS.filter(visible)
   const config =
     permissions === undefined ? [] : CONFIG_ITEMS.filter(visible)
@@ -113,6 +123,7 @@ export default function Sidebar({ current, onNavigate, permissions }: SidebarPro
         aria-label="Navegación principal"
         className="flex-1 space-y-1 overflow-y-auto p-1.5 md:p-3"
       >
+        {metricas.map(renderItem)}
         {operativos.map(renderItem)}
         {config.length > 0 && (
           <div role="group" aria-labelledby="nav-config-titulo" className="pt-3">

@@ -75,6 +75,8 @@ pnpm dev                              # http://127.0.0.1:5173, proxies /api to 1
 
 `frontend/.env.example` documents optional overrides (`VITE_API_BASE_URL`, `DEV_API_PROXY_TARGET`, `DEV_SERVER_HOST`, `DEV_SERVER_PORT`); the defaults work for local development.
 
+**LAN deployment** (operators on other devices, HTTPS, same origin): see [`deploy/lan/README.md`](deploy/lan/README.md).
+
 ### Tests and checks
 
 ```bash
@@ -117,7 +119,7 @@ Agent definitions live in [`.opencode/agents/`](.opencode/agents/) (one file eac
 | [`AGENTS.md`](AGENTS.md) | Operational rules, commands, boundaries |
 | [`MEMORY.md`](MEMORY.md) | Current state, decisions, pitfalls |
 | `openspec/changes/<change>/` | Change-specific requirements, plan and tasks (`archive/` is historical) |
-| [`docs/Seasons.md`](docs/Seasons.md), [`docs/seasontasks.md`](docs/seasontasks.md) | Season roadmap, SDD lifecycle, approval ledger and register |
+| [`docs/archive/s01-s06/`](docs/archive/s01-s06/) | Archived S01–S06 season roadmap, context and register (historical, not authoritative) |
 | [`hashrelation/s01/t25/openapi.snapshot.json`](hashrelation/s01/t25/openapi.snapshot.json) | Frozen S01 HTTP contract |
 | [`.opencode/agents/`](.opencode/agents/), [`.opencode/skills/`](.opencode/skills/) | Agent definitions and skills |
 

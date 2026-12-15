@@ -1,0 +1,522 @@
+{
+  "owner_gate": 1,
+  "date": "2026-12-15",
+  "approver": "owner",
+  "approved_before_freeze": true,
+  "independent_verifier": "Claude",
+  "s03_snapshot_sha256": "4ce1c88e70a49d508259618927def33fcac785e9f1addfd8014368d22db2700e",
+  "approved_live_export_sha256": "a8ddca5104bff12eb56cd2d1762c20747107ba0306374fd408c35a271122b567",
+  "approved_changes": [
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "operation": {
+        "description": "Calcula la cobertura por posición a partir de las salidas registradas.",
+        "operationId": "obtener_cobertura_api_v1_metricas_cobertura_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "general_fo",
+              "enum": [
+                "general_fo",
+                "unidad"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipo_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoberturaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Cobertura",
+        "tags": [
+          "metricas"
+        ]
+      },
+      "path": "/api/v1/metricas/cobertura"
+    },
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "operation": {
+        "description": "Clasifica las posiciones de General y FO por estado de stock.",
+        "operationId": "obtener_estado_stock_api_v1_metricas_estado_stock_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoStockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Estado Stock",
+        "tags": [
+          "metricas"
+        ]
+      },
+      "path": "/api/v1/metricas/estado-stock"
+    },
+    {
+      "kind": "operation_added",
+      "method": "GET",
+      "operation": {
+        "description": "Suma el valor del inventario en MXN por categoría del catálogo.",
+        "operationId": "obtener_valor_categoria_api_v1_metricas_valor_categoria_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "general_fo",
+              "enum": [
+                "general_fo",
+                "unidad"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipo_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValorCategoriaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Valor Categoria",
+        "tags": [
+          "metricas"
+        ]
+      },
+      "path": "/api/v1/metricas/valor-categoria"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "almacen_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Almacen Id"
+          },
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "consumo_promedio_diario": {
+            "title": "Consumo Promedio Diario",
+            "type": "number"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "dias_cobertura": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Cobertura"
+          },
+          "material_id": {
+            "title": "Material Id",
+            "type": "integer"
+          },
+          "origen": {
+            "enum": [
+              "GENERAL",
+              "FO",
+              "UNIDAD"
+            ],
+            "title": "Origen",
+            "type": "string"
+          },
+          "salidas_ventana": {
+            "title": "Salidas Ventana",
+            "type": "number"
+          },
+          "sin_consumo_registrado": {
+            "title": "Sin Consumo Registrado",
+            "type": "boolean"
+          },
+          "stock_actual": {
+            "title": "Stock Actual",
+            "type": "number"
+          },
+          "u_m": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "U M"
+          }
+        },
+        "required": [
+          "origen",
+          "almacen_id",
+          "material_id",
+          "codigo",
+          "descripcion",
+          "u_m",
+          "stock_actual",
+          "salidas_ventana",
+          "consumo_promedio_diario",
+          "dias_cobertura",
+          "sin_consumo_registrado"
+        ],
+        "title": "CoberturaItemOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "CoberturaItemOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "equipo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CoberturaItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "general_fo",
+              "unidad"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "sin_consumo_registrado": {
+            "title": "Sin Consumo Registrado",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "window_days": {
+            "enum": [
+              30,
+              7
+            ],
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "generated_at",
+          "equipo_id",
+          "window_days",
+          "total",
+          "sin_consumo_registrado",
+          "items"
+        ],
+        "title": "CoberturaOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "CoberturaOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "cantidad": {
+            "title": "Cantidad",
+            "type": "integer"
+          },
+          "estado": {
+            "enum": [
+              "CRITICO",
+              "BAJO",
+              "OPTIMO"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "porcentaje": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Porcentaje"
+          }
+        },
+        "required": [
+          "estado",
+          "cantidad",
+          "porcentaje"
+        ],
+        "title": "EstadoStockItemOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "EstadoStockItemOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/EstadoStockItemOut"
+            },
+            "title": "Estados",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "scope": {
+            "const": "general_fo",
+            "title": "Scope",
+            "type": "string"
+          },
+          "sin_minimo": {
+            "title": "Sin Minimo",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "generated_at",
+          "total",
+          "sin_minimo",
+          "estados"
+        ],
+        "title": "EstadoStockOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "EstadoStockOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "categoria_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria Id"
+          },
+          "porcentaje": {
+            "title": "Porcentaje",
+            "type": "number"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "number"
+          }
+        },
+        "required": [
+          "categoria_id",
+          "categoria",
+          "valor",
+          "porcentaje"
+        ],
+        "title": "ValorCategoriaItemOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "ValorCategoriaItemOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "categorias": {
+            "items": {
+              "$ref": "#/components/schemas/ValorCategoriaItemOut"
+            },
+            "title": "Categorias",
+            "type": "array"
+          },
+          "equipo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "moneda": {
+            "const": "MXN",
+            "title": "Moneda",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "general_fo",
+              "unidad"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "scope",
+          "generated_at",
+          "equipo_id",
+          "moneda",
+          "total",
+          "categorias"
+        ],
+        "title": "ValorCategoriaOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "ValorCategoriaOut"
+    }
+  ]
+}
