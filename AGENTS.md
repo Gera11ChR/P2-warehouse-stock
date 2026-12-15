@@ -60,3 +60,6 @@ DMS-TELECOM (P2) is a multi-tenant telecom inventory and material-traceability s
 - Done means evidence, not "code written": focused tests pass, plus backend/frontend regression, `pnpm build` and lint when touched.
 - DB changes: migration applies on a disposable cluster and transactional/idempotency tests pass. API changes: contract test passes or the diff is approved.
 - Security-relevant changes: tenant-isolation and authorization tests. Clean `git diff` limited to intended files. Manual evidence only where automation is unreasonable, and justified.
+- **Never run pre-change full baselines:** Do not run full test suites before starting work. During implementation, run only targeted checks for the files being modified.
+- **Run full layer suites only at the end, and only for touched layers:** At final verification, run the full suite **only** for the layers modified by the diff—skip `backend/tests/` completely if no backend code changed, skip `backend/sql_tests/` if no SQL/migration changed, and skip `frontend/` tests if no frontend code changed.
+- **Run heavy suites sequentially, never in parallel:** When executing full suites (such as `pytest`), run them one at a time rather than concurrently with other test runners so CPU contention does not skew timing-sensitive probes.
