@@ -1,6 +1,6 @@
 # Tasks — red-deploy: LAN / Local-Network Deployment Configuration
 
-**Change ID:** `2026-12-red-deploy` · **Status:** Checkpoint AB APPROVED 2026-12-15 (D1–D8 ratified; D6 refined to authorized device IPs only, D8 refined to promote to `P2-Implementations` + `main`) · T01–T04 done (verifier PASS) · **Checkpoint C APPROVED 2026-12-15** (T05 authorized; T06 blocked) · **Derived from:** `spec.md` v1.1 (21 REQ / 29 scenarios) and `plan.md`. This file adds no requirement.
+**Change ID:** `2026-12-red-deploy` · **Status:** Checkpoint AB APPROVED 2026-12-15 (D1–D8 ratified; D6 refined to authorized device IPs only, D8 refined to promote to `P2-Implementations` + `main`) · T01–T04 done (verifier PASS) · **Checkpoint C APPROVED 2026-12-15** · T05 done (promoted to `main` + `P2-Implementations`) · T06 BLOCKED (owner gate) · **Derived from:** `spec.md` v1.1 (21 REQ / 29 scenarios) and `plan.md`. This file adds no requirement.
 
 ## 0. Rules for every task
 - **Roles (D7, pending ratification).**
@@ -136,7 +136,8 @@
 - **Gate:** full regression, 0 failures; counts = baseline + added tests; smoke and rollback evidence recorded; `:5432`/`:8000`/`p2` untouched.
 - **Then:** the `verifier` runs an independent end-to-end diff review (D7) → PASS required.
 
-### T05 — Integration in `P2-Test_Imp` `[ ]` — OWNER GATE
+### T05 — Integration in `P2-Test_Imp` `[x]` — OWNER GATE (done 2026-12-15)
+- **Evidence:** commits `4db8216` (governance, owner's `AGENTS.md` lines) and `b92e05d` (red-deploy) on `red-deploy`; `P2-Test_Imp` merge `a67b852` (tree identical to `b92e05d`; `uv sync --locked` no-op). The full backend regression there was stopped by the owner as redundant (same tree already verified at Checkpoint C, no dependency/schema change); leftover disposable clusters from it were stopped and removed. Targeted gates in `P2-Test_Imp`: `test_config_security` + `test_red_deploy_spa` + `test_red_deploy_launcher` 95 passed; mypy app 120 + scripts 2 clean. Promoted: `main` merge `24d9082` (tree identical), `P2-Implementations` fast-forwarded to `main`; pushed to `origin`.
 - **Checkpoint C APPROVED 2026-12-15 by the owner.** Decisions:
   1. `test_s06_metricas::test_metricas_volumen` in-suite failure accepted as pre-existing for OPS-004 (passes standalone in 0.55 s; unrelated to red-deploy).
   2. T06 stays blocked until the owner restricts the operational PostgreSQL `listen_addresses` to loopback (`127.0.0.1` / `localhost`).
