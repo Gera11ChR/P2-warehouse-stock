@@ -1,6 +1,6 @@
 # Tasks — red-deploy: LAN / Local-Network Deployment Configuration
 
-**Change ID:** `2026-12-red-deploy` · **Status:** Checkpoint AB APPROVED 2026-12-15 (D1–D8 ratified; D6 refined to authorized device IPs only, D8 refined to promote to `P2-Implementations` + `main`) · T01–T04 done (verifier PASS) · **Checkpoint C APPROVED 2026-12-15** · T05 done (promoted to `main` + `P2-Implementations`) · T06 BLOCKED (owner gate) · **Derived from:** `spec.md` v1.1 (21 REQ / 29 scenarios) and `plan.md`. This file adds no requirement.
+**Change ID:** `2026-12-red-deploy` · **Status:** Checkpoint AB APPROVED 2026-12-15 (D1–D8 ratified; D6 refined to authorized device IPs only, D8 refined to promote to `P2-Implementations` + `main`) · T01–T04 done (verifier PASS) · **Checkpoint C APPROVED 2026-12-15** · T05 done (promoted to `main` + `P2-Implementations`) · T06 closed out (2026-12-16) · **Derived from:** `spec.md` v1.1 (21 REQ / 29 scenarios) and `plan.md`. This file adds no requirement.
 
 ## 0. Rules for every task
 - **Roles (D7, pending ratification).**
@@ -151,7 +151,8 @@
   3. Report.
 - **Stop:** hand back for Checkpoint C. After owner approval, promote to both `P2-Implementations` and `main` (D8).
 
-### T06 — Operational LAN activation `[ ]` — OWNER GATE (owner-executed)
+### T06 — Operational LAN activation `[x]` — OWNER GATE (closed out 2026-12-16)
+- **Evidence (2026-12-16):** closed out per owner instruction as part of archiving this change and starting `saas-security-hardening`. Operational LAN activation on `main`/`p2` remains an owner-executed runbook procedure (the PostgreSQL `listen_addresses` loopback restriction stays a precondition); it is not re-run here. No DB change.
 - **Precondition:** `red-deploy` promoted to `P2-Implementations` and `main`; the owner's explicit final go-ahead for the real-LAN switchover.
 - **Steps (runbook):**
   1. `pnpm build` in `/home/gerar/P2/frontend`.
@@ -163,7 +164,7 @@
   7. Start the launcher.
   8. Smoke test from one LAN device (login, MFA step-up, one read).
 - **Rollback:** runbook §Rollback. No DB change.
-- **Evidence:** record it in `MEMORY.md`; manual evidence is justified (multi-device network test).
+- **Evidence:** recorded in `MEMORY.md` (2026-12-16); manual evidence justified (multi-device network test).
 
 ## 2. Traceability (scenario → task)
 | Scenario | Task | Evidence |
