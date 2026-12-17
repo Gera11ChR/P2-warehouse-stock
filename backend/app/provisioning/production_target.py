@@ -82,7 +82,7 @@ PRODUCTION_PROFILE = ProductionProfile(
     slug="dms_telecom",
     display_name="DMS-Telecom",
     legacy_revision="0030",
-    control_revision="0001",
+    control_revision="0002",
 )
 
 

@@ -24,6 +24,7 @@ ROLE_SZ = "SZ"
 ROLE_TC = "TC"
 
 VALID_ROLES = frozenset({ROLE_PA, ROLE_OA, ROLE_SZ, ROLE_TC})
+ADMIN_ROLES = frozenset({ROLE_PA, ROLE_OA})
 
 
 class Permission:
@@ -427,16 +428,15 @@ ROUTES_REQUIRE_ALL_PERMISSIONS = frozenset({
 
 # Rutas que solo exigen sesión (no una celda de permiso). El router /auth
 # las protege con `get_principal`; el inventario las reconoce aparte.
-AUTHENTICATED_ROUTES = frozenset(
+PRE_MFA_ROUTES = frozenset(
     {
-        ("GET", "/api/v1/auth/me"),
         ("POST", "/api/v1/auth/logout"),
         ("POST", "/api/v1/auth/totp/verify"),
     }
 )
+AUTHENTICATED_ROUTES = PRE_MFA_ROUTES | {("GET", "/api/v1/auth/me")}
 
-# Rutas privilegiadas futuras que exigirán elevación TOTP (T18/T19). Las
-# rutas operativas actuales no requieren MFA.
+# Rutas administrativas y operaciones destructivas que requieren elevación TOTP.
 ROUTE_MFA = frozenset(
     {
         ("POST", "/api/v1/usuarios"),
@@ -445,6 +445,13 @@ ROUTE_MFA = frozenset(
         ("POST", "/api/v1/plataforma/organizaciones"),
         ("PATCH", "/api/v1/plataforma/organizaciones/{organizacion_id}/estado"),
         ("GET", "/api/v1/plataforma/auditoria"),
+        ("POST", "/api/v1/ajustes/stock-almacen"),
+        ("POST", "/api/v1/fibra/ajuste"),
+        ("PATCH", "/api/v1/fibra/materiales/{material_id}"),
+        ("DELETE", "/api/v1/fibra/materiales/{material_id}"),
+        ("POST", "/api/v1/inventario/mover"),
+        ("POST", "/api/v1/movimientos/{movimiento_id}/cancelar"),
+        ("DELETE", "/api/v1/equipos/{equipo_id}"),
     }
 )
 
@@ -463,7 +470,7 @@ def effective_permissions(
     role: str, granted: Iterable[str] = ()
 ) -> frozenset[str]:
     """Permisos efectivos: fijos para PA/OA, iniciales + grants dentro del techo."""
-    if role in {ROLE_PA, ROLE_OA}:
+    if role in ADMIN_ROLES:
         return ROLE_DEFAULT_PERMISSIONS.get(role, frozenset())
     if role not in ROLE_CEILING_PERMISSIONS:
         return frozenset()

@@ -45,6 +45,7 @@ from app.tenancy.resolver import (
     TenantResolver,
     get_tenant_resolver,
 )
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
@@ -297,13 +298,9 @@ async def _elevated_headers(
 ) -> dict[str, str]:
     data = await _login(client, login)
     code = pyotp.TOTP(_OA_TOTP_SECRET).now()
-    response = await client.post(
-        "/api/v1/auth/totp/verify",
-        json={"code": code},
-        headers=_headers(data["csrf_token"]),
-    )
+    response = await verify_test_totp(client, code, data["csrf_token"])
     assert response.status_code == 200, response.text
-    return _headers(data["csrf_token"])
+    return _headers(client.headers["X-CSRF-Token"])
 
 
 def _new_oa(entorno: dict[str, Any], suffix: str) -> str:
@@ -803,8 +800,13 @@ async def test_mfa_requerido_en_escrituras_y_lecturas_permitidas(
     entorno_t18: dict[str, Any], cliente: AsyncClient
 ) -> None:
     actor = _new_oa(entorno_t18, "mfa")
-    data = await _login(cliente, actor)
-    headers = _headers(data["csrf_token"])
+    headers = await _elevated_headers(cliente, actor)
+    _sql(
+        entorno_t18["control_native_url"],
+        "UPDATE sessions SET elevated_until = now() - interval '1 second' "
+        "WHERE account_id = (SELECT id FROM accounts WHERE login = %s)",
+        (actor,),
+    )
 
     assert (await cliente.get("/api/v1/usuarios")).status_code == 200
     assert (await cliente.get("/api/v1/permisos")).status_code == 200

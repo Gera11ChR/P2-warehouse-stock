@@ -11,6 +11,7 @@ import type {
   InventarioEquipoRow,
   InventoryRow,
 } from '../../types'
+import { withAdminSession } from '../../test/adminHarness'
 
 // S02 T10 — AC-HEALTH-004.2 / AC-HEALTH-005.1: la celda ALERTA STOCK de
 // Inventario General, Unidades e Inventario FO muestra el badge tomado SOLO
@@ -165,9 +166,11 @@ describe('Badge de estado_stock (S02 T10)', () => {
     it('badge desde estado_stock y columnas sin cambios', async () => {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       render(
-        <QueryClientProvider client={queryClient}>
-          <FibraOptica />
-        </QueryClientProvider>,
+        withAdminSession(
+          <QueryClientProvider client={queryClient}>
+            <FibraOptica />
+          </QueryClientProvider>,
+        ),
       )
       await screen.findByText(CASOS[0].descripcion)
       const tabla = screen.getByRole('table')

@@ -9,6 +9,8 @@ export type AuthStatus =
   | 'authenticated'
   | 'unauthenticated'
   | 'unavailable'
+  /** Contraseña aceptada para PA/OA: falta el código TOTP (REQ-MFA-009). */
+  | 'mfa_pendiente'
 
 export interface AuthContextValue {
   status: AuthStatus
@@ -19,6 +21,15 @@ export interface AuthContextValue {
   login: (login: string, password: string, persistent: boolean) => Promise<void>
   logout: () => Promise<void>
   retry: () => void
+  /**
+   * Segundo paso del acceso PA/OA: verifica el código TOTP y solo entonces
+   * entra con el principal de `/auth/me`. Rechaza con un Error en español si
+   * el paso sigue abierto (p. ej. «Código incorrecto»); si el paso terminó,
+   * vuelve al formulario de contraseña con el aviso correspondiente.
+   */
+  completarMfa: (codigo: string) => Promise<void>
+  /** Abandona el paso TOTP: cierra la sesión pendiente en el servidor. */
+  cancelarMfa: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

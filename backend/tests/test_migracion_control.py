@@ -1,14 +1,15 @@
 """Cadena de control `alembic_control` — pruebas sobre un clúster PostgreSQL
 temporal aislado (socket local, auth trust, datos en /tmp/opencode).
 
-Cubre T4: upgrade/downgrade limpio de la revisión 0001 (ocho tablas del
+Cubre T4: upgrade/downgrade limpio de la cadena de control (ocho tablas del
 plan §2.1), CHECKs (rol, estado, PA ⇔ sin organización), unicidad global de
 `lower(login)` (AC-TENANT-005.2), membresía única por construcción
 (AC-TENANT-008.1), rol de runtime limitado a INSERT/SELECT en
 `security_audit` con triggers append-only (UPDATE/DELETE/TRUNCATE
 rechazados), independencia de cadenas (AC-MIGR-004.1: la migración de
 control no altera la revisión del tenant) y ausencia de tablas operativas
-en control (AC-TENANT-002.* / AC-TENANT-001.1).
+en control (AC-TENANT-002.* / AC-TENANT-001.1). T03 cubre la revocación y
+los privilegios de la revisión 0002, y los checks de revisión.
 
 El clúster temporal NO toca el clúster real (`p2`, `p2_test`): se inicia
 con `initdb` en un directorio temporal, se apaga y se elimina al terminar
@@ -25,7 +26,10 @@ import psycopg
 import psycopg.errors
 import pytest
 
+from app.provisioning.cli import _run_control_migrations
+from app.provisioning.production_target import PRODUCTION_PROFILE
 from app.revision import EXPECTED_TENANT_REVISION
+from scripts.preflight_p2_cutover import check_revision
 from tests.helpers.cluster_temporal import cluster_temporal, pg_tool
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -41,7 +45,7 @@ _TABLAS_CONTROL = {
     "sessions",
 }
 
-_CTL_REVISION = "0001"
+_CTL_REVISION = "0002"
 _TENANT_HEAD = EXPECTED_TENANT_REVISION
 
 
@@ -179,6 +183,7 @@ def cluster() -> Iterator[dict[str, str]]:
 
         yield {
             "admin_url": admin_url,
+            "sock": sock,
             "ctl_url": f"postgresql://p2admin@/dms_ctl_test?host={sock}",
             "tenant_url": (
                 f"postgresql://p2admin@/dms_t_tenant_test?host={sock}"
@@ -234,6 +239,79 @@ def test_REQ_MIGR_004_upgrade_downgrade_limpio(
     assert _tablas_publicas(cluster["ctl_url"]) == _TABLAS_CONTROL | {
         "alembic_version"
     }
+
+
+def test_MFA_008_1_OPS_002_upgrade_and_downgrade_sessions(
+    cluster: dict[str, str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _sql(cluster["admin_url"], "CREATE DATABASE dms_ctl_mfa_test")
+    _sql(cluster["admin_url"], "CREATE ROLE saas_ctl_upgrade_rt")
+    url = f"postgresql://p2admin@/dms_ctl_mfa_test?host={cluster['sock']}"
+    control = {**cluster, "ctl_url": url}
+    role = "saas_ctl_upgrade_rt"
+    _alembic_control(control, "upgrade", "0001")
+    assert _revision(url) == "0001"
+    column_query = (
+        "SELECT data_type, is_nullable, column_default FROM information_schema.columns "
+        "WHERE table_schema = 'public' AND table_name = 'sessions' "
+        "AND column_name = 'mfa_pending'"
+    )
+    assert _sql(url, column_query) == []
+
+    organization = _org(control, "mfa-revision")
+    _sql(url, """
+        INSERT INTO accounts (login, display_name, role, organization_id, active)
+        VALUES ('pa', 'PA', 'PA', NULL, true), ('oa', 'OA', 'OA', %s, true),
+               ('sz', 'SZ', 'SZ', %s, true), ('tc', 'TC', 'TC', %s, true)
+    """, (organization, organization, organization))
+    _sql(url, """
+        INSERT INTO sessions (token_hash, account_id, csrf_hash, expires_at)
+        SELECT login, id, 'test-csrf', now() + interval '1 hour' FROM accounts
+    """)
+    _sql(url, """
+        INSERT INTO sessions (token_hash, account_id, csrf_hash, expires_at, revoked_at)
+        SELECT 'pa-already-revoked', id, 'test-csrf', now() + interval '1 hour',
+               now() - interval '1 day' FROM accounts WHERE role = 'PA'
+    """)
+    session_status = "SELECT token_hash, revoked_at FROM sessions"
+    before = dict(_sql(url, session_status))
+    assert before["pa-already-revoked"] is not None
+    assert all(before[login] is None for login in ("pa", "oa", "sz", "tc"))
+
+    with psycopg.connect(url) as conn:
+        assert check_revision(conn, PRODUCTION_PROFILE.control_revision) == {
+            "passed": False, "expected": "0002", "observed": "0001", "rows": 1,
+        }
+    # Simulate a migration subprocess that reports success but leaves 0001 in place.
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0))
+        with pytest.raises(RuntimeError, match="revisión de control '0001' distinta de '0002'"):
+            _run_control_migrations(url, role, timeout_seconds=10)
+
+    _alembic_control(control, "-x", f"control_runtime_role={role}", "upgrade", "head")
+    assert _revision(url) == _CTL_REVISION
+    with psycopg.connect(url) as conn:
+        assert check_revision(conn, PRODUCTION_PROFILE.control_revision) == {
+            "passed": True, "expected": "0002", "observed": "0002", "rows": 1,
+        }
+    assert _sql(url, column_query) == [("boolean", "NO", "false")]
+    assert _sql(url, "SELECT DISTINCT mfa_pending FROM sessions") == [(False,)]
+    assert _sql(url, """
+        SELECT has_column_privilege(%s, 'sessions', 'mfa_pending', 'SELECT'),
+               has_column_privilege(%s, 'sessions', 'mfa_pending', 'INSERT'),
+               has_column_privilege(%s, 'sessions', 'mfa_pending', 'UPDATE')
+    """, (role, role, role)) == [(True, True, False)]
+
+    after = dict(_sql(url, session_status))
+    assert after.keys() == before.keys()
+    assert after["pa"] is not None and after["oa"] is not None
+    for token in ("pa-already-revoked", "sz", "tc"):
+        assert after[token] == before[token]
+
+    _alembic_control(control, "downgrade", "0001")
+    assert _revision(url) == "0001"
+    assert _sql(url, column_query) == []
+    assert dict(_sql(url, session_status)) == after
 
 
 def test_REQ_TENANT_005_login_duplicado_rechazado_globalmente(

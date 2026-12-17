@@ -24,6 +24,8 @@ import {
   logoutRequest,
   mensajeErrorLogin,
 } from '../services/auth'
+import { verificarTotp } from '../services/usuarios'
+import { codigoError } from '../utils/errorAdmin'
 import { AuthContext } from './authContext'
 import type { AuthContextValue, AuthStatus, SessionUser } from './authContext'
 
@@ -34,6 +36,12 @@ interface AuthState {
 }
 
 const INICIAL: AuthState = { status: 'loading', user: null, notice: null }
+
+// REQ-MFA-009 (D2): PA y OA completan el acceso con un código TOTP.
+const ROLES_CON_TOTP = new Set(['PA', 'OA'])
+const MSG_MFA_INTENTOS = 'Demasiados intentos; espere e inicie sesión de nuevo'
+const MSG_MFA_INSCRIPCION =
+  'La cuenta requiere configurar TOTP; contacte al administrador del servidor'
 
 /**
  * Capa de sesión (T27, REQ-UI-003 / REQ-AUTHN-004). Todo el estado vive en
@@ -152,6 +160,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         data = await loginRequest({ login, password, persistent })
       } catch (error) {
+        // Administrador sin TOTP inscrito: el servidor explica qué hacer.
+        if (codigoError(error) === 'MFA_ENROLLMENT_REQUIRED') {
+          const servidor = axios.isAxiosError(error)
+            ? (error.response?.data as { error?: { message?: unknown } } | undefined)
+                ?.error?.message
+            : undefined
+          throw new Error(
+            typeof servidor === 'string' && servidor !== '' ? servidor : MSG_MFA_INSCRIPCION,
+            { cause: error },
+          )
+        }
         throw new Error(mensajeErrorLogin(error), { cause: error })
       }
       if (generation !== getSessionGeneration()) return
@@ -159,9 +178,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       advanceSessionGeneration()
       void queryClient.cancelQueries()
       queryClient.clear()
+      if (ROLES_CON_TOTP.has(data.role)) {
+        // Sesión pendiente: el CSRF del login solo sirve para verificar el
+        // código o cerrar; no hay principal hasta que `/auth/me` lo entregue.
+        setCsrfToken(data.csrf_token)
+        apply({ status: 'mfa_pendiente', user: null, notice: null })
+        return
+      }
       iniciarSesion({ ...data, elevated_until: null })
     },
-    [iniciarSesion, queryClient],
+    [apply, iniciarSesion, queryClient],
+  )
+
+  const completarMfa = useCallback(
+    async (codigo: string) => {
+      if (stateRef.current.status !== 'mfa_pendiente') return
+      const generation = getSessionGeneration()
+      try {
+        await verificarTotp(codigo)
+      } catch (error) {
+        if (generation !== getSessionGeneration()) return
+        const codigoServidor = codigoError(error)
+        if (codigoServidor === 'MFA_FAILED') {
+          throw new Error('Código incorrecto', { cause: error })
+        }
+        if (codigoServidor === 'MFA_CHALLENGE_CLOSED' || codigoServidor === 'MFA_THROTTLED') {
+          terminarSesion(MSG_MFA_INTENTOS)
+          return
+        }
+        if (axios.isAxiosError(error) && error.response?.status === 401) {
+          // MFA_LOGIN_REQUIRED / SESSION_INVALID: la sesión pendiente expiró.
+          terminarSesion(MSG_SESION_EXPIRADA)
+          return
+        }
+        throw new Error(mensajeErrorLogin(error), { cause: error })
+      }
+      if (generation !== getSessionGeneration()) return
+      // El servidor rotó la sesión: el CSRF del login murió con la pendiente.
+      // El nuevo token y el principal llegan solo de `/auth/me`.
+      const sesionNueva = advanceSessionGeneration()
+      setCsrfToken(null)
+      try {
+        const me = await getMe()
+        if (sesionNueva === getSessionGeneration()) iniciarSesion(me)
+      } catch (error) {
+        if (sesionNueva !== getSessionGeneration()) return
+        if (esErrorDeServicio(error)) {
+          apply({ status: 'unavailable', user: null, notice: null })
+        } else {
+          terminarSesion(
+            esErrorDeOrganizacion(error) ? MSG_ORGANIZACION_INACTIVA : MSG_SESION_EXPIRADA,
+          )
+        }
+      }
+    },
+    [apply, iniciarSesion, terminarSesion],
   )
 
   const logout = useCallback(async () => {
@@ -199,8 +270,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apply, restaurar])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, logout, retry }),
-    [state, login, logout, retry],
+    () => ({ ...state, login, logout, retry, completarMfa, cancelarMfa: logout }),
+    [state, login, logout, retry, completarMfa],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import OperadorRapidoDialog from './OperadorRapidoDialog'
 import CampoCantidad from './CampoCantidad'
 import {
@@ -82,11 +82,20 @@ export interface MoverMaterialDialogProps {
   onEditar?: () => void
   isSubmitting?: boolean
   errorMessage?: string | null
+  /** Verificación TOTP de la elevación (REQ-STEP-002), de `useElevacion`. */
+  elevacion?: ReactNode
+  /** La verificación TOTP está abierta: se oculta el diálogo (conserva el formulario). */
+  elevando?: boolean
 }
 
 export default function MoverMaterialDialog(props: MoverMaterialDialogProps) {
   if (!props.open || !props.material) return null
-  return <Contenido {...props} material={props.material} />
+  return (
+    <>
+      {props.elevacion}
+      <Contenido {...props} material={props.material} />
+    </>
+  )
 }
 
 function Contenido({
@@ -100,6 +109,7 @@ function Contenido({
   onEditar,
   isSubmitting = false,
   errorMessage = null,
+  elevando = false,
 }: MoverMaterialDialogProps & { material: MaterialOperacionContexto }) {
   const [destino, setDestino] = useState('')
   // Cantidad por defecto = stock completo del origen (REQ-P2-INV-003).
@@ -179,9 +189,11 @@ function Contenido({
 
   const destinoAyudaId = 'mover-destino-ayuda'
 
+  // Durante la verificación TOTP el diálogo se oculta (sin desmontar este
+  // componente: destino y cantidad se conservan) para no competir por el foco.
   return (
     <OperadorRapidoDialog
-      open={open}
+      open={open && !elevando}
       titulo="Mover"
       descripcion="Traslada stock de este inventario a otro inventario."
       onClose={onClose}

@@ -38,6 +38,7 @@ from psycopg import sql
 from sqlalchemy.engine import make_url
 
 from app.auth.passwords import hash_password, validate_password_policy
+from app.auth.permissions import ADMIN_ROLES
 from app.auth.totp import (
     encrypt_totp_secret,
     new_totp_secret,
@@ -64,7 +65,7 @@ from app.provisioning.service import (
 )
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-EXPECTED_CONTROL_REVISION = "0001"
+EXPECTED_CONTROL_REVISION = "0002"
 _DB_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 _ROLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,62}$")
 _SLUG_RE = re.compile(r"^[a-z][a-z0-9_]{0,48}$")
@@ -95,6 +96,8 @@ _DENIAL_MESSAGES = {
     "not_enrolled": (
         "la cuenta no tiene credenciales completas; use la activación CLI"
     ),
+    "inactive": "la cuenta no está activa",
+    "already_enrolled": "la cuenta ya tiene TOTP configurado; use recover-admin",
     "changed_during_operation": (
         "la cuenta u organización cambió durante la operación; reintente"
     ),
@@ -413,10 +416,10 @@ def _grant_control_runtime_access(
         "ON TABLE public.accounts TO {}",
         "GRANT SELECT (account_id, permission) ON TABLE public.account_permissions TO {}",
         "GRANT SELECT (token_hash, account_id, csrf_hash, persistent, created_at, "
-        "last_seen_at, expires_at, revoked_at, elevated_until, totp_failures) "
+        "last_seen_at, expires_at, revoked_at, elevated_until, totp_failures, mfa_pending) "
         "ON TABLE public.sessions TO {}",
         "GRANT INSERT (token_hash, account_id, csrf_hash, persistent, created_at, "
-        "last_seen_at, expires_at) ON TABLE public.sessions TO {}",
+        "last_seen_at, expires_at, mfa_pending) ON TABLE public.sessions TO {}",
         "GRANT UPDATE (last_seen_at, csrf_hash, revoked_at, elevated_until, totp_failures) "
         "ON TABLE public.sessions TO {}",
         "GRANT SELECT (id, slug, display_name, first_oa_login, first_oa_name, "
@@ -1013,6 +1016,136 @@ def recover_admin(
     )
 
 
+def enroll_admin_totp(
+    *,
+    login: str | None = None,
+    list_only: bool = False,
+    control_url: str | None = None,
+    io: CliIO | None = None,
+    os_user: str | None = None,
+    now: datetime | None = None,
+    totp_secret_factory: Callable[[], str] | None = None,
+) -> int:
+    """Lista o enrola administradores con el esquema de control desde 0001."""
+    if list_only == (login is not None):
+        raise CliError("indique exactamente una opción: --list o --login")
+    target = control_url or CONTROL_DATABASE_URL
+    stream = io or CliIO()
+    if login is None:
+        with psycopg.connect(_native_url(target), autocommit=True) as conn:
+            rows = conn.execute(
+                "SELECT login, role FROM accounts "
+                "WHERE role IN ('PA', 'OA') AND active AND totp_secret_enc IS NULL "
+                "ORDER BY role, login"
+            ).fetchall()
+        for account_login, role in rows:
+            stream.write(f"{role} {account_login}")
+        return 1 if rows else 0
+
+    login_clean = _validate_login(login)
+    operator = _operator(os_user)
+    action = "enroll-admin-totp"
+    organization_id = None
+    try:
+        with psycopg.connect(_native_url(target), autocommit=True) as conn:
+            row = conn.execute(
+                "SELECT id::text, role, active, password_hash IS NOT NULL, "
+                "totp_secret_enc IS NOT NULL, organization_id::text "
+                "FROM accounts WHERE lower(login) = lower(%s)",
+                (login_clean,),
+            ).fetchone()
+        if row is None or row[1] not in ADMIN_ROLES:
+            raise _Denied("admin_not_found")
+        account_id, role, active, has_password, has_totp, organization_id = row
+        if not active:
+            raise _Denied("inactive")
+        if has_totp:
+            raise _Denied("already_enrolled")
+        if not has_password:
+            raise _Denied("not_enrolled")
+
+        confirmation = stream.prompt(
+            f"Escriba el login {login_clean!r} para autorizar el enrolamiento: "
+        ).strip()
+        if confirmation.lower() != login_clean.lower():
+            raise _Denied("authorization_failed")
+        try:
+            secret_enc, step = _enroll_totp(
+                stream,
+                login_clean,
+                now=now,
+                secret_factory=totp_secret_factory or new_totp_secret,
+            )
+        except CliError:
+            _audit_denial(
+                target,
+                event=SecurityEventKind.IDENTITY,
+                actor=operator,
+                target=login_clean,
+                action=action,
+                reason="invalid_input",
+                organization_id=organization_id,
+            )
+            raise
+
+        with psycopg.connect(_native_url(target)) as conn:
+            locked = conn.execute(
+                "SELECT id FROM accounts WHERE id = %s "
+                "AND lower(login) = lower(%s) AND role = %s "
+                "AND organization_id IS NOT DISTINCT FROM %s::uuid "
+                "AND active AND password_hash IS NOT NULL "
+                "AND totp_secret_enc IS NULL FOR UPDATE",
+                (account_id, login_clean, role, organization_id),
+            ).fetchone()
+            if locked is None:
+                raise _Denied("changed_during_operation")
+            revoked = conn.execute(
+                "UPDATE sessions SET revoked_at = now() "
+                "WHERE account_id = %s AND revoked_at IS NULL",
+                (account_id,),
+            ).rowcount
+            updated = conn.execute(
+                "UPDATE accounts SET totp_secret_enc = %s, totp_last_step = %s, "
+                "updated_at = now() WHERE id = %s AND totp_secret_enc IS NULL",
+                (secret_enc, step, account_id),
+            ).rowcount
+            if updated != 1:
+                raise _Denied("changed_during_operation")
+            _audit(
+                conn,
+                event=SecurityEventKind.IDENTITY,
+                actor=operator,
+                result="success",
+                target=login_clean,
+                action=action,
+                organization_id=organization_id,
+                details={
+                    "role": role,
+                    "revoked_sessions": revoked,
+                    "totp_enrolled": True,
+                },
+            )
+    except _Denied as exc:
+        _deny(
+            target,
+            event=SecurityEventKind.IDENTITY,
+            actor=operator,
+            target=login_clean,
+            action=action,
+            reason=exc.reason,
+            organization_id=organization_id,
+        )
+    except psycopg.Error:
+        raise CliError(
+            "falló el acceso a la base de control durante el enrolamiento"
+        ) from None
+
+    stream.write(
+        f"TOTP configurado para {login_clean}; sesiones revocadas: {revoked}"
+    )
+    return 0
+
+
 def provision_tenant_cli(
     *,
     admin_url: str,
@@ -1097,6 +1230,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     recovery_parser.add_argument("--login", required=True)
     recovery_parser.add_argument("--control-url")
+
+    enrollment_parser = subparsers.add_parser(
+        "enroll-admin-totp",
+        help="lista o enrola cuentas PA/OA sin TOTP",
+    )
+    enrollment_mode = enrollment_parser.add_mutually_exclusive_group(required=True)
+    enrollment_mode.add_argument("--list", action="store_true")
+    enrollment_mode.add_argument("--login")
+    enrollment_parser.add_argument("--control-url")
 
     provision_parser = subparsers.add_parser(
         "provision-tenant",
@@ -1249,6 +1391,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             io.write(
                 f"Cuenta {recovery_result.login} recuperada; sesiones "
                 f"revocadas: {recovery_result.revoked_sessions}"
+            )
+        elif args.command == "enroll-admin-totp":
+            return enroll_admin_totp(
+                login=args.login,
+                list_only=args.list,
+                control_url=args.control_url,
+                io=io,
             )
         elif args.command == "provision-tenant":
             if not args.admin_url:

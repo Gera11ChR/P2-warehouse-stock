@@ -21,6 +21,7 @@ export function withAdminSession(children: ReactNode) {
   const value: AuthContextValue = {
     status: 'authenticated', user: sesionOA(), notice: null,
     login: async () => undefined, logout: async () => undefined, retry: () => undefined,
+    completarMfa: async () => undefined, cancelarMfa: async () => undefined,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
@@ -36,6 +37,8 @@ export function renderAdmin(ui: ReactElement, user: SessionUser = sesionOA()) {
     login: async () => undefined,
     logout: async () => undefined,
     retry: () => undefined,
+    completarMfa: async () => undefined,
+    cancelarMfa: async () => undefined,
   }
   const utils = render(
     <QueryClientProvider client={client}>

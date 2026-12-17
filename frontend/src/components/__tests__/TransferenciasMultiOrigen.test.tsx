@@ -12,6 +12,7 @@ import {
   listMovimientos,
   procesarMovimiento,
 } from '../../services/movimientos'
+import { withAdminSession } from '../../test/adminHarness'
 
 // RF-1, RF-15, RF-16 (REQ-TRFM-001/015/016): carrito multi-origen.
 
@@ -57,9 +58,11 @@ const filaFo = {
 function renderPagina() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={queryClient}>
-      <Transferencias />
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={queryClient}>
+        <Transferencias />
+      </QueryClientProvider>,
+    ),
   )
   return queryClient
 }

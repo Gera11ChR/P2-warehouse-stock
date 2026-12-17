@@ -141,6 +141,8 @@ function montar(permissions: readonly string[] = PERMISOS_POR_ROL.OA) {
     login: vi.fn(),
     logout: vi.fn(),
     retry: vi.fn(),
+    completarMfa: vi.fn(),
+    cancelarMfa: vi.fn(),
   }
   const vista = render(
     <QueryClientProvider client={client}>

@@ -8,6 +8,7 @@ import {
   listFibraStock,
   updateFibraMaterial,
 } from '../../services/fibra'
+import { withAdminSession } from '../../test/adminHarness'
 
 // ============================================================================
 // T7 (Fase 8) — RF-3 / RF-5 sobre el Inventario FO unificado:
@@ -72,9 +73,11 @@ function renderPagina() {
   })
   const spy = vi.spyOn(queryClient, 'invalidateQueries')
   render(
-    <QueryClientProvider client={queryClient}>
-      <FibraOptica />
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={queryClient}>
+        <FibraOptica />
+      </QueryClientProvider>,
+    ),
   )
   return spy
 }

@@ -9,6 +9,7 @@ import { stockSeccion } from '../../services/inventory'
 import { listEquipos } from '../../services/equipos'
 import { crearBorrador, listMovimientos, procesarMovimiento } from '../../services/movimientos'
 import { TIPOS_ACCION_AUDITORIA, etiquetaTipoMovimiento } from '../../types'
+import { withAdminSession } from '../../test/adminHarness'
 
 // RF-1..RF-7 (REQ-NOM-001..007): TRANSF / Confirmar Devolución.
 
@@ -47,9 +48,11 @@ const mov = (id: number, tipo: 'TEAMS' | 'DEVOL', estado = 'CONFIRMADO') => ({
 function renderPagina() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
-    <QueryClientProvider client={qc}>
-      <Transferencias />
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={qc}>
+        <Transferencias />
+      </QueryClientProvider>,
+    ),
   )
 }
 
