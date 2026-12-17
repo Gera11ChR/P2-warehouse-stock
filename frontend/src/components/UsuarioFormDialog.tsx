@@ -13,7 +13,7 @@ import { useUnidadesAsignables } from '../hooks/useAdministracion'
 
 const ROLES_ASIGNABLES = ['OA', 'SZ', 'TC'] as const
 const CAMPO =
-  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444] disabled:bg-[#f3f6fa]'
+  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444] disabled:bg-[#f3f6fa] max-md:min-h-11'
 const ETIQUETA = 'mb-[7px] block text-xs font-[680] text-[#43546b]'
 
 interface Props {
@@ -230,14 +230,14 @@ function Formulario({ usuario, onClose, onCrear, onEditar, suspended }: Props) {
                   autoComplete="new-password"
                   aria-invalid={errores.clave !== undefined}
                   aria-describedby="usr-clave-ayuda"
-                  className={`${CAMPO} pr-10`}
+                  className={`${CAMPO} pr-10 max-md:pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setVerClave((v) => !v)}
                   aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={verClave}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#6b7b90] hover:text-[#083D91]"
+                  className="tap max-md:inline-grid max-md:place-items-center absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#6b7b90] hover:text-[#083D91]"
                 >
                   {verClave ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
                 </button>
@@ -251,7 +251,7 @@ function Formulario({ usuario, onClose, onCrear, onEditar, suspended }: Props) {
 
         {!edicion && (
           <div className="mt-4">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-[680] text-[#43546b]">
+            <label className="tap flex cursor-pointer items-center gap-2 text-xs font-[680] text-[#43546b]">
               <input
                 type="checkbox"
                 checked={activo}
@@ -276,9 +276,9 @@ function Formulario({ usuario, onClose, onCrear, onEditar, suspended }: Props) {
             {!equipos.isLoading && opciones.size === 0 && !equipos.isError && (
               <p className="text-xs text-[#6b7b90]">No hay Unidades activas disponibles.</p>
             )}
-            <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+            <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2 max-md:gap-2">
               {[...opciones.entries()].map(([id, o]) => (
-                <label key={id} className="flex cursor-pointer items-center gap-2 text-xs text-[#17243a]">
+                <label key={id} className="tap flex cursor-pointer items-center gap-2 text-xs text-[#17243a]">
                   <input
                     type="checkbox"
                     checked={unidades.includes(id)}
@@ -292,19 +292,19 @@ function Formulario({ usuario, onClose, onCrear, onEditar, suspended }: Props) {
           </fieldset>
         )}
 
-        <div className="mt-6 flex justify-end gap-2.5">
+        <div className="mt-6 flex justify-end gap-2.5 max-md:sticky max-md:bottom-0 max-md:bg-white max-md:pt-3">
           <button
             type="button"
             onClick={onClose}
             disabled={enviando}
-            className="rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50"
+            className="tap rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={enviando}
-            className="rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50"
+            className="tap rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50"
           >
             {enviando ? 'Guardando…' : edicion ? 'Guardar cambios' : 'Crear usuario'}
           </button>

@@ -42,12 +42,12 @@ export default function FilterToolbar({
         value={filters.buscar}
         onChange={(event) => set('buscar', event.target.value)}
         placeholder="Buscar"
-        className="rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+        className="tap rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none max-md:w-full max-md:max-w-full max-md:min-w-0"
       />
       <select
         value={filters.categoria}
         onChange={(event) => set('categoria', event.target.value)}
-        className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+        className="tap rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
       >
         <option value="">Categoría</option>
         {categorias.map((c) => (
@@ -59,7 +59,7 @@ export default function FilterToolbar({
       <select
         value={filters.um}
         onChange={(event) => set('um', event.target.value)}
-        className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+        className="tap rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
       >
         <option value="">U.M.</option>
         {unidades.map((u) => (
@@ -77,7 +77,7 @@ export default function FilterToolbar({
               event.target.value === '' ? 0 : Number(event.target.value),
             )
           }
-          className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium"
+          className="tap rounded-md border border-slate-300 px-3 py-2 text-sm font-medium max-md:w-full max-md:max-w-full max-md:min-w-0"
         >
           <option value="">— Almacén —</option>
           {almacenes.map((a) => (
@@ -88,25 +88,25 @@ export default function FilterToolbar({
         </select>
       )}
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:w-full max-md:flex-wrap">
         <button
           type="button"
           onClick={onAgregar}
-          className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+          className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 max-md:flex-1 max-md:justify-center"
         >
           <Plus className="h-4 w-4" /> Agregar
         </button>
         <button
           type="button"
           onClick={onModificar}
-          className="flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600"
+          className="tap flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600 max-md:flex-1 max-md:justify-center"
         >
           <Pencil className="h-4 w-4" /> Modificar
         </button>
         <button
           type="button"
           onClick={onEliminar}
-          className="flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="tap flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 max-md:flex-1 max-md:justify-center"
         >
           <Trash2 className="h-4 w-4" /> Eliminar
         </button>

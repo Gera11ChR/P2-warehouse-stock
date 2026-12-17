@@ -235,8 +235,8 @@ function CoberturaContenido({ data }: { data: Cobertura }) {
               data-testid="cobertura-fila"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-                <span className="font-medium text-slate-800">{item.descripcion}</span>
-                <span className="text-xs text-slate-500">
+                <span className="font-medium text-slate-800 max-md:wrap-anywhere">{item.descripcion}</span>
+                <span className="text-xs text-slate-500 max-md:wrap-anywhere">
                   {item.codigo ? `${item.codigo} · ` : ''}
                   {ORIGENES[item.origen]}
                 </span>
@@ -259,7 +259,7 @@ function CoberturaContenido({ data }: { data: Cobertura }) {
                   </span>
                 </div>
               )}
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 max-md:wrap-anywhere">
                 Stock: <span className="tabular-nums">{formatearCantidad(item.stock_actual)}</span>
                 {unidad} · Consumo diario:{' '}
                 <span className="tabular-nums">
@@ -292,20 +292,20 @@ function ValorCategoriaContenido({ data }: { data: ValorCategoria }) {
         />
         <ul className="w-full space-y-1 text-sm">
           {data.categorias.map((c, i) => (
-            <li key={`${c.categoria_id ?? 'sin'}`} className="flex items-center gap-2">
+            <li key={`${c.categoria_id ?? 'sin'}`} className="flex items-center gap-2 max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-1">
               <Muestra color={color(i)} />
-              <span className="flex-1 text-slate-700">{c.categoria}</span>
-              <span className="whitespace-nowrap tabular-nums text-slate-900">
+              <span className="flex-1 text-slate-700 max-md:col-span-2 max-md:wrap-anywhere">{c.categoria}</span>
+              <span className="whitespace-nowrap tabular-nums text-slate-900 max-md:col-start-2 max-md:row-start-2 max-md:whitespace-normal max-md:wrap-anywhere">
                 {MXN.format(c.valor)} MXN
               </span>
-              <span className="w-16 text-right tabular-nums text-slate-500">
+              <span className="w-16 text-right tabular-nums text-slate-500 max-md:col-start-3 max-md:row-start-2">
                 {porcentaje(c.porcentaje)}
               </span>
             </li>
           ))}
-          <li className="flex items-center gap-2 border-t border-slate-200 pt-1 font-semibold">
+          <li className="flex items-center gap-2 border-t border-slate-200 pt-1 font-semibold max-md:grid max-md:grid-cols-[minmax(0,1fr)] max-md:gap-y-1">
             <span className="flex-1 text-slate-700">Total</span>
-            <span data-testid="valor-total" className="whitespace-nowrap tabular-nums text-slate-900">
+            <span data-testid="valor-total" className="whitespace-nowrap tabular-nums text-slate-900 max-md:text-right max-md:whitespace-normal max-md:wrap-anywhere">
               {MXN.format(data.total)} MXN
             </span>
           </li>
@@ -365,7 +365,7 @@ export default function Metricas() {
               type="button"
               aria-pressed={scope === o.scope}
               onClick={() => setScopeElegido(o.scope)}
-              className={`rounded px-3 py-1.5 text-sm font-medium ${
+              className={`tap rounded px-3 py-1.5 text-sm font-medium ${
                 scope === o.scope ? 'bg-blue-600 text-white' : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -389,12 +389,12 @@ export default function Metricas() {
               <p className="text-sm text-slate-600">Sin Unidades asignadas</p>
             )}
             {activos.length > 0 && (
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2 text-sm text-slate-700 max-md:w-full max-md:min-w-0">
                 Unidad
                 <select
                   value={equipoId ?? ''}
                   onChange={(e) => setEquipoElegido(Number(e.target.value))}
-                  className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm"
+                  className="tap rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm max-md:max-w-full max-md:min-w-0 max-md:flex-1"
                 >
                   {activos.map((e) => (
                     <option key={e.equipo_id} value={e.equipo_id}>
@@ -408,7 +408,7 @@ export default function Metricas() {
         )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2 max-md:grid-cols-[minmax(0,1fr)]">
         {puedeGeneralFo && (
           <Tarjeta titulo="Estado de stock (General / FO)">
             <Consulta consulta={estadoStock}>

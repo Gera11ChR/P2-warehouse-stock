@@ -1,3 +1,4 @@
+import type { Ref, RefObject } from 'react'
 import {
   ArrowRightLeft,
   BarChart3,
@@ -10,6 +11,7 @@ import {
   Tags,
   Users,
   Wrench,
+  X,
 } from 'lucide-react'
 import { puedeVerPagina } from '../auth/navAccess'
 import logoDms from '../assets/company_logobrand.png'
@@ -61,9 +63,31 @@ interface SidebarProps {
    * autorización del servidor.
    */
   permissions?: readonly string[]
+  /**
+   * Cajón móvil (mobile-responsive, REQ-NAV-001). Todas las props son
+   * opcionales y MainLayout solo las pasa bajo `md`: sin ellas el DOM de
+   * escritorio no cambia (sin botón de cierre ni rol de diálogo).
+   */
+  id?: string
+  /** Cajón abierto en móvil (bajo `md`); cerrado se oculta con CSS. */
+  mobileOpen?: boolean
+  /** Si se proporciona, se muestra el botón «Cerrar menú» (fuera de <nav>). */
+  onClose?: () => void
+  closeButtonRef?: RefObject<HTMLButtonElement | null>
+  /** Contenedor del cajón para el foco atrapado (useDialogA11y). */
+  ref?: Ref<HTMLElement>
 }
 
-export default function Sidebar({ current, onNavigate, permissions }: SidebarProps) {
+export default function Sidebar({
+  current,
+  onNavigate,
+  permissions,
+  id,
+  mobileOpen = false,
+  onClose,
+  closeButtonRef,
+  ref,
+}: SidebarProps) {
   const visible = (item: NavItem) =>
     permissions === undefined || puedeVerPagina(permissions, item.page)
   const metricas =
@@ -87,41 +111,69 @@ export default function Sidebar({ current, onNavigate, permissions }: SidebarPro
           onClick={() => onNavigate({ page: item.page, sub: item.sub })}
           title={item.label}
           aria-current={active ? 'page' : undefined}
-          className={`flex w-full items-center justify-center gap-3 rounded-md px-2 py-2 text-sm font-medium transition-colors md:justify-start md:px-3 ${
+          className={`tap flex w-full items-center justify-start gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
             active ? 'bg-blue-600 text-white' : 'hover:bg-slate-800'
           }`}
         >
           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="sr-only md:not-sr-only">{item.label}</span>
+          <span>{item.label}</span>
         </button>
       </div>
     )
   }
 
   return (
-    <aside className="flex h-screen w-14 shrink-0 flex-col bg-slate-900 text-slate-200 md:w-64">
+    <aside
+      ref={ref}
+      id={id}
+      role={mobileOpen ? 'dialog' : undefined}
+      aria-modal={mobileOpen ? true : undefined}
+      aria-label={mobileOpen ? 'Menú de navegación' : undefined}
+      // Bajo `md` la barra lateral es un cajón fijo fuera de pantalla; a partir
+      // de `md` conserva exactamente el ancho y la altura de escritorio.
+      // Al abrir, `visibility` cambia sin transición: si se interpolara, en
+      // el instante inicial el cajón seguiría `hidden` y el foco inicial en
+      // «Cerrar menú» fallaría en un navegador real. Cerrado conserva las
+      // clases originales.
+      className={`flex h-screen shrink-0 flex-col bg-slate-900 text-slate-200 md:w-64 max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:h-dvh max-md:w-72 max-md:max-w-[85vw] max-md:duration-200 motion-reduce:transition-none ${
+        mobileOpen
+          ? 'max-md:transition-[transform]'
+          : 'max-md:invisible max-md:-translate-x-full max-md:transition-[transform,visibility]'
+      }`}
+    >
       {/* Marca corporativa (REQ-P2-UI-001): logo en la esquina superior izquierda.
           El PNG es transparente con trazos negros: se asienta sobre una ficha
           clara para conservar el contraste en el sidebar oscuro. */}
-      <div className="flex h-16 items-center justify-center gap-2 border-b border-slate-700 px-1 md:justify-start md:px-3">
-        <span className="flex shrink-0 items-center rounded-md bg-white px-1 py-1 md:px-1.5">
+      <div className="flex h-16 items-center justify-start gap-2 border-b border-slate-700 px-3">
+        <span className="flex shrink-0 items-center rounded-md bg-white px-1.5 py-1">
           <img
             src={logoDms}
             alt="Logotipo corporativo DMS Telecom"
             width={1080}
             height={413}
-            className="h-5 w-auto md:h-8"
+            className="h-8 w-auto"
           />
         </span>
-        {/* Shell responsivo (T9, Etapa 3): bajo `md` la sidebar es compacta y
-            solo muestra iconos; el nombre accesible se conserva con sr-only. */}
-        <span className="sr-only text-base font-semibold text-white md:not-sr-only">
+        {/* mobile-responsive: bajo `md` la barra es un cajón con rótulos
+            visibles; los valores base son los de escritorio (sin cambio en `md`+). */}
+        <span className="text-base font-semibold text-white max-md:min-w-0 max-md:truncate">
           DMS - TELECOM
         </span>
+        {onClose && (
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar menú"
+            className="ml-auto grid shrink-0 place-items-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white max-md:h-11 max-md:w-11 md:hidden"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
       </div>
       <nav
         aria-label="Navegación principal"
-        className="flex-1 space-y-1 overflow-y-auto p-1.5 md:p-3"
+        className="flex-1 space-y-1 overflow-y-auto p-3 max-md:overscroll-contain"
       >
         {metricas.map(renderItem)}
         {operativos.map(renderItem)}
@@ -129,7 +181,7 @@ export default function Sidebar({ current, onNavigate, permissions }: SidebarPro
           <div role="group" aria-labelledby="nav-config-titulo" className="pt-3">
             <p
               id="nav-config-titulo"
-              className="sr-only px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400 md:not-sr-only"
+              className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-400"
             >
               Configuración
             </p>

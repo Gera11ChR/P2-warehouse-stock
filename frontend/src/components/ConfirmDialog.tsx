@@ -46,7 +46,7 @@ export default function ConfirmDialog({
     return null
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 max-md:p-3">
       <div
         ref={contenedorRef}
         role="dialog"
@@ -54,27 +54,27 @@ export default function ConfirmDialog({
         aria-labelledby={tituloId}
         aria-describedby={mensajeId}
         tabIndex={-1}
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl max-md:flex max-md:max-h-[calc(100dvh-1.5rem)] max-md:min-h-0 max-md:flex-col"
       >
         <h3 id={tituloId} className="text-lg font-semibold text-slate-800">
           {title}
         </h3>
-        <p id={mensajeId} className="mt-2 text-sm text-slate-600">
+        <p id={mensajeId} className="mt-2 text-sm text-slate-600 max-md:min-h-0 max-md:overflow-y-auto max-md:wrap-anywhere">
           {message}
         </p>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex justify-end gap-2 max-md:shrink-0 max-md:flex-wrap">
           <button
             ref={cancelarRef}
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
           >
             Cancelar
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            className="tap rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
           >
             {confirmLabel}
           </button>

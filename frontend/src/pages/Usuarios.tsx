@@ -108,7 +108,7 @@ export default function Usuarios() {
         <button
           type="button"
           onClick={abrirAlta}
-          className="inline-flex items-center gap-2 rounded-[9px] bg-[#083D91] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#062E6F]"
+          className="tap inline-flex items-center gap-2 rounded-[9px] bg-[#083D91] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#062E6F]"
         >
           <Plus aria-hidden="true" className="h-4 w-4" />
           Nuevo usuario
@@ -117,26 +117,26 @@ export default function Usuarios() {
 
       <div className="rounded-[15px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_12px_#182e4d09]">
         <div className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-[12rem] flex-1">
+          <div className="min-w-[12rem] flex-1 max-md:w-full max-md:min-w-0 max-md:flex-none">
             <label htmlFor="usr-buscar" className="mb-1 block text-xs font-[680] text-[#43546b]">Buscar</label>
             <input
               id="usr-buscar"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Usuario o nombre"
-              className="w-full rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs focus:outline-2 focus:outline-[#4e82d0]"
+              className="w-full rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs focus:outline-2 focus:outline-[#4e82d0] max-md:max-w-full max-md:min-w-0"
             />
           </div>
-          <div>
+          <div className="max-md:w-full max-md:min-w-0">
             <label htmlFor="usr-filtro-rol" className="mb-1 block text-xs font-[680] text-[#43546b]">Rol</label>
-            <select id="usr-filtro-rol" value={rol} onChange={(e) => setRol(e.target.value)} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs">
+            <select id="usr-filtro-rol" value={rol} onChange={(e) => setRol(e.target.value)} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs max-md:w-full max-md:max-w-full max-md:min-w-0">
               <option value="todos">Todos</option>
               {['OA', 'SZ', 'TC'].map((r) => <option key={r} value={r}>{etiquetaRol(r)}</option>)}
             </select>
           </div>
-          <div>
+          <div className="max-md:w-full max-md:min-w-0">
             <label htmlFor="usr-filtro-estado" className="mb-1 block text-xs font-[680] text-[#43546b]">Estado</label>
-            <select id="usr-filtro-estado" value={estado} onChange={(e) => setEstado(e.target.value)} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs">
+            <select id="usr-filtro-estado" value={estado} onChange={(e) => setEstado(e.target.value)} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs max-md:w-full max-md:max-w-full max-md:min-w-0">
               <option value="todos">Todos</option>
               <option value="activos">Activos</option>
               <option value="inactivos">Inactivos</option>
@@ -153,7 +153,7 @@ export default function Usuarios() {
                 : mensajeErrorAdmin(lista.error, 'No fue posible cargar los usuarios.')}
             </p>
             {!esAccesoDenegado(lista.error) && (
-              <button type="button" onClick={() => void lista.refetch()} className="rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa]">
+              <button type="button" onClick={() => void lista.refetch()} className="tap rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa]">
                 Reintentar
               </button>
             )}
@@ -166,7 +166,7 @@ export default function Usuarios() {
           <p className="text-sm text-[#6b7b90]">Ningún usuario coincide con los filtros.</p>
         )}
         {filtrados.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">Usuarios de la organización</caption>
               <thead>
@@ -186,22 +186,22 @@ export default function Usuarios() {
                   const motivo = propia ? 'No puede modificar su propia cuenta' : undefined
                   return (
                     <tr key={u.id} className="border-b border-[#E2E8F0] last:border-0">
-                      <td className="px-2 py-2 font-semibold text-[#17243a]">{u.login}{propia && <span className="ml-1 font-normal text-[#6b7b90]">(su cuenta)</span>}</td>
-                      <td className="px-2 py-2">{u.display_name}</td>
+                      <td className="px-2 py-2 font-semibold text-[#17243a] max-md:wrap-anywhere">{u.login}{propia && <span className="ml-1 font-normal text-[#6b7b90]">(su cuenta)</span>}</td>
+                      <td className="px-2 py-2 max-md:wrap-anywhere">{u.display_name}</td>
                       <td className="px-2 py-2">{etiquetaRol(u.role)}</td>
                       <td className="px-2 py-2">
                         <span className={`rounded-md px-2 py-1 text-[10px] font-bold ${u.active ? 'bg-[#dff8eb] text-[#047857]' : 'bg-[#f1f5f9] text-[#6b7b90]'}`}>
                           {u.active ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>
-                      <td className="px-2 py-2">{u.units.length === 0 ? '—' : u.units.map((x) => x.nombre).join(', ')}</td>
+                      <td className="px-2 py-2 max-md:wrap-anywhere">{u.units.length === 0 ? '—' : u.units.map((x) => x.nombre).join(', ')}</td>
                       <td className="px-2 py-2">{u.mfa_enrolled ? 'Inscrito' : 'Sin inscribir'}</td>
                       <td className="px-2 py-2">
                         <div className="flex justify-end gap-2">
-                          <button type="button" disabled={propia} title={motivo} onClick={() => abrirEdicion(u)} aria-label={`Editar ${u.login}`} className="rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50">
+                          <button type="button" disabled={propia} title={motivo} onClick={() => abrirEdicion(u)} aria-label={`Editar ${u.login}`} className="tap rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50">
                             Editar
                           </button>
-                          <button type="button" disabled={propia} title={motivo} onClick={() => setCambioEstado(u)} aria-label={`${u.active ? 'Desactivar' : 'Activar'} ${u.login}`} className="rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50">
+                          <button type="button" disabled={propia} title={motivo} onClick={() => setCambioEstado(u)} aria-label={`${u.active ? 'Desactivar' : 'Activar'} ${u.login}`} className="tap rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50">
                             {u.active ? 'Desactivar' : 'Activar'}
                           </button>
                         </div>

@@ -93,40 +93,42 @@ export default function ActividadesMaterialesConsumidos({
         </p>
       ) : (
         <>
-          <table className="mt-3 w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-2 py-2">Cantidad</th>
-                <th className="px-2 py-2">Material</th>
-                <th className="px-2 py-2">U.M.</th>
-                <th className="px-2 py-2 text-right">Valor unitario</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {materiales.map((m) => (
-                <tr key={m.material_id}>
-                  <td className="px-2 py-2 font-semibold text-slate-700">
-                    {m.cantidad_consumida.toLocaleString('es-MX')}
-                  </td>
-                  <td className="px-2 py-2 text-slate-700">{m.descripcion}</td>
-                  <td className="px-2 py-2 text-slate-600">{m.u_m ?? '—'}</td>
-                  <td className="px-2 py-2 text-right text-slate-700">
-                    {m.valor_unitario === null ? (
-                      <span
-                        title="Precio histórico no disponible"
-                        aria-label="Precio histórico no disponible"
-                        className="text-slate-400"
-                      >
-                        —
-                      </span>
-                    ) : (
-                      <MonedaMxn valor={m.valor_unitario} />
-                    )}
-                  </td>
+          <div className="relative overflow-x-auto max-md:contain-inline-size">
+            <table className="mt-3 w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-2 py-2">Cantidad</th>
+                  <th className="px-2 py-2">Material</th>
+                  <th className="px-2 py-2">U.M.</th>
+                  <th className="px-2 py-2 text-right">Valor unitario</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {materiales.map((m) => (
+                  <tr key={m.material_id}>
+                    <td className="px-2 py-2 font-semibold text-slate-700">
+                      {m.cantidad_consumida.toLocaleString('es-MX')}
+                    </td>
+                    <td className="px-2 py-2 text-slate-700">{m.descripcion}</td>
+                    <td className="px-2 py-2 text-slate-600">{m.u_m ?? '—'}</td>
+                    <td className="px-2 py-2 text-right text-slate-700">
+                      {m.valor_unitario === null ? (
+                        <span
+                          title="Precio histórico no disponible"
+                          aria-label="Precio histórico no disponible"
+                          className="text-slate-400"
+                        >
+                          —
+                        </span>
+                      ) : (
+                        <MonedaMxn valor={m.valor_unitario} />
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {hayPrecioNoDisponible && (
             <p className="mt-2 text-xs text-slate-500">
               — Precio histórico no disponible (folio retroactivo): al confirmar

@@ -18,17 +18,21 @@ export default function ToastContainer({
     return null
   }
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+    // Bajo `md` la pila se acota a ambos bordes del viewport y los mensajes
+    // largos se parten; en `md`+ conserva el anclaje inferior derecho.
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-md:left-4 max-md:items-stretch">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`flex items-center gap-3 rounded-md px-4 py-3 text-white shadow-lg ${VARIANT_CLASS[toast.variant]}`}
+          className={`flex items-center gap-3 rounded-md px-4 py-3 text-white shadow-lg max-md:max-w-none ${VARIANT_CLASS[toast.variant]}`}
         >
-          <span className="text-sm font-medium">{toast.message}</span>
+          <span className="text-sm font-medium max-md:min-w-0 max-md:flex-1 max-md:wrap-anywhere">
+            {toast.message}
+          </span>
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            className="text-white/80 hover:text-white"
+            className="tap text-white/80 hover:text-white max-md:-my-2.5 max-md:-mr-2 max-md:inline-grid max-md:shrink-0 max-md:place-items-center"
             aria-label="Cerrar notificación"
           >
             ✕

@@ -16,11 +16,11 @@ const FUENTE = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans
 
 const ETIQUETA = 'mb-[7px] block text-xs font-[680] text-[#43546b]'
 const CAMPO =
-  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444]'
+  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444] max-md:min-h-11'
 const BOTON_SECUNDARIO =
-  'rounded-[9px] border border-[#d7e1ec] bg-white px-[15px] py-2.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50'
+  'tap rounded-[9px] border border-[#d7e1ec] bg-white px-[15px] py-2.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50'
 const BOTON_PRIMARIO =
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[9px] bg-[#083D91] px-[15px] py-2.5 text-xs font-bold text-white transition hover:bg-[#062E6F] disabled:cursor-not-allowed disabled:opacity-50'
+  'tap inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[9px] bg-[#083D91] px-[15px] py-2.5 text-xs font-bold text-white transition hover:bg-[#062E6F] disabled:cursor-not-allowed disabled:opacity-50'
 const ALERTA = 'mb-4 rounded-[9px] bg-[#fdecec] p-3 text-xs font-semibold text-[#992f39]'
 
 export default function LoginPage() {
@@ -299,14 +299,14 @@ export default function LoginPage() {
                         aria-invalid={errorClave !== null}
                         aria-describedby={errorClave ? 'login-clave-error' : undefined}
                         disabled={enviando}
-                        className={`${CAMPO} pl-9 pr-10`}
+                        className={`${CAMPO} pl-9 pr-10 max-md:pr-12`}
                       />
                       <button
                         type="button"
                         onClick={() => setVerClave((v) => !v)}
                         aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                         aria-pressed={verClave}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#6b7b90] hover:text-[#083D91] focus:outline-2 focus:outline-[#4e82d0]"
+                        className="tap max-md:inline-grid max-md:place-items-center absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#6b7b90] hover:text-[#083D91] focus:outline-2 focus:outline-[#4e82d0]"
                       >
                         {verClave ? (
                           <EyeOff aria-hidden="true" className="h-4 w-4" />
@@ -324,7 +324,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="mt-[15px]">
-                  <label className="flex cursor-pointer items-center gap-[7px] text-xs font-[680] text-[#43546b]">
+                  <label className="tap flex cursor-pointer items-center gap-[7px] text-xs font-[680] text-[#43546b]">
                     <input
                       type="checkbox"
                       name="persistent"

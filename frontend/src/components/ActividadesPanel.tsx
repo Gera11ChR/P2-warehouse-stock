@@ -162,7 +162,7 @@ export default function ActividadesPanel({
                     actividadId: avisoConfirmada.actividad_id,
                   })
                 }
-                className="mt-2 rounded-md border border-green-300 px-3 py-1.5 text-sm font-medium text-green-800 hover:bg-green-100"
+                className="tap mt-2 rounded-md border border-green-300 px-3 py-1.5 text-sm font-medium text-green-800 hover:bg-green-100"
               >
                 Ir a Reportes › Actividades
               </button>
@@ -172,7 +172,7 @@ export default function ActividadesPanel({
             type="button"
             onClick={() => setConfirmada(null)}
             aria-label="Cerrar aviso de actividad confirmada"
-            className="rounded p-1 text-green-700 hover:bg-green-100"
+            className="tap max-md:inline-grid max-md:place-items-center rounded p-1 text-green-700 hover:bg-green-100"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -210,8 +210,8 @@ export default function ActividadesPanel({
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <div className="space-y-2">
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr] max-md:grid-cols-[minmax(0,1fr)]">
+        <div className="space-y-2 max-md:min-w-0">
           <ActividadesMaterialesConsumidos
             folios={folios}
             folioNum={folioNum}

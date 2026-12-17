@@ -209,7 +209,7 @@ export default function SeguimientoNuevaListaForm({
         aria-busy={isLoading}
         aria-describedby="seguimiento-agregar-todo-ayuda"
         title={agregarTodoBloqueo ?? undefined}
-        className="flex items-center gap-1 rounded-md border border-green-600 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="tap flex items-center gap-1 rounded-md border border-green-600 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -239,7 +239,7 @@ export default function SeguimientoNuevaListaForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
           >
             Cancelar
           </button>
@@ -295,9 +295,9 @@ export default function SeguimientoNuevaListaForm({
             return (
               <div
                 key={index}
-                className="flex items-end gap-2 rounded-md border border-slate-200 bg-slate-50 p-3"
+                className="flex items-end gap-2 rounded-md border border-slate-200 bg-slate-50 p-3 max-md:flex-wrap"
               >
-                <div className="flex-1">
+                <div className="flex-1 max-md:w-full max-md:min-w-0 max-md:flex-none">
                   <label
                     htmlFor={`seguimiento-material-${index}`}
                     className="text-xs font-semibold uppercase tracking-wide text-slate-400"
@@ -315,7 +315,7 @@ export default function SeguimientoNuevaListaForm({
                             : Number(event.target.value),
                       })
                     }
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm max-md:max-w-full max-md:min-w-0"
                   >
                     <option value="">— Seleccione material —</option>
                     {materialesDisponibles.map((m) => (
@@ -330,7 +330,7 @@ export default function SeguimientoNuevaListaForm({
                   </select>
                 </div>
 
-                <div className="w-32">
+                <div className="w-32 max-md:max-w-full max-md:min-w-0">
                   <label
                     htmlFor={`seguimiento-cantidad-${index}`}
                     className="text-xs font-semibold uppercase tracking-wide text-slate-400"
@@ -351,7 +351,7 @@ export default function SeguimientoNuevaListaForm({
                     className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                   />
                   {excede && (
-                    <p className="mt-1 text-xs font-medium text-red-600">
+                    <p className="mt-1 text-xs font-medium text-red-600 max-md:wrap-anywhere">
                       Máx. {stockLinea}
                     </p>
                   )}
@@ -360,7 +360,7 @@ export default function SeguimientoNuevaListaForm({
                 <button
                   type="button"
                   onClick={() => handleQuitarLinea(index)}
-                  className="rounded-md border border-slate-300 p-2 text-red-600 hover:bg-red-50 hover:text-red-800"
+                  className="tap max-md:inline-grid max-md:place-items-center rounded-md border border-slate-300 p-2 text-red-600 hover:bg-red-50 hover:text-red-800"
                   title="Quitar línea"
                   aria-label={`Quitar línea ${index + 1}`}
                 >
@@ -373,7 +373,7 @@ export default function SeguimientoNuevaListaForm({
           <button
             type="button"
             onClick={handleAgregarLinea}
-            className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+            className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
           >
             <Plus className="h-4 w-4" /> Agregar línea
           </button>
@@ -418,13 +418,13 @@ export default function SeguimientoNuevaListaForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
+            className="tap rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700"
           >
             Cerrar consumo
           </button>

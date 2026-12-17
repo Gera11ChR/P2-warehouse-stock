@@ -150,7 +150,7 @@ export default function ReferenciaPanel({
             type="button"
             onClick={() => setAgregarAbierto((abierto) => !abierto)}
             aria-expanded={agregarAbierto}
-            className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+            className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> Agregar
           </button>
@@ -184,7 +184,7 @@ export default function ReferenciaPanel({
           <button
             type="button"
             onClick={() => void referencia.refetch()}
-            className="mt-2 rounded-md border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
+            className="tap mt-2 rounded-md border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
           >
             Reintentar
           </button>
@@ -272,7 +272,7 @@ export default function ReferenciaPanel({
                                   error: null,
                                 })
                               }
-                              className={`w-28 rounded-md border px-2 py-1 text-sm ${
+                              className={`w-28 rounded-md border px-2 py-1 text-sm max-md:min-h-11 ${
                                 editando.error
                                   ? 'border-red-400'
                                   : 'border-slate-300'
@@ -290,7 +290,7 @@ export default function ReferenciaPanel({
                           <button
                             type="submit"
                             disabled={modificar.isPending}
-                            className="flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                            className="tap flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                           >
                             {modificar.isPending && (
                               <Loader2
@@ -303,7 +303,7 @@ export default function ReferenciaPanel({
                           <button
                             type="button"
                             onClick={() => setEditando(null)}
-                            className="rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                            className="tap rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-50"
                           >
                             Cancelar
                           </button>
@@ -326,7 +326,7 @@ export default function ReferenciaPanel({
                               })
                             }}
                             aria-label={`Modificar ${linea.descripcion}`}
-                            className="flex items-center gap-1 rounded-md bg-yellow-500 px-2 py-1 text-xs font-medium text-white hover:bg-yellow-600"
+                            className="tap flex items-center gap-1 rounded-md bg-yellow-500 px-2 py-1 text-xs font-medium text-white hover:bg-yellow-600"
                           >
                             <Pencil className="h-3 w-3" aria-hidden="true" />{' '}
                             Modificar
@@ -335,7 +335,7 @@ export default function ReferenciaPanel({
                             type="button"
                             onClick={() => setPorEliminar(linea)}
                             aria-label={`Eliminar ${linea.descripcion}`}
-                            className="flex items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                            className="tap flex items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
                           >
                             <Trash2 className="h-3 w-3" aria-hidden="true" />{' '}
                             Eliminar

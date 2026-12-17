@@ -116,9 +116,9 @@ export default function SeguimientoCierreForm({
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2"
+            className="flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 max-md:grid max-md:grid-cols-[minmax(0,1fr)]"
           >
-            <div className="flex-1">
+            <div className="flex-1 max-md:min-w-0 max-md:wrap-anywhere">
               <p className="text-sm text-slate-700">
                 {materiales[item.material_id] ?? item.material_id}
               </p>
@@ -129,7 +129,7 @@ export default function SeguimientoCierreForm({
                 </span>
               </p>
             </div>
-            <div className="w-28">
+            <div className="w-28 max-md:max-w-full max-md:min-w-0">
               <label
                 htmlFor={`consumido-${item.material_id}`}
                 className="text-xs font-semibold uppercase tracking-wide text-slate-400"
@@ -194,13 +194,13 @@ export default function SeguimientoCierreForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="tap rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
           Cerrar Seguimiento
         </button>

@@ -23,7 +23,7 @@ function Etiquetas({ codigos, vacio }: { codigos: string[]; vacio: string }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {codigos.map((c) => (
-        <li key={c} className="rounded-md bg-[#e9f0ff] px-2 py-1 text-[10px] font-bold text-[#164da4]">
+        <li key={c} className="rounded-md bg-[#e9f0ff] px-2 py-1 text-[10px] font-bold text-[#164da4] max-md:wrap-anywhere">
           {etiquetaPermiso(c)}
         </li>
       ))}
@@ -42,7 +42,7 @@ export default function Permisos() {
   const propios = useMemo(() => new Set(user?.permissions ?? []), [user])
 
   return (
-    <section aria-labelledby="permisos-titulo" className="space-y-4">
+    <section aria-labelledby="permisos-titulo" className="space-y-4 max-md:[&_[role=dialog]_h2]:wrap-anywhere">
       <div>
         <h1 id="permisos-titulo" className="text-xl font-bold text-[#17243a]">Permisos</h1>
         <p className="text-xs text-[#6b7b90]">
@@ -61,7 +61,7 @@ export default function Permisos() {
               : mensajeErrorAdmin(datos.error, 'No fue posible cargar los permisos.')}
           </p>
           {!esAccesoDenegado(datos.error) && (
-            <button type="button" onClick={() => void datos.refetch()} className="rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa]">
+            <button type="button" onClick={() => void datos.refetch()} className="tap rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa]">
               Reintentar
             </button>
           )}
@@ -72,7 +72,7 @@ export default function Permisos() {
         <>
           <div className="rounded-[15px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_12px_#182e4d09]">
             <h2 className="mb-3 text-sm font-bold text-[#17243a]">Matriz por rol</h2>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 max-md:grid-cols-[minmax(0,1fr)]">
               {Object.entries(datos.data.roles).map(([rol, r]) => (
                 <div key={rol} className="space-y-2">
                   <h3 className="text-xs font-bold text-[#43546b]">{etiquetaRol(rol)}</h3>
@@ -92,7 +92,7 @@ export default function Permisos() {
                 No hay cuentas de Supervisor Zonal o Técnico Cuadrilla en su organización.
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <caption className="sr-only">Permisos adicionales por cuenta</caption>
                   <thead>
@@ -110,8 +110,8 @@ export default function Permisos() {
                       const propia = user?.account.id === a.account_id
                       return (
                         <tr key={a.account_id} className="border-b border-[#E2E8F0] last:border-0">
-                          <td className="px-2 py-2 font-semibold text-[#17243a]">{a.login}</td>
-                          <td className="px-2 py-2">{a.display_name}</td>
+                          <td className="px-2 py-2 font-semibold text-[#17243a] max-md:wrap-anywhere">{a.login}</td>
+                          <td className="px-2 py-2 max-md:wrap-anywhere">{a.display_name}</td>
                           <td className="px-2 py-2">{etiquetaRol(a.role)}</td>
                           <td className="px-2 py-2">{a.active ? 'Activo' : 'Inactivo'}</td>
                           <td className="px-2 py-2">{a.grants.length === 0 ? 'Ninguno' : `${a.grants.length} concedido(s)`}</td>
@@ -122,7 +122,7 @@ export default function Permisos() {
                               title={propia ? 'No puede modificar sus propios permisos' : undefined}
                               aria-label={`Editar permisos de ${a.login}`}
                               onClick={() => setCuenta(a)}
-                              className="rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="tap rounded-[9px] border border-[#d7e1ec] px-2.5 py-1.5 font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               Editar permisos
                             </button>
@@ -229,7 +229,7 @@ function EditorPermisos({ cuenta, rol, propios, suspended, onClose, onGuardar }:
         {aviso !== null && (
           <p role="status" className="mb-4 rounded-[9px] bg-[#edf4ff] p-3 text-xs text-[#385c93]">{aviso}</p>
         )}
-        <p className="text-xs text-[#43546b]">
+        <p className="text-xs text-[#43546b] max-md:wrap-anywhere">
           {cuenta.display_name} · {etiquetaRol(cuenta.role)}
         </p>
         <p className="mb-1 mt-4 text-[11px] font-[680] text-[#43546b]">Permisos iniciales del rol (no revocables)</p>
@@ -240,14 +240,14 @@ function EditorPermisos({ cuenta, rol, propios, suspended, onClose, onGuardar }:
           {configurables.length === 0 && (
             <p className="text-xs text-[#6b7b90]">Este rol no tiene permisos adicionales configurables.</p>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 max-md:space-y-2">
             {configurables.map((codigo, i) => {
               const marcado = seleccion.includes(codigo)
               // Un permiso que el Administrador no posee no puede otorgarse
               // (REQ-RBAC-008); si ya estuviera concedido se permite quitarlo.
               const bloqueado = !propios.has(codigo) && !marcado
               return (
-                <label key={codigo} className={`flex items-center gap-2 text-xs ${bloqueado ? 'text-[#8b9bab]' : 'cursor-pointer text-[#17243a]'}`}>
+                <label key={codigo} className={`tap flex items-center gap-2 text-xs ${bloqueado ? 'text-[#8b9bab]' : 'cursor-pointer text-[#17243a]'}`}>
                   <input
                     ref={i === 0 ? primeroRef : undefined}
                     type="checkbox"
@@ -256,7 +256,7 @@ function EditorPermisos({ cuenta, rol, propios, suspended, onClose, onGuardar }:
                     onChange={() => alternar(codigo)}
                     className="h-4 w-4 accent-[#083D91]"
                   />
-                  <span>{etiquetaPermiso(codigo)}</span>
+                  <span className="max-md:wrap-anywhere">{etiquetaPermiso(codigo)}</span>
                   {bloqueado && <span className="text-[10px]">(no puede otorgarlo: su cuenta no lo posee)</span>}
                 </label>
               )
@@ -265,10 +265,10 @@ function EditorPermisos({ cuenta, rol, propios, suspended, onClose, onGuardar }:
         </fieldset>
 
         <div className="mt-6 flex justify-end gap-2.5">
-          <button type="button" onClick={onClose} disabled={enviando} className="rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={enviando} className="tap rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50">
             Cancelar
           </button>
-          <button type="submit" disabled={enviando} className="rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
+          <button type="submit" disabled={enviando} className="tap rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
             {enviando ? 'Guardando…' : 'Guardar permisos'}
           </button>
         </div>

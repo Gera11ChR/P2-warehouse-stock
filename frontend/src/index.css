@@ -1,1 +1,19 @@
 @import "tailwindcss";
+
+@source inline("tap");
+
+@media (width < 48rem) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 1rem;
+    min-height: 2.75rem;
+  }
+}
+
+@utility tap {
+  @media (width < 48rem) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}

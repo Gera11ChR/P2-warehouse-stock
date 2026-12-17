@@ -112,7 +112,7 @@ export default function ReporteSubseccion({
 
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-48 flex-1">
+          <div className="min-w-48 flex-1 max-md:w-full max-md:min-w-0 max-md:flex-none">
             <label htmlFor={`${idPrefix}-equipo`} className={LABEL}>
               Unidad
             </label>
@@ -124,7 +124,7 @@ export default function ReporteSubseccion({
                   e.target.value === '' ? null : Number(e.target.value),
                 )
               }
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm max-md:max-w-full max-md:min-w-0"
             >
               <option value="">{textoUnidadVacia}</option>
               {equipos.map((e) => (
@@ -136,7 +136,7 @@ export default function ReporteSubseccion({
           </div>
           {mostrarFechas && (
             <>
-              <div>
+              <div className="max-md:w-full max-md:min-w-0">
                 <label htmlFor={`${idPrefix}-desde`} className={LABEL}>
                   Desde
                 </label>
@@ -145,10 +145,10 @@ export default function ReporteSubseccion({
                   type="date"
                   value={desde}
                   onChange={(e) => onDesdeChange(e.target.value)}
-                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
                 />
               </div>
-              <div>
+              <div className="max-md:w-full max-md:min-w-0">
                 <label htmlFor={`${idPrefix}-hasta`} className={LABEL}>
                   Hasta
                 </label>
@@ -157,13 +157,13 @@ export default function ReporteSubseccion({
                   type="date"
                   value={hasta}
                   onChange={(e) => onHastaChange(e.target.value)}
-                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
                 />
               </div>
             </>
           )}
           {selectorOperacion && (
-            <div className="min-w-48 flex-1">
+            <div className="min-w-48 flex-1 max-md:w-full max-md:min-w-0 max-md:flex-none">
               <label htmlFor={`${idPrefix}-operacion`} className={LABEL}>
                 {selectorOperacion.etiqueta}
               </label>
@@ -175,7 +175,7 @@ export default function ReporteSubseccion({
                     e.target.value === '' ? null : Number(e.target.value),
                   )
                 }
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm max-md:max-w-full max-md:min-w-0"
               >
                 <option value="">Todas</option>
                 {selectorOperacion.opciones.map((o) => (

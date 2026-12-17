@@ -169,27 +169,29 @@ export default function SeguimientoPanel({
                 {abierta.observaciones}
               </p>
             )}
-            <table className="mt-3 w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-3 py-2">Material</th>
-                  <th className="px-3 py-2">Cantidad tomada</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {abierta.items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-3 py-2 text-slate-700">
-                      {descripcionPorMaterial[item.material_id] ??
-                        item.material_id}
-                    </td>
-                    <td className="px-3 py-2 font-semibold text-slate-700">
-                      {item.cantidad_tomada.toLocaleString('es-MX')}
-                    </td>
+            <div className="relative overflow-x-auto">
+              <table className="mt-3 w-full text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">Material</th>
+                    <th className="px-3 py-2">Cantidad tomada</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {abierta.items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="px-3 py-2 text-slate-700">
+                        {descripcionPorMaterial[item.material_id] ??
+                          item.material_id}
+                      </td>
+                      <td className="px-3 py-2 font-semibold text-slate-700">
+                        {item.cantidad_tomada.toLocaleString('es-MX')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">

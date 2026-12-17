@@ -9,7 +9,7 @@ import type { ProvisioningRequestCreate } from '../services/plataforma'
 // únicamente para orientar al operador.
 const SLUG_RE = /^[a-z][a-z0-9_]{0,48}$/
 const CAMPO =
-  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444]'
+  'w-full rounded-[10px] border border-[#d7e1ec] bg-white px-3 py-2.5 text-xs text-[#17243a] focus:outline-2 focus:outline-offset-1 focus:outline-[#4e82d0] aria-[invalid=true]:border-[#EF4444] max-md:min-h-11'
 const ETIQUETA = 'mb-[7px] block text-xs font-[680] text-[#43546b]'
 
 interface Props {
@@ -133,11 +133,11 @@ function Formulario({ suspended, onClose, onSolicitar }: Props) {
           <CampoTexto ref={loginRef} id="login" etiqueta="Usuario del primer Administrador" valor={login} onChange={setLogin} max={100} error={errores.login} disabled={enviando} />
           <CampoTexto ref={adminRef} id="admin" etiqueta="Nombre del primer Administrador" valor={admin} onChange={setAdmin} max={150} error={errores.admin} disabled={enviando} />
         </div>
-        <div className="mt-6 flex justify-end gap-2.5">
-          <button type="button" onClick={onClose} disabled={enviando} className="rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50">
+        <div className="mt-6 flex justify-end gap-2.5 max-md:sticky max-md:bottom-0 max-md:bg-white max-md:pt-3">
+          <button type="button" onClick={onClose} disabled={enviando} className="tap rounded-[9px] border border-[#d7e1ec] bg-white px-4 py-2 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50">
             Cancelar
           </button>
-          <button type="submit" disabled={enviando} className="rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
+          <button type="submit" disabled={enviando} className="tap rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
             {enviando ? 'Solicitando…' : 'Solicitar organización'}
           </button>
         </div>

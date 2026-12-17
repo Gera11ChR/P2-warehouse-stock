@@ -37,7 +37,7 @@ function AuthGate() {
           <button
             type="button"
             onClick={retry}
-            className="rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F]"
+            className="tap rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F]"
           >
             Reintentar
           </button>

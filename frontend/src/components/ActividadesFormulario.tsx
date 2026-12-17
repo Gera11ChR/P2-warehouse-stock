@@ -211,7 +211,7 @@ export default function ActividadesFormulario({
               type="button"
               onClick={() => setCeldas([...celdas, ''])}
               disabled={celdas.length >= MAX_CELDAS}
-              className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="tap rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               + Agregar
             </button>
@@ -250,7 +250,7 @@ export default function ActividadesFormulario({
         <button
           type="submit"
           disabled={bloqueado}
-          className="rounded-md bg-blue-600 px-6 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="tap rounded-md bg-blue-600 px-6 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {enviando ? 'Confirmando…' : 'Confirmar'}
         </button>

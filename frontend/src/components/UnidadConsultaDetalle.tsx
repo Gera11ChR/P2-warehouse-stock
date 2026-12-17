@@ -24,7 +24,7 @@ export default function UnidadConsultaDetalle({ vista, unidad }: Props) {
         <h3 className="text-sm font-medium text-slate-700">Descripción</h3>
         <p
           data-testid="unidad-descripcion"
-          className="mt-2 min-h-6 whitespace-pre-wrap text-sm text-slate-800"
+          className="mt-2 min-h-6 whitespace-pre-wrap text-sm text-slate-800 max-md:wrap-anywhere"
         >
           {texto}
         </p>
@@ -48,7 +48,7 @@ export default function UnidadConsultaDetalle({ vista, unidad }: Props) {
         {integrantes.map((nombre) => (
           <li
             key={nombre}
-            className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-800"
+            className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-800 max-md:wrap-anywhere"
           >
             {nombre}
           </li>

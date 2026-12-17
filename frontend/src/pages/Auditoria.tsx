@@ -79,14 +79,14 @@ export default function Auditoria() {
 
       {/* Filtros */}
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-        <div>
+        <div className="max-md:w-full max-md:min-w-0">
           <label className="block text-xs font-medium text-slate-500">
             Tipo de acción
           </label>
           <select
             value={tipoAccion}
             onChange={(e) => setTipoAccion(e.target.value)}
-            className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
           >
             <option value="">Todos</option>
             {Object.entries(TIPOS_ACCION_AUDITORIA).map(([value, label]) => (
@@ -96,7 +96,7 @@ export default function Auditoria() {
             ))}
           </select>
         </div>
-        <div>
+        <div className="max-md:w-full max-md:min-w-0">
           <label className="block text-xs font-medium text-slate-500">
             Material (descripción)
           </label>
@@ -105,20 +105,20 @@ export default function Auditoria() {
             value={descripcion}
             onChange={(e) => setDescripcion(e.target.value)}
             placeholder="Ej. Cable"
-            className="mt-1 w-32 rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 w-32 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <Search className="h-4 w-4 text-slate-400" />
+        <div className="flex items-center gap-2 max-md:w-full max-md:min-w-0">
+          <Search className="h-4 w-4 text-slate-400 max-md:shrink-0" />
           <input
             type="text"
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
             placeholder="Usuario / operador"
-            className="w-48 rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="w-48 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:max-w-full max-md:min-w-0 max-md:flex-1"
           />
         </div>
-        <div>
+        <div className="max-md:w-full max-md:min-w-0">
           <label className="block text-xs font-medium text-slate-500">
             Fecha desde (local)
           </label>
@@ -126,7 +126,7 @@ export default function Auditoria() {
             type="date"
             value={fechaDesde}
             onChange={(e) => setFechaDesde(e.target.value)}
-            className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm max-md:w-full max-md:max-w-full max-md:min-w-0"
           />
         </div>
         <p className="text-xs text-slate-400">
@@ -151,7 +151,7 @@ export default function Auditoria() {
       )}
 
       {!eventosQuery.isLoading && !eventosQuery.isError && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -172,15 +172,15 @@ export default function Auditoria() {
                     <td className="whitespace-nowrap px-4 py-2 text-slate-600">
                       {formatFecha(e.created_at)}
                     </td>
-                    <td className="px-4 py-2 text-slate-700">
+                    <td className="px-4 py-2 text-slate-700 max-md:wrap-anywhere">
                       {e.usuario ?? '—'}
                     </td>
                     <td className="px-4 py-2">
-                      <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 max-md:wrap-anywhere">
                         {TIPOS_ACCION_AUDITORIA[e.tipo_accion] ?? e.tipo_accion}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-slate-700">
+                    <td className="px-4 py-2 text-slate-700 max-md:wrap-anywhere">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{e.descripcion ?? '—'}</span>
                         {e.estado_activo === false && (
@@ -195,7 +195,7 @@ export default function Auditoria() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 text-slate-700">
+                    <td className="px-4 py-2 text-slate-700 max-md:wrap-anywhere">
                       {e.almacen_origen_id != null ||
                       e.equipo_origen_id != null ? (
                         <>
@@ -234,7 +234,7 @@ export default function Auditoria() {
                         <button
                           type="button"
                           onClick={() => toggleDetalles(e.id)}
-                          className="text-xs font-medium text-blue-600 hover:text-blue-800"
+                          className="tap text-xs font-medium text-blue-600 hover:text-blue-800"
                         >
                           {expandidos.has(e.id) ? 'Ocultar' : 'Detalles'}
                         </button>
@@ -244,7 +244,7 @@ export default function Auditoria() {
                   {expandidos.has(e.id) && e.detalles && (
                     <tr key={`${e.id}-detalles`} className="bg-slate-50">
                       <td colSpan={8} className="px-4 py-2">
-                        <pre className="overflow-x-auto rounded-md bg-slate-800 p-3 text-xs text-slate-100">
+                        <pre className="overflow-x-auto rounded-md bg-slate-800 p-3 text-xs text-slate-100 max-md:contain-inline-size">
                           {JSON.stringify(e.detalles, null, 2)}
                         </pre>
                       </td>

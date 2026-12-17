@@ -97,11 +97,11 @@ export default function KpiCards({
             className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
           >
             <div
-              className={`flex h-12 w-12 items-center justify-center rounded-lg ${card.iconClass}`}
+              className={`flex h-12 w-12 items-center justify-center rounded-lg max-md:shrink-0 ${card.iconClass}`}
             >
               <Icon className="h-6 w-6 text-white" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 max-md:min-w-0 max-md:wrap-anywhere">
               <p className="text-sm text-slate-500">{card.label}</p>
               {card.key === 'valor_total' ? (
                 <ValorTotal
@@ -160,7 +160,7 @@ function ValorTotal({ estado, valor, onReintentar }: ValorTotalProps) {
         <button
           type="button"
           onClick={onReintentar}
-          className="text-xs font-medium text-blue-600 underline hover:text-blue-800"
+          className="tap max-md:inline-flex max-md:items-center max-md:justify-center text-xs font-medium text-blue-600 underline hover:text-blue-800"
         >
           Reintentar
         </button>
@@ -172,7 +172,7 @@ function ValorTotal({ estado, valor, onReintentar }: ValorTotalProps) {
       className="text-2xl font-semibold text-slate-800"
       data-testid="valor-total"
     >
-      <MonedaMxn valor={valor} />
+      <MonedaMxn valor={valor} className="max-md:whitespace-normal" />
     </p>
   )
 }

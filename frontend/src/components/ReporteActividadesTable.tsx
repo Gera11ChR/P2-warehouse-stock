@@ -16,7 +16,7 @@ import type { Actividad } from '../types'
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-MX')
 
 const BOTON =
-  'flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'
+  'tap flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'
 
 export default function ReporteActividadesTable({
   actividades,
@@ -30,7 +30,7 @@ export default function ReporteActividadesTable({
   const [expandidoId, setExpandidoId] = useState<number | null>(null)
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
           <tr>

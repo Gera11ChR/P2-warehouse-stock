@@ -353,16 +353,16 @@ export default function SeccionGeneral({
             onSelect={setSelected}
             categoriaPorMaterial={categoriaPorMaterial}
           />
-          <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
+          <div className="mt-3 flex items-center justify-between text-sm text-slate-600 max-md:flex-wrap max-md:gap-2">
             <span>
               Mostrando {paginatedRows.length} de {filteredRows.length} registros
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-md:w-full max-md:flex-wrap max-md:justify-between">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40"
+                className="tap rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40"
               >
                 Anterior
               </button>
@@ -373,7 +373,7 @@ export default function SeccionGeneral({
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40"
+                className="tap rounded-md border border-slate-300 px-3 py-1 disabled:opacity-40"
               >
                 Siguiente
               </button>

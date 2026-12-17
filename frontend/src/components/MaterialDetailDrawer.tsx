@@ -33,7 +33,7 @@ function Field({
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
         {label}
       </p>
-      <div className="mt-1 text-sm text-slate-800">{children}</div>
+      <div className="mt-1 text-sm text-slate-800 max-md:wrap-anywhere">{children}</div>
     </div>
   )
 }
@@ -59,21 +59,21 @@ export default function MaterialDetailDrawer({
   return (
     <aside
       aria-label="Detalle del Material"
-      className="fixed inset-y-0 right-0 z-40 flex w-96 flex-col border-l border-slate-200 bg-white shadow-2xl"
+      className="fixed inset-y-0 right-0 z-40 flex w-96 flex-col border-l border-slate-200 bg-white shadow-2xl max-md:w-full max-md:border-l-0"
     >
       <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
         <h2 className="text-lg font-semibold text-slate-800">Detalle del Material</h2>
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 tap max-md:grid max-md:place-items-center"
           aria-label="Cerrar"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-2">
+      <div className="flex-1 overflow-y-auto px-5 py-2 max-md:min-h-0">
         <Field label="Descripción">
           {descripcion ?? <span className="text-slate-400">—</span>}
         </Field>
@@ -108,13 +108,13 @@ export default function MaterialDetailDrawer({
           <div
             role="group"
             aria-label="Operaciones de inventario"
-            className="flex gap-2"
+            className="flex gap-2 max-md:flex-wrap"
           >
             {onSumarCantidad && (
               <button
                 type="button"
                 onClick={onSumarCantidad}
-                className="flex flex-1 items-center justify-center gap-1 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                className="tap flex flex-1 items-center justify-center gap-1 rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700"
               >
                 + Cantidad
               </button>
@@ -129,7 +129,7 @@ export default function MaterialDetailDrawer({
                     ? 'Sin stock disponible para mover'
                     : undefined
                 }
-                className="flex flex-1 items-center justify-center gap-1 rounded-md border border-blue-600 bg-white px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="tap flex flex-1 items-center justify-center gap-1 rounded-md border border-blue-600 bg-white px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ArrowRightLeft className="h-4 w-4" aria-hidden="true" /> Mover
               </button>
@@ -137,18 +137,18 @@ export default function MaterialDetailDrawer({
           </div>
         )}
         {/* Gestión del material (catálogo): fila inferior. */}
-        <div role="group" aria-label="Gestión del material" className="flex gap-2">
+        <div role="group" aria-label="Gestión del material" className="flex gap-2 max-md:flex-wrap">
           <button
             type="button"
             onClick={onModificar}
-            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600"
+            className="tap flex flex-1 items-center justify-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600"
           >
             <Pencil className="h-4 w-4" /> Modificar
           </button>
           <button
             type="button"
             onClick={onEliminar}
-            className="flex flex-1 items-center justify-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+            className="tap flex flex-1 items-center justify-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
           >
             <Trash2 className="h-4 w-4" /> Eliminar
           </button>

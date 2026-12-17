@@ -80,7 +80,7 @@ function CatalogoBloque({
         <button
           type="button"
           onClick={onNueva}
-          className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
+          className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700"
         >
           <Plus className="h-4 w-4" /> Nueva
         </button>
@@ -100,15 +100,15 @@ function CatalogoBloque({
             {rows.map((row) => (
               <li
                 key={row.id}
-                className="flex items-center justify-between gap-2 py-2"
+                className="flex items-center justify-between gap-2 py-2 max-md:flex-wrap"
               >
-                <span className="text-sm text-slate-700">{row.nombre}</span>
-                <div className="flex gap-2">
+                <span className="text-sm text-slate-700 max-md:min-w-0 max-md:wrap-anywhere">{row.nombre}</span>
+                <div className="flex gap-2 max-md:ml-auto max-md:flex-wrap max-md:justify-end">
                   <button
                     type="button"
                     onClick={() => onModificar(row)}
                     aria-label={`Modificar ${tipoLabel} ${row.nombre}`}
-                    className="flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                    className="tap flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
                   >
                     <Pencil className="h-3.5 w-3.5" /> Modificar
                   </button>
@@ -116,7 +116,7 @@ function CatalogoBloque({
                     type="button"
                     onClick={() => onEliminar(row)}
                     aria-label={`Eliminar ${tipoLabel} ${row.nombre}`}
-                    className="flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                    className="tap flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Eliminar
                   </button>

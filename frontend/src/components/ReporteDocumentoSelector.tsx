@@ -35,7 +35,7 @@ export default function ReporteDocumentoSelector({
 }: ReporteDocumentoSelectorProps) {
   const id = `${idPrefix}-documento`
   return (
-    <div className="min-w-48 flex-1">
+    <div className="min-w-48 flex-1 max-md:w-full max-md:min-w-0 max-md:flex-none">
       <label htmlFor={id} className={LABEL}>
         Documento
       </label>
@@ -48,7 +48,7 @@ export default function ReporteDocumentoSelector({
           const opcion = OPCIONES.find((o) => o.valor === e.target.value)
           if (opcion) onChange(opcion.valor)
         }}
-        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+        className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm max-md:max-w-full max-md:min-w-0"
       >
         {OPCIONES.map((o) => (
           <option key={o.valor} value={o.valor}>
