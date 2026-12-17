@@ -14,6 +14,7 @@ from typing import Any, AsyncIterator, Iterator
 from uuid import UUID, uuid4
 
 import psycopg
+import pyotp
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
@@ -24,6 +25,7 @@ from sqlalchemy.ext.asyncio import (
 
 from app.auth.passwords import hash_password
 from app.auth.permissions import Permission
+from app.auth.totp import encrypt_totp_secret
 from app.control.engine import get_control_session
 from app.main import app
 from app.provisioning.grants import apply_tenant_runtime_grants
@@ -33,6 +35,7 @@ from app.tenancy.resolver import (
     TenantResolver,
     get_tenant_resolver,
 )
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
@@ -42,6 +45,7 @@ _DB_A = "dms_t_a_test"
 _ROLE_A = "dms_t17_a_rt"
 _SLUG_A = "tenant-a"
 _PASSWORD = "T17Password-2026!"
+_OA_TOTP_SECRET = pyotp.random_base32()
 
 
 def _sql(
@@ -70,13 +74,14 @@ def _insert_account(
         "INSERT INTO accounts "
         "(login, display_name, role, organization_id, active, "
         "password_hash, totp_secret_enc, totp_last_step) "
-        "VALUES (%s, %s, %s, %s, TRUE, %s, NULL, NULL) RETURNING id::text",
+        "VALUES (%s, %s, %s, %s, TRUE, %s, %s, NULL) RETURNING id::text",
         (
             login,
             f"Display {login}",
             role,
             organization_id,
             hash_password(password),
+            encrypt_totp_secret(_OA_TOTP_SECRET) if role == "OA" else None,
         ),
     )
     return str(row[0][0])
@@ -164,6 +169,9 @@ def entorno_t17(
 async def cliente_factory(
     entorno_t17: dict[str, Any],
 ) -> AsyncIterator[Any]:
+    _sql(entorno_t17["control_native_url"],
+         "UPDATE accounts SET totp_last_step = NULL WHERE id = %s",
+         (entorno_t17["oa_id"],))
     control_engine = create_async_engine(entorno_t17["control_url"])
     control_sm = async_sessionmaker(
         control_engine,
@@ -228,7 +236,14 @@ async def _login(
         json={"login": login, "password": password},
     )
     assert response.status_code == 200, response.text
-    return response.json()
+    data = response.json()
+    if data["role"] == "OA":
+        verified = await verify_test_totp(
+            client, pyotp.TOTP(_OA_TOTP_SECRET).now(), data["csrf_token"]
+        )
+        assert verified.status_code == 200, verified.text
+        data["csrf_token"] = client.headers["X-CSRF-Token"]
+    return data
 
 
 async def _crear_unidad(

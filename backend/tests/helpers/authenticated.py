@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 import secrets
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -23,14 +24,30 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.auth.passwords import hash_password
-from app.auth.permissions import ceiling_for_role
-from app.auth.totp import encrypt_totp_secret
+from app.auth.permissions import ADMIN_ROLES, ceiling_for_role
+from app.auth.sessions import SESSION_COOKIE_NAME
+from app.auth.tokens import hash_opaque_token
+from app.auth.totp import TOTP_STEP_SECONDS, encrypt_totp_secret
 from app.control.engine import get_control_session
 from app.main import app
 from app.provisioning.account_admin import install_account_admin
 from app.provisioning.grants import apply_tenant_runtime_grants
 from app.tenancy.cache import TenantEngineCache
 from app.tenancy.resolver import TenantResolver, get_tenant_resolver
+
+
+async def verify_test_totp(client: AsyncClient, code: str, csrf: str) -> Response:
+    """Submit a real TOTP and refresh CSRF when the login rotates its cookie."""
+    response = await AsyncClient.request(
+        client, "POST", "/api/v1/auth/totp/verify", json={"code": code},
+        headers={"Origin": "http://localhost:5173", "X-CSRF-Token": csrf},
+    )
+    if response.status_code == 200 and SESSION_COOKIE_NAME in response.cookies:
+        me = await AsyncClient.request(client, "GET", "/api/v1/auth/me")
+        if me.status_code != 200:
+            raise RuntimeError(f"Test session after MFA failed: {me.status_code}: {me.text}")
+        client.headers["X-CSRF-Token"] = me.json()["csrf_token"]
+    return response
 
 
 @lru_cache(maxsize=1)
@@ -54,6 +71,7 @@ class AuthContext:
         self.directory = directory
         self.database = "dms_t20_ctl_" + uuid4().hex
         self.accounts: dict[str, TestAccount] = {}
+        self._totp_locks: dict[str, asyncio.Lock] = {}
         self.organizations = {"a": str(uuid4()), "b": str(uuid4())}
         self.password, self.password_hash = _credentials()
         self.control_native = (
@@ -150,7 +168,7 @@ class AuthContext:
             return existing
         account_id = str(uuid4())
         organization_id = None if role == "PA" else self.organizations[tenant]
-        totp_secret = pyotp.random_base32() if role in {"OA", "PA"} else None
+        totp_secret = pyotp.random_base32() if role in ADMIN_ROLES else None
         self.execute(
             "INSERT INTO accounts (id, login, display_name, role, organization_id, "
             "active, password_hash, totp_secret_enc) VALUES (%s,%s,%s,%s,%s,TRUE,%s,%s)",
@@ -160,6 +178,9 @@ class AuthContext:
         account = TestAccount(account_id, login, role, organization_id, totp_secret)
         self.accounts[login] = account
         return account
+
+    def totp_lock(self, account_id: str) -> asyncio.Lock:
+        return self._totp_locks.setdefault(account_id, asyncio.Lock())
 
     def execute(self, query: str, params: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
         with psycopg.connect(self.control_native, autocommit=True) as conn:
@@ -195,6 +216,7 @@ class AuthenticatedClient(AsyncClient):
         self.identity = context.account(login)
         self._logged_in = False
         self._login_lock = asyncio.Lock()
+        self._elevation: Response | None = None
 
     async def authenticate(self) -> None:
         async with self._login_lock:
@@ -206,6 +228,10 @@ class AuthenticatedClient(AsyncClient):
             if response.status_code != 200:
                 raise RuntimeError(f"Test login failed: {response.status_code}: {response.text}")
             self.headers["X-CSRF-Token"] = response.json()["csrf_token"]
+            if self.identity.role in ADMIN_ROLES:
+                elevation = await self._verify_totp()
+                if elevation.status_code != 200:
+                    raise RuntimeError(f"Test login TOTP failed: {elevation.status_code}: {elevation.text}")
             self._logged_in = True
 
     async def request(self, method: str, url: URL | str, **kwargs: Any) -> Response:
@@ -213,8 +239,42 @@ class AuthenticatedClient(AsyncClient):
         return await super().request(method, url, **kwargs)
 
     async def elevate(self) -> Response:
+        await self.authenticate()
+        if self._elevation is not None:
+            token_hash = hash_opaque_token(self.cookies[SESSION_COOKIE_NAME])
+            if self.context.execute(
+                "SELECT 1 FROM sessions WHERE token_hash = %s "
+                "AND revoked_at IS NULL AND elevated_until > now()",
+                (token_hash,),
+            ):
+                return self._elevation
+        return await self._verify_totp()
+
+    def expire_elevation(self) -> None:
+        token_hash = hash_opaque_token(self.cookies[SESSION_COOKIE_NAME])
+        assert self.context.execute(
+            "UPDATE sessions SET elevated_until = now() - interval '1 second' "
+            "WHERE token_hash = %s AND revoked_at IS NULL RETURNING 1", (token_hash,)
+        ) == [(1,)]
+
+    async def _verify_totp(self) -> Response:
         if self.identity.totp_secret is None:
             raise ValueError("Only enrolled OA/PA test accounts can elevate")
-        return await self.post("/api/v1/auth/totp/verify", json={
-            "code": pyotp.TOTP(self.identity.totp_secret).now(),
-        })
+        async with self.context.totp_lock(self.identity.id):
+            [(last_step,)] = self.context.execute(
+                "SELECT totp_last_step FROM accounts WHERE id = %s", (self.identity.id,)
+            )
+            now = time.time()
+            step = int(now) // TOTP_STEP_SECONDS
+            if last_step is not None:
+                step = max(step, last_step + 1)
+            # Tests can expire elevation before another TOTP step would be available.
+            # Wait only if the next unused step is outside the verifier's one-step window.
+            wait = (step - 1) * TOTP_STEP_SECONDS - now
+            if wait > 0:
+                await asyncio.sleep(wait + 0.05)
+            code = pyotp.TOTP(self.identity.totp_secret).generate_otp(step)
+            response = await verify_test_totp(self, code, self.headers["X-CSRF-Token"])
+            if response.status_code == 200:
+                self._elevation = response
+            return response

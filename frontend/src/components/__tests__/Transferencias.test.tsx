@@ -17,6 +17,7 @@ import {
   procesarMovimiento,
   cancelarMovimiento,
 } from '../../services/movimientos'
+import { withAdminSession } from '../../test/adminHarness'
 
 vi.mock('../../hooks/useToasts', () => ({
   useToast: () => ({ pushToast: vi.fn(), pushError: vi.fn() }),
@@ -89,9 +90,11 @@ function renderConQueryClient() {
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <QueryClientProvider client={queryClient}>
-      <Transferencias />
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={queryClient}>
+        <Transferencias />
+      </QueryClientProvider>,
+    ),
   )
   return queryClient
 }
@@ -201,11 +204,13 @@ describe('Transferencias — Inventario FO único (REQ-TRF-001/002)', () => {
       defaultOptions: { queries: { retry: false } },
     })
     render(
-      <QueryClientProvider client={queryClient}>
-        <NavigationContext.Provider value={navigate}>
-          <Transferencias />
-        </NavigationContext.Provider>
-      </QueryClientProvider>,
+      withAdminSession(
+        <QueryClientProvider client={queryClient}>
+          <NavigationContext.Provider value={navigate}>
+            <Transferencias />
+          </NavigationContext.Provider>
+        </QueryClientProvider>,
+      ),
     )
 
     expect(
@@ -263,9 +268,11 @@ describe('Transferencias — Inventario FO único (REQ-TRF-001/002)', () => {
     await waitFor(() => expect(listarActas).toHaveBeenCalledTimes(1))
 
     render(
-      <QueryClientProvider client={queryClient}>
-        <Transferencias />
-      </QueryClientProvider>,
+      withAdminSession(
+        <QueryClientProvider client={queryClient}>
+          <Transferencias />
+        </QueryClientProvider>,
+      ),
     )
     await confirmarTeams(user)
 
@@ -298,9 +305,11 @@ describe('Transferencias — Inventario FO único (REQ-TRF-001/002)', () => {
     })
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     render(
-      <QueryClientProvider client={queryClient}>
-        <Transferencias />
-      </QueryClientProvider>,
+      withAdminSession(
+        <QueryClientProvider client={queryClient}>
+          <Transferencias />
+        </QueryClientProvider>,
+      ),
     )
 
     await confirmarTeams(user)
@@ -337,9 +346,11 @@ describe('Transferencias — Inventario FO único (REQ-TRF-001/002)', () => {
     })
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     render(
-      <QueryClientProvider client={queryClient}>
-        <Transferencias />
-      </QueryClientProvider>,
+      withAdminSession(
+        <QueryClientProvider client={queryClient}>
+          <Transferencias />
+        </QueryClientProvider>,
+      ),
     )
 
     await user.click(await screen.findByRole('button', { name: 'Procesar' }))

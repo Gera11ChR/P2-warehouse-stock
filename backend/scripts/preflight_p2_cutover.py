@@ -10,7 +10,7 @@ con la identidad aprobada (`PRODUCTION_PROFILE`) y deja un baseline previo priva
    columna/índice aditivos de 0031.
 3. Quiescencia: ningún otro cliente conectado a `p2` ni a la base de control.
 4. Base de control: ausente (OID `null` en el archivo) o con nombre, OID, propietario,
-   system identifier y revisión exactamente `0001` en `public.alembic_version`;
+   system identifier y revisión exactamente `0002` en `public.alembic_version`;
    registro de la organización `dms_telecom` ausente o coherente con `p2`.
 5. Volcado `--dump-file`: archivo regular privado, no vacío, cabecera `PGDMP` y reciente.
    Solo se valida el archivo y se registra su SHA-256; NO se ejecuta pg_dump ni

@@ -11,6 +11,7 @@ sesión PA no obtiene acceso operativo ni abre conexiones de tenant.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from typing import Any, AsyncIterator, Iterator
 from uuid import uuid4
 
@@ -25,7 +26,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.auth.passwords import hash_password
-from app.auth.totp import encrypt_totp_secret
+from app.auth.totp import TOTP_STEP_SECONDS, encrypt_totp_secret
 from app.control.engine import get_control_session
 from app.main import app
 from app.provisioning import runner as runner_module
@@ -37,6 +38,7 @@ from app.provisioning.service import (
 )
 from app.revision import EXPECTED_TENANT_REVISION
 from app.tenancy.resolver import get_tenant_resolver
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
@@ -176,6 +178,7 @@ def entorno_t19(
             login=_OA_LOGIN,
             role="OA",
             organization_id=org_a,
+            totp_secret=_PA_TOTP_SECRET,
         )
         _insert_account(
             info["control_native_url"],
@@ -188,6 +191,7 @@ def entorno_t19(
             login=_OA_B_LOGIN,
             role="OA",
             organization_id=org_b,
+            totp_secret=_PA_TOTP_SECRET,
         )
 
         secrets_dir = tmp_path_factory.mktemp("t19-secrets")
@@ -218,8 +222,8 @@ def _reset_totp_replay(entorno_t19: dict[str, Any]) -> Iterator[None]:
     _sql(
         entorno_t19["control_native_url"],
         "UPDATE accounts SET totp_last_step = NULL "
-        "WHERE lower(login) = lower(%s)",
-        (_PA_LOGIN,),
+        "WHERE login IN (%s, %s, %s)",
+        (_PA_LOGIN, _OA_LOGIN, _OA_B_LOGIN),
     )
     yield
 
@@ -265,21 +269,23 @@ async def _login(
         json={"login": login, "password": _PASSWORD},
     )
     assert response.status_code == 200, response.text
-    return response.json()
+    data = response.json()
+    if data["role"] in {"PA", "OA"}:
+        verified = await verify_test_totp(
+            client, pyotp.TOTP(_PA_TOTP_SECRET).now(), data["csrf_token"]
+        )
+        assert verified.status_code == 200, verified.text
+        data["csrf_token"] = client.headers["X-CSRF-Token"]
+    return data
 
 
-async def _elevated_headers(
-    client: AsyncClient, login: str, secret: str = _PA_TOTP_SECRET
-) -> dict[str, str]:
-    data = await _login(client, login)
-    code = pyotp.TOTP(secret).now()
-    response = await client.post(
-        "/api/v1/auth/totp/verify",
-        json={"code": code},
-        headers=_headers(data["csrf_token"]),
+def _expire_elevation(entorno: dict[str, Any], login: str) -> None:
+    _sql(
+        entorno["control_native_url"],
+        "UPDATE sessions SET elevated_until = now() - interval '1 second' "
+        "WHERE account_id = (SELECT id FROM accounts WHERE login = %s)",
+        (login,),
     )
-    assert response.status_code == 200, response.text
-    return _headers(data["csrf_token"])
 
 
 def _account_id(entorno: dict[str, Any], login: str) -> str:
@@ -337,6 +343,7 @@ async def test_REQ_PROV_001_solicitud_pa_exige_mfa(
 ) -> None:
     client = cliente["client"]
     data = await _login(client, _PA_LOGIN)
+    _expire_elevation(entorno_t19, _PA_LOGIN)
     response = await client.post(
         "/api/v1/plataforma/organizaciones",
         headers=_headers(data["csrf_token"]),
@@ -354,7 +361,7 @@ async def test_AC_PROV_010_1_panel_y_cli_usan_el_mismo_servicio(
     entorno_t19: dict[str, Any], cliente: dict[str, Any]
 ) -> None:
     client = cliente["client"]
-    headers = await _elevated_headers(client, _PA_LOGIN)
+    headers = _headers((await _login(client, _PA_LOGIN))["csrf_token"])
     panel_payload = _new_payload("t19panel")
 
     invalid_payload = _new_payload("T19 Invalido")
@@ -569,17 +576,14 @@ async def test_REQ_RBAC_009_3_auditoria_central_exige_mfa_y_no_es_operativa(
 
     client = cliente["client"]
     data = await _login(client, _PA_LOGIN)
+    _expire_elevation(entorno_t19, _PA_LOGIN)
     without_mfa = await client.get("/api/v1/plataforma/auditoria")
     assert without_mfa.status_code == 403
     assert without_mfa.json()["error"]["code"] == "MFA_REQUIRED"
 
-    headers = _headers(data["csrf_token"])
-    code = pyotp.TOTP(_PA_TOTP_SECRET).now()
-    elevated = await client.post(
-        "/api/v1/auth/totp/verify",
-        json={"code": code},
-        headers=headers,
-    )
+    next_step = datetime.now(timezone.utc) + timedelta(seconds=TOTP_STEP_SECONDS)
+    code = pyotp.TOTP(_PA_TOTP_SECRET).at(next_step)
+    elevated = await verify_test_totp(client, code, data["csrf_token"])
     assert elevated.status_code == 200, elevated.text
 
     response = await client.get("/api/v1/plataforma/auditoria")
@@ -643,9 +647,7 @@ async def test_AC_RBAC_012_1_y_P09_C_pa_sin_acceso_operativo(
     injected_login = f"pa.operativo.{uuid4().hex[:8]}"
     created = await client.post(
         "/api/v1/usuarios",
-        headers=_headers(
-            (await _login(client, _PA_LOGIN))["csrf_token"]
-        ),
+        headers=_headers(client.headers["X-CSRF-Token"]),
         json={
             "login": injected_login,
             "display_name": "PA Operativo",

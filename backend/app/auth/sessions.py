@@ -27,6 +27,7 @@ from app.control.audit import SecurityEventKind, write_security_event
 SESSION_COOKIE_NAME = "p2_session"
 SESSION_COOKIE_PATH = "/"
 SESSION_COOKIE_SAMESITE = "strict"
+MFA_LOGIN_PENDING_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,7 @@ class SessionPrincipal:
     last_seen_at: datetime
     expires_at: datetime
     elevated_until: datetime | None
+    mfa_pending: bool
 
 
 def _utcnow() -> datetime:
@@ -121,6 +123,7 @@ async def create_session(
     persistent: bool = False,
     previous_token: str | None = None,
     now: datetime | None = None,
+    mfa_pending: bool = False,
 ) -> IssuedSession:
     """Crea una sesión nueva y revoca el identificador previo si existe."""
     current = now or _utcnow()
@@ -149,9 +152,9 @@ async def create_session(
         text(
             "INSERT INTO sessions "
             "(token_hash, account_id, csrf_hash, persistent, "
-            "created_at, last_seen_at, expires_at) "
+            "created_at, last_seen_at, expires_at, mfa_pending) "
             "VALUES (:token_hash, :account_id, :csrf_hash, :persistent, "
-            ":created_at, :last_seen_at, :expires_at)"
+            ":created_at, :last_seen_at, :expires_at, :mfa_pending)"
         ),
         {
             "token_hash": hash_opaque_token(token),
@@ -161,6 +164,7 @@ async def create_session(
             "created_at": current,
             "last_seen_at": current,
             "expires_at": expires_at,
+            "mfa_pending": mfa_pending,
         },
     )
     await write_security_event(
@@ -205,7 +209,7 @@ async def validate_session(
             text(
                 "SELECT s.account_id::text, s.persistent, s.created_at, "
                 "s.last_seen_at, s.expires_at, s.revoked_at, "
-                "s.elevated_until, a.login, a.display_name, a.role, "
+                "s.elevated_until, s.mfa_pending, a.login, a.display_name, a.role, "
                 "a.organization_id::text, a.active "
                 "FROM sessions s JOIN accounts a ON a.id = s.account_id "
                 "WHERE s.token_hash = :token_hash"
@@ -244,6 +248,7 @@ async def validate_session(
         last_seen_at=current if touch else row["last_seen_at"],
         expires_at=row["expires_at"],
         elevated_until=row["elevated_until"],
+        mfa_pending=bool(row["mfa_pending"]),
     )
 
 
@@ -255,6 +260,10 @@ def _is_invalid_session(
     if row["revoked_at"] is not None:
         return True
     if not bool(row["active"]):
+        return True
+    if row["mfa_pending"] and current >= row["created_at"] + timedelta(
+        seconds=MFA_LOGIN_PENDING_SECONDS
+    ):
         return True
     idle_seconds, _ = _lifetimes(bool(row["persistent"]))
     if current - row["last_seen_at"] > timedelta(seconds=idle_seconds):

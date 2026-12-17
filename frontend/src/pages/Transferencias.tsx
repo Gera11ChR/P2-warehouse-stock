@@ -17,6 +17,8 @@ import {
 } from '../services/movimientos'
 import type { MovimientoBorradorCreatePayload } from '../services/movimientos'
 import { useToast } from '../hooks/useToasts'
+import { useElevacion } from '../hooks/useElevacion'
+import { esElevacionCancelada } from '../utils/elevacion'
 import { mensajeErrorApi as errorMessage } from '../utils/errorMensaje'
 import {
   invalidarResumenGeneral,
@@ -145,6 +147,9 @@ function CartRows({
 
 export default function Transferencias() {
   const { pushToast, pushError } = useToast()
+  // Cancelar un movimiento exige elevación TOTP (REQ-STEP-002): 403
+  // MFA_REQUIRED → verificación → UN reintento; cancelar no reenvía.
+  const { ejecutar, dialogo } = useElevacion()
   const queryClient = useQueryClient()
   const navigate = useAppNavigation()
 
@@ -437,7 +442,7 @@ export default function Transferencias() {
     }: {
       id: number
       motivo: string | null
-    }) => cancelarMovimiento(id, motivo),
+    }) => ejecutar(() => cancelarMovimiento(id, motivo)),
     onSuccess: (_data, variables) => {
       pushToast('Movimiento CANCELADO y stock restaurado por el servidor')
       queryClient.invalidateQueries({ queryKey: ['movimientos'] })
@@ -475,7 +480,9 @@ export default function Transferencias() {
       setMovimientoACancelar(null)
       setMotivoCancelacion('')
     },
-    onError: (error) => pushError(errorMessage(error)),
+    onError: (error) => {
+      if (!esElevacionCancelada(error)) pushError(errorMessage(error))
+    },
   })
 
   const confirmarCancelacion = () => {
@@ -1042,6 +1049,7 @@ export default function Transferencias() {
           </div>
         </div>
       </Modal>
+      {dialogo}
     </div>
   )
 }

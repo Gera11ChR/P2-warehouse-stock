@@ -166,7 +166,7 @@ describe('T31 — REQ-UI-003 / AC-UI-003.1: deferred responses at session bounda
     const base = handle
     let first = true
     handle = c => {
-      if (c.url === '/auth/login') return { status: 200, data: session('B') }
+      if (c.url === '/auth/login') return { status: 200, data: session('B', 'SZ') }
       if (c.url === '/plataforma/organizaciones' && first) {
         first = false
         started.resolve()
@@ -190,7 +190,7 @@ describe('T31 — REQ-UI-003 / AC-UI-003.1: deferred responses at session bounda
     const started = deferred<void>()
     const base = handle
     handle = c => {
-      if (c.url === '/auth/login') return { status: 200, data: session('B') }
+      if (c.url === '/auth/login') return { status: 200, data: session('B', 'SZ') }
       if (c.url === '/plataforma/auditoria') { started.resolve(); return pending.promise }
       return base(c)
     }
@@ -215,7 +215,8 @@ describe('T31 — REQ-UI-003 / AC-UI-003.1: deferred responses at session bounda
     const base = handle
     let restoring = true
     handle = c => {
-      if (c.url === '/auth/login') return { status: 200, data: session('B') }
+      // SZ: a PA/OA login now stops at the TOTP step (T06, REQ-MFA-009).
+      if (c.url === '/auth/login') return { status: 200, data: session('B', 'SZ') }
       if (c.url === '/auth/me' && !restoring) { started.resolve(); return pending.promise }
       if (c.method === 'post' && c.url === '/usuarios') return error(403, 'CSRF_FAILED')
       return base(c)

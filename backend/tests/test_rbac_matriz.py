@@ -414,12 +414,14 @@ async def test_REQ_RBAC_002_AC_P09_A_role_route_matrix(
     template: str,
 ) -> None:
     for state in _states():
-        client = client_factory(state.login)
+        client = rbac_world.admin_qa if state.role == ROLE_OA else client_factory(state.login)
         allowed = _role_allowed(
             state.role, state.permissions, method, template
         )
         if allowed:
             if (method, template) in ROUTE_MFA:
+                await client.authenticate()
+                client.expire_elevation()
                 denied = await _request(
                     client, method, template, rbac_world
                 )
@@ -857,6 +859,7 @@ async def test_REQ_RBAC_012_AC_P09_C_platform_without_operational_access(
 ) -> None:
     pa = client_factory("pa-qa")
     await pa.authenticate()
+    pa.expire_elevation()
     requested_slug = f"t21_{uuid4().hex[:8]}"
     requested_login = f"oa_t21_{uuid4().hex[:8]}"
     denied = await pa.post(
@@ -945,9 +948,8 @@ async def test_REQ_RBAC_008_AC_P09_D_anti_escalation(
     client_factory: Any,
     auth_context: Any,
 ) -> None:
-    oa = client_factory("admin-qa")
-    await oa.authenticate()
-
+    oa = rbac_world.admin_qa
+    oa.expire_elevation()
     no_mfa = await oa.patch(
         f"/api/v1/usuarios/{rbac_world.qa_id}",
         json={"display_name": "Sin elevación"},
@@ -1092,8 +1094,8 @@ async def test_REQ_RBAC_009_AC_P09_A_denials_are_audited(
             auth_context.organizations[tenant] if tenant else None
         )
 
-    oa = client_factory("admin-qa")
-    await oa.authenticate()
+    oa = rbac_world.admin_qa
+    oa.expire_elevation()
     trace = f"t21-{uuid4().hex}"
     response = await oa.patch(
         f"/api/v1/usuarios/{rbac_world.qa_id}",

@@ -24,7 +24,7 @@ from app.auth.errors import (
     MfaRequiredError,
     MfaThrottledError,
 )
-from app.auth.sessions import SessionPrincipal, validate_session
+from app.auth.sessions import IssuedSession, SessionPrincipal, create_session, validate_session
 from app.auth.tokens import hash_opaque_token
 from app.config import (
     MFA_ELEVATION_TTL_SECONDS,
@@ -56,6 +56,7 @@ class MfaElevation:
     account_id: str
     elevated_until: datetime
     ttl_seconds: int
+    issued: IssuedSession | None = None
 
 
 @dataclass(frozen=True)
@@ -273,11 +274,16 @@ async def _register_failure(
         await session.execute(
             text(
                 "UPDATE sessions SET totp_failures = totp_failures + 1, "
-                "elevated_until = NULL "
+                "elevated_until = NULL, "
+                "revoked_at = CASE WHEN mfa_pending AND totp_failures + 1 >= :max_attempts "
+                "THEN now() ELSE revoked_at END "
                 "WHERE token_hash = :token_hash AND revoked_at IS NULL "
                 "RETURNING totp_failures"
             ),
-            {"token_hash": hash_opaque_token(session_token)},
+            {
+                "token_hash": hash_opaque_token(session_token),
+                "max_attempts": TOTP_MAX_ATTEMPTS,
+            },
         )
     ).fetchone()
     if row is None:
@@ -418,6 +424,17 @@ async def verify_totp(
             reason="replay",
         )
 
+    issued = None
+    if principal.mfa_pending:
+        issued = await create_session(
+            session,
+            principal.account_id,
+            persistent=principal.persistent,
+            previous_token=session_token,
+            now=current,
+        )
+        session_token = issued.token
+
     elevated_until = current + timedelta(
         seconds=MFA_ELEVATION_TTL_SECONDS
     )
@@ -443,6 +460,7 @@ async def verify_totp(
         account_id=principal.account_id,
         elevated_until=elevated_until,
         ttl_seconds=MFA_ELEVATION_TTL_SECONDS,
+        issued=issued,
     )
 
 

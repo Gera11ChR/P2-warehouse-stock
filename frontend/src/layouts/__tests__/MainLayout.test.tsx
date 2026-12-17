@@ -84,6 +84,8 @@ function montar(user: SessionUser | null, logout = vi.fn().mockResolvedValue(und
     login: vi.fn(),
     logout,
     retry: vi.fn(),
+    completarMfa: vi.fn(),
+    cancelarMfa: vi.fn(),
   }
   return render(
     conQueryClient(
@@ -338,6 +340,8 @@ describe('MainLayout — navegación denegada y estado de sesión', () => {
       login: vi.fn(),
       logout: vi.fn(),
       retry: vi.fn(),
+      completarMfa: vi.fn(),
+      cancelarMfa: vi.fn(),
     }
     const { unmount } = render(
       conQueryClient(

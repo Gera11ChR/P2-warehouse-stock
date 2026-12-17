@@ -94,7 +94,7 @@ def test_profile_pins_the_approved_identity() -> None:
         "/var/run/postgresql", 5432, "/var/lib/postgresql/18/main")
     assert (PROFILE.control_database, PROFILE.control_runtime_role) == ("dms_control", "dms_control_rt")
     assert (PROFILE.runtime_host, PROFILE.runtime_port) == ("127.0.0.1", 5432)
-    assert (PROFILE.slug, PROFILE.legacy_revision, PROFILE.control_revision) == ("dms_telecom", "0030", "0001")
+    assert (PROFILE.slug, PROFILE.legacy_revision, PROFILE.control_revision) == ("dms_telecom", "0030", "0002")
     assert ad.SOURCE_SYSTEM_IDENTIFIER == PROFILE.system_identifier
 
 

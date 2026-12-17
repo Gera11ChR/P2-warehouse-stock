@@ -15,6 +15,7 @@ import {
   sumarCantidad,
 } from '../../services/inventory'
 import { listCatalog, listCategorias, listUms } from '../../services/catalog'
+import { withAdminSession } from '../../test/adminHarness'
 
 // ============================================================================
 // Flujo +Cantidad / Mover de punta a punta a nivel de componente: páginas,
@@ -84,9 +85,11 @@ function renderConProviders(ui: React.ReactElement) {
   })
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   render(
-    <QueryClientProvider client={queryClient}>
-      <ToastProvider>{ui}</ToastProvider>
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>{ui}</ToastProvider>
+      </QueryClientProvider>,
+    ),
   )
   const claves = () => invalidate.mock.calls.map((c) => c[0]?.queryKey)
   return { queryClient, claves }
