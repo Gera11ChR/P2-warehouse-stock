@@ -87,6 +87,7 @@ async def login_throttle_decision(
                 "AND at >= :source_since) AS source_last "
                 "FROM security_audit "
                 "WHERE event = 'authentication' AND result = 'denied' "
+                "AND coalesce(details->>'reason','') <> 'mfa_not_enrolled' "
                 "AND at >= :since"
             ),
             {

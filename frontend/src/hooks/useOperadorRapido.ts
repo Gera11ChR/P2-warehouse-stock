@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { useToast } from './useToasts'
 import { useSumarCantidad } from './useSumarCantidad'
 import { useMoverMaterial } from './useMoverMaterial'
+import { useElevacion } from './useElevacion'
+import { esElevacionCancelada } from '../utils/elevacion'
 import {
   construirPayloadMover,
   construirPayloadSumar,
@@ -36,6 +38,9 @@ import type { DestinoMover, MoverSubmit } from '../components/MoverMaterialDialo
 //    (stock_nuevo / stock_origen / stock_destino); el cliente no calcula.
 //  - La recarga de stock (ambos extremos) y auditoría la hacen las mutaciones
 //    (useSumarCantidad / useMoverMaterial → invalidateQueries).
+//  - Mover exige elevación TOTP (REQ-STEP-002): ante 403 MFA_REQUIRED se abre
+//    la verificación y se reintenta UNA vez con la MISMA clave; si el operador
+//    cancela no se reenvía ni se muestra error. +Cantidad no se envuelve.
 // ============================================================================
 
 /** Contexto fijo del material sobre el que se opera (presentación). */
@@ -73,6 +78,7 @@ export function useOperadorRapido({
   const { pushToast } = useToast()
   const sumarMut = useSumarCantidad()
   const moverMut = useMoverMaterial()
+  const { ejecutar, dialogo, elevando } = useElevacion()
 
   const [operacion, setOperacion] = useState<OperacionRapida | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -128,7 +134,7 @@ export function useOperadorRapido({
   }
 
   const moverSubmit = async (datos: MoverSubmit): Promise<void> => {
-    if (!material || moverMut.isPending) return
+    if (!material || moverMut.isPending || elevando) return
     const opcionDestino = destinos.find((d) => d.value === datos.destino)
     const destinoTipo = datos.destinoTipo ?? opcionDestino?.tipo
     if (destinoTipo === undefined) {
@@ -149,7 +155,7 @@ export function useOperadorRapido({
     setError(null)
     const destinoLabel = opcionDestino?.label ?? 'el inventario destino'
     try {
-      const out = await moverMut.mutateAsync(construido.payload)
+      const out = await ejecutar(() => moverMut.mutateAsync(construido.payload))
       const stocks = `Stock en ${material.origenLabel}: ${conUm(out.stock_origen, material.um)}; en ${destinoLabel}: ${conUm(out.stock_destino, material.um)}.`
       pushToast(
         out.reenvio_idempotente
@@ -158,6 +164,7 @@ export function useOperadorRapido({
       )
       cerrar()
     } catch (err) {
+      if (esElevacionCancelada(err)) return
       manejarError(err, 'mover')
     }
   }
@@ -179,8 +186,11 @@ export function useOperadorRapido({
     mover: {
       onSubmit: moverSubmit,
       onEditar: () => setError(null),
-      isSubmitting: moverMut.isPending,
+      isSubmitting: moverMut.isPending || elevando,
       errorMessage: error,
+      /** Verificación TOTP de la elevación (se renderiza dentro del diálogo). */
+      elevacion: dialogo,
+      elevando,
     },
   }
 }

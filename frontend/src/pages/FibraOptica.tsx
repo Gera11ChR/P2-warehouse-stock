@@ -8,6 +8,8 @@ import SumarCantidadDialog from '../components/SumarCantidadDialog'
 import MoverMaterialDialog from '../components/MoverMaterialDialog'
 import { useSeccionesTransferibles } from '../hooks/useSeccionesTransferibles'
 import { useOperadorRapido } from '../hooks/useOperadorRapido'
+import { useElevacion } from '../hooks/useElevacion'
+import { esElevacionCancelada } from '../utils/elevacion'
 import { ETIQUETA_INVENTARIO_FO, etiquetaSeccion } from '../utils/seccionLabel'
 import FibraMaterialForm from '../components/FibraMaterialForm'
 import {
@@ -26,6 +28,9 @@ import type { FibraMaterialUpdatePayload, FibraStockRow } from '../types'
 
 export default function FibraOptica() {
   const { pushToast, pushError } = useToast()
+  // Modificar y Eliminar exigen elevación TOTP (REQ-STEP-002): 403
+  // MFA_REQUIRED → verificación → UN reintento; cancelar no reenvía.
+  const { ejecutar, dialogo, elevando } = useElevacion()
   const queryClient = useQueryClient()
 
   // CRUD FO (REQ-CRUD-001): selección de fila + drawer + modal de edición +
@@ -106,7 +111,7 @@ export default function FibraOptica() {
     }: {
       id: number
       payload: FibraMaterialUpdatePayload
-    }) => updateFibraMaterial(id, payload),
+    }) => ejecutar(() => updateFibraMaterial(id, payload)),
     onSuccess: () => {
       // REQ-TRF-INV-002: invalidar el Inventario FO tras cada mutación CRUD
       // para evitar stock obsoleto en la UI. La edición de catálogo también
@@ -125,12 +130,14 @@ export default function FibraOptica() {
       pushToast('Material modificado')
       setEditOpen(false)
     },
-    onError: (error) => pushError(errorMessage(error)),
+    onError: (error) => {
+      if (!esElevacionCancelada(error)) pushError(errorMessage(error))
+    },
   })
 
   const deleteMut = useMutation({
     mutationFn: ({ id, motivo }: { id: number; motivo?: string }) =>
-      eliminarFibraMaterial(id, motivo),
+      ejecutar(() => eliminarFibraMaterial(id, motivo)),
     onSuccess: () => {
       // REQ-TRF-INV-002 + traza forense: el evento ELIMINACION_FO se ve en
       // la página Auditoría, por eso se invalida ['auditoria'] además del
@@ -144,7 +151,9 @@ export default function FibraOptica() {
       setDrawerOpen(false)
       setSelected(null)
     },
-    onError: (error) => pushError(errorMessage(error)),
+    onError: (error) => {
+      if (!esElevacionCancelada(error)) pushError(errorMessage(error))
+    },
   })
 
   // ============================================================================
@@ -511,13 +520,14 @@ export default function FibraOptica() {
         </Modal>
       ) : (
         <ConfirmDialog
-          open={deleteOpen}
+          open={deleteOpen && !elevando}
           title="Eliminar Material"
           message={`¿Seguro que deseas eliminar el material ${selected?.codigo ?? ''} del Inventario FO?`}
           onConfirm={handleConfirmDelete}
           onCancel={() => setDeleteOpen(false)}
         />
       )}
+      {dialogo}
 
       <p className="text-xs text-slate-400">
         El Inventario FO se consume vía{' '}

@@ -39,6 +39,7 @@ from app.auth.permissions import (
     Permission,
 )
 from app.auth.principal import Principal
+from app.auth.tokens import hash_opaque_token
 from app.auth.totp import encrypt_totp_secret
 from app.control.engine import get_control_session
 from app.errors import AuthorizationError
@@ -52,6 +53,7 @@ from app.tenancy.resolver import (
     get_tenant_resolver,
 )
 from tests.helpers.cluster_temporal import pg_tool
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
 pytestmark = pytest.mark.critical
@@ -167,6 +169,7 @@ def entorno_t16(
             role=ROLE_PA,
             organization_id=None,
             password=_PASSWORD,
+            totp_secret=_OA_TOTP_SECRET,
         )
         _insert_account(
             info["control_native_url"],
@@ -174,6 +177,7 @@ def entorno_t16(
             role="OA",
             organization_id=organization_a,
             password=_PASSWORD,
+            totp_secret=_OA_TOTP_SECRET,
         )
         totp_account = _insert_account(
             info["control_native_url"],
@@ -242,6 +246,11 @@ def entorno_t16(
 async def cliente(
     entorno_t16: dict[str, Any],
 ) -> AsyncIterator[AsyncClient]:
+    _sql(
+        entorno_t16["control_native_url"],
+        "UPDATE accounts SET totp_last_step = NULL WHERE login IN (%s, %s, %s)",
+        (_OA_LOGIN, _OA_TOTP_LOGIN, _PA_LOGIN),
+    )
     control_engine = create_async_engine(entorno_t16["control_url"])
     control_sm = async_sessionmaker(
         control_engine,
@@ -289,13 +298,22 @@ async def _login(
     client: AsyncClient,
     login: str = _OA_LOGIN,
     password: str = _PASSWORD,
+    *,
+    pending: bool = False,
 ) -> dict[str, Any]:
     response = await client.post(
         "/api/v1/auth/login",
         json={"login": login, "password": password},
     )
     assert response.status_code == 200, response.text
-    return response.json()
+    data = response.json()
+    if data["role"] in {"PA", "OA"} and not pending:
+        verified = await verify_test_totp(
+            client, pyotp.TOTP(_OA_TOTP_SECRET).now(), data["csrf_token"]
+        )
+        assert verified.status_code == 200, verified.text
+        data["csrf_token"] = client.headers.pop("X-CSRF-Token")
+    return data
 
 
 def _set_org_state(
@@ -316,9 +334,9 @@ async def test_REQ_AUTHN_001_login_me_y_cookie(
     assert data["account"]["login"] == _OA_LOGIN
     assert data["role"] == "OA"
     assert data["organization"]["slug"] == _SLUG_A
-    assert Permission.INV_GENERAL_VER in data["permissions"]
+    assert data["permissions"] == []
     assert data["csrf_token"]
-    assert data["mfa_enrolled"] is False
+    assert data["mfa_enrolled"] is True
 
     assert cliente.cookies.get("p2_session")
 
@@ -328,7 +346,8 @@ async def test_REQ_AUTHN_001_login_me_y_cookie(
     assert me["account"]["login"] == _OA_LOGIN
     assert me["organization"]["slug"] == _SLUG_A
     assert me["csrf_token"] != data["csrf_token"]
-    assert me["elevated_until"] is None
+    assert Permission.INV_GENERAL_VER in me["permissions"]
+    assert me["elevated_until"] is not None
 
 
 async def test_REQ_AUTHN_001_2_fallos_genericos_y_sin_tenant(
@@ -512,7 +531,7 @@ async def test_REQ_ROUTE_001_selectores_de_tenant_forjados(
 async def test_REQ_AUTHN_009_totp_http(
     entorno_t16: dict[str, Any], cliente: AsyncClient
 ) -> None:
-    data = await _login(cliente, _OA_TOTP_LOGIN)
+    data = await _login(cliente, _OA_TOTP_LOGIN, pending=True)
     assert data["mfa_enrolled"] is True
     code = pyotp.TOTP(_OA_TOTP_SECRET).now()
     response = await cliente.post(
@@ -656,8 +675,6 @@ async def test_t16_f1_fallos_mfa_persisten_y_cierran_challenge(
     data = await _login(cliente, login)
     token = cliente.cookies.get("p2_session")
     assert token
-    from app.auth.tokens import hash_opaque_token
-
     _sql(entorno_t16["control_native_url"],
          "UPDATE sessions SET elevated_until = now() + interval '5 minutes' WHERE token_hash = %s",
          (hash_opaque_token(token),))
@@ -731,7 +748,7 @@ async def test_t16_f5_relogin_revokes_old_cookie(cliente: AsyncClient) -> None:
     await _login(cliente)
     old = cliente.cookies.get("p2_session")
     assert old
-    await _login(cliente)
+    await _login(cliente, pending=True)
     assert cliente.cookies.get("p2_session") != old
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as replay:
         replay.cookies.set("p2_session", old)
@@ -821,6 +838,9 @@ async def test_t16_f6_mfa_denial_is_audited(
     entorno_t16: dict[str, Any], cliente: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await _login(cliente)
+    _sql(entorno_t16["control_native_url"],
+         "UPDATE sessions SET elevated_until = now() - interval '1 second' WHERE token_hash = %s",
+         (hash_opaque_token(cliente.cookies["p2_session"]),))
     monkeypatch.setattr("app.security.route_requires_mfa", lambda method, path: True)
     response = await cliente.get("/api/v1/catalogo", headers={"X-Trace-Id": "t16-mfa-denial"})
     assert response.status_code == 403
@@ -834,8 +854,6 @@ async def test_t16_f6_mfa_denial_is_audited(
 async def test_t16_f1_audit_failure_rolls_back_failure_counter(
     entorno_t16: dict[str, Any], cliente: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.auth.tokens import hash_opaque_token
-
     login = f"mfa.failure.{uuid4().hex}"
     _insert_account(entorno_t16["control_native_url"], login=login, role="OA",
                     organization_id=entorno_t16["org_a"], password=_PASSWORD,

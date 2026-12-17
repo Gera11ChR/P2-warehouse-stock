@@ -9,6 +9,7 @@ import {
   updateFibraMaterial,
 } from '../../services/fibra'
 import { listCatalog, listCategorias, listUms } from '../../services/catalog'
+import { withAdminSession } from '../../test/adminHarness'
 
 vi.mock('../../hooks/useToasts', () => ({
   useToast: () => ({ pushToast: vi.fn(), pushError: vi.fn() }),
@@ -81,9 +82,11 @@ function renderConQueryClient() {
     defaultOptions: { queries: { retry: false } },
   })
   render(
-    <QueryClientProvider client={queryClient}>
-      <FibraOptica />
-    </QueryClientProvider>,
+    withAdminSession(
+      <QueryClientProvider client={queryClient}>
+        <FibraOptica />
+      </QueryClientProvider>,
+    ),
   )
   return queryClient
 }
@@ -157,9 +160,11 @@ describe('FibraOptica — CRUD FO (REQ-CRUD-001/002, REQ-TRF-INV-002)', () => {
     })
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     render(
-      <QueryClientProvider client={queryClient}>
-        <FibraOptica />
-      </QueryClientProvider>,
+      withAdminSession(
+        <QueryClientProvider client={queryClient}>
+          <FibraOptica />
+        </QueryClientProvider>,
+      ),
     )
 
     await user.click(await screen.findByText('Cable FO'))

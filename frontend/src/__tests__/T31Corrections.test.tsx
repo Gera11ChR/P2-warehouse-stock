@@ -26,6 +26,10 @@ const session = (id = 'A', token = 'csrf-A'): MeResponse => ({
   role: 'PA', organization: null, permissions: ['plataforma.admin', 'auditoria_central.ver'],
   csrf_token: token, mfa_enrolled: true, elevated_until: null,
 })
+// Re-login answers as SZ: since T06 a PA/OA login stops at the TOTP step
+// (REQ-MFA-009), and these cases test session boundaries, not admin MFA.
+const relogged = (): MeResponse => ({ ...session('A', 'csrf-B'), role: 'SZ',
+  organization: { id: 'org-A', slug: 'org-a', display_name: 'Organización A' } })
 const audit = [{ id: 1, at: '2026-11-17T00:00:00Z', organization_id: null, actor: 'old-session',
   event: 'identity', result: 'success', target: null, details: {}, correlation_id: null }]
 const failure = (status: number, code: string): Reply => ({ status, data: { error: { code, message: code } } })
@@ -42,7 +46,7 @@ beforeEach(() => {
   originalAdapter = api.defaults.adapter
   handle = call => {
     if (call.url === '/auth/me') return { status: 200, data: session() }
-    if (call.url === '/auth/login') return { status: 200, data: session('A', 'csrf-B') }
+    if (call.url === '/auth/login') return { status: 200, data: relogged() }
     if (call.url === '/auth/logout') return { status: 204 }
     if (call.url === '/equipos') return { status: 200, data: [{ equipo_id: 1, nombre: 'Unidad T31', descripcion: null, is_active: true, integrantes: [] }] }
     if (['/equipos/1/inventario', '/catalogo/categorias', '/catalogo/um'].includes(call.url)) return { status: 200, data: [] }

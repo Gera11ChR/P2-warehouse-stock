@@ -42,6 +42,7 @@ from app.errors import (
     MovimientoNotFoundError,
     MovimientoStateError,
 )
+from app.http_security import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from app.security import authorize
 from app.spa import spa_mount
 from app.telemetry import emit_log, new_trace_id, trace_id_var
@@ -340,3 +341,6 @@ async def request_validation_handler(
 # ``/api`` y no forma parte del esquema OpenAPI.
 if FRONTEND_DIST is not None:
     app.router.routes.append(spa_mount(FRONTEND_DIST))
+
+app.add_middleware(BodySizeLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)

@@ -321,3 +321,130 @@ describe('AuthProvider — almacenamiento del navegador', () => {
     }
   })
 })
+
+describe('AuthProvider — paso TOTP de acceso PA/OA (REQ-MFA-009)', () => {
+  const admin = (role: string, csrf: string) => ({
+    ...authFixture('acc-oa', csrf, 'Administrador'),
+    role,
+    permissions: [],
+  })
+  let verify: { status: number; data?: unknown }
+
+  beforeEach(() => {
+    verify = { status: 200, data: { elevated_until: '2026-12-16T12:05:00Z' } }
+    let verificado = false
+    handler = (req) => {
+      if (req.url === '/auth/login') return { status: 200, data: admin('OA', 'csrf-L') }
+      if (req.url === '/auth/totp/verify') {
+        if (verify.status === 200) verificado = true
+        return verify
+      }
+      if (req.url === '/auth/me') {
+        return verificado
+          ? { status: 200, data: { ...meFixture('acc-oa', 'csrf-ME'), role: 'OA' } }
+          : { status: 401, data: { error: { code: 'MFA_LOGIN_REQUIRED', message: 'x' } } }
+      }
+      if (req.url === '/auth/logout') return { status: 204 }
+      return { status: 200, data: {} }
+    }
+  })
+
+  async function pendiente() {
+    montar()
+    await waitFor(() => expect(estado()).toBe('unauthenticated|-|-'))
+    await act(() => holder.ctx.login('admin.dms', 'x', false))
+    expect(estado()).toBe('mfa_pendiente|-|-')
+  }
+
+  it.each(['PA', 'OA'])('%s: login deja mfa_pendiente sin principal y con el CSRF del login', async (role) => {
+    handler = (req) =>
+      req.url === '/auth/login'
+        ? { status: 200, data: admin(role, 'csrf-L') }
+        : { status: 401, data: { error: { code: 'MFA_LOGIN_REQUIRED' } } }
+    await pendiente()
+    expect(holder.ctx.user).toBeNull()
+    expect(getCsrfToken()).toBe('csrf-L')
+  })
+
+  it('completarMfa: verify con el CSRF del login, luego /auth/me; entra con el token de /auth/me', async () => {
+    await pendiente()
+    await act(() => holder.ctx.completarMfa('123456'))
+    expect(estado()).toBe('authenticated|acc-oa|-')
+    expect(holder.ctx.user?.role).toBe('OA')
+    expect(getCsrfToken()).toBe('csrf-ME')
+    const verifyReq = llamadas('post', '/auth/totp/verify')[0]
+    expect(verifyReq.data).toEqual({ code: '123456' })
+    expect(verifyReq.headers['X-CSRF-Token']).toBe('csrf-L')
+    const urls = backend.calls.map((c) => c.url)
+    expect(urls.lastIndexOf('/auth/me')).toBeGreaterThan(urls.indexOf('/auth/totp/verify'))
+  })
+
+  it('MFA_FAILED: rechaza «Código incorrecto» y el paso sigue pendiente', async () => {
+    verify = { status: 401, data: { error: { code: 'MFA_FAILED', message: 'x' } } }
+    await pendiente()
+    let mensaje = ''
+    await act(async () => {
+      await holder.ctx.completarMfa('000000').catch((e: Error) => {
+        mensaje = e.message
+      })
+    })
+    expect(mensaje).toBe('Código incorrecto')
+    expect(estado()).toBe('mfa_pendiente|-|-')
+    expect(getCsrfToken()).toBe('csrf-L')
+  })
+
+  it.each([
+    [429, 'MFA_CHALLENGE_CLOSED', 'Demasiados intentos; espere e inicie sesión de nuevo'],
+    [429, 'MFA_THROTTLED', 'Demasiados intentos; espere e inicie sesión de nuevo'],
+    [401, 'MFA_LOGIN_REQUIRED', 'Su sesión expiró'],
+    [401, 'SESSION_INVALID', 'Su sesión expiró'],
+  ])('%i %s termina el paso y vuelve a unauthenticated con aviso', async (status, code, aviso) => {
+    verify = { status, data: { error: { code, message: 'x' } } }
+    await pendiente()
+    await act(() => holder.ctx.completarMfa('123456'))
+    expect(estado()).toContain(`unauthenticated|-|${aviso}`)
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('cancelarMfa: POST /auth/logout con el CSRF del login y vuelve a unauthenticated', async () => {
+    await pendiente()
+    await act(() => holder.ctx.cancelarMfa())
+    const logout = llamadas('post', '/auth/logout')
+    expect(logout).toHaveLength(1)
+    expect(logout[0].headers['X-CSRF-Token']).toBe('csrf-L')
+    expect(estado()).toBe('unauthenticated|-|-')
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('403 MFA_ENROLLMENT_REQUIRED en login: mensaje del servidor y sin sesión', async () => {
+    handler = (req) =>
+      req.url === '/auth/login'
+        ? {
+            status: 403,
+            data: {
+              error: {
+                code: 'MFA_ENROLLMENT_REQUIRED',
+                message: 'La cuenta requiere configurar TOTP; contacte al administrador del servidor',
+              },
+            },
+          }
+        : ERR_401
+    montar()
+    await waitFor(() => expect(estado()).toBe('unauthenticated|-|-'))
+    let mensaje = ''
+    await act(async () => {
+      await holder.ctx.login('admin.nuevo', 'x', false).catch((e: Error) => {
+        mensaje = e.message
+      })
+    })
+    expect(mensaje).toBe('La cuenta requiere configurar TOTP; contacte al administrador del servidor')
+    expect(estado()).toBe('unauthenticated|-|-')
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('recarga con sesión pendiente: /auth/me 401 MFA_LOGIN_REQUIRED deja unauthenticated', async () => {
+    montar()
+    await waitFor(() => expect(estado()).toBe('unauthenticated|-|-'))
+    expect(llamadas('post', '/auth/totp/verify')).toHaveLength(0)
+  })
+})

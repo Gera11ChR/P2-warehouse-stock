@@ -583,7 +583,7 @@ def test_REQ_MIGR_004_1_cadena_de_control_no_altera_tenants(
         ) == [(True,)]
 
     _alembic_control(iso_control_url, "upgrade", "head")
-    assert _revision(iso_control_url) == "0001"
+    assert _revision(iso_control_url) == "0002"
     tablas = {
         str(row[0])
         for row in _sql(

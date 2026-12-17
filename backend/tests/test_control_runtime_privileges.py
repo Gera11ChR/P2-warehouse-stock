@@ -32,6 +32,7 @@ from app.main import app
 from app.provisioning import cli
 from app.provisioning.cli import init_control
 from app.tenancy.resolver import TenantResolver
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.cluster_temporal import cluster_temporal, pg_tool
 
 pytestmark = pytest.mark.critical
@@ -152,7 +153,7 @@ def test_REQ_AUTHN_004_runtime_identity_and_exact_write_ceiling(runtime_control:
     }
     allowed_inserts = {
         "sessions": {"token_hash", "account_id", "csrf_hash", "persistent",
-                     "created_at", "last_seen_at", "expires_at"},
+                     "created_at", "last_seen_at", "expires_at", "mfa_pending"},
         "security_audit": {"id", "at", "organization_id", "actor", "event", "result",
                            "target", "details", "correlation_id"},
         "provisioning_requests": {"slug", "display_name", "first_oa_login", "first_oa_name",
@@ -231,6 +232,7 @@ def test_REQ_AUTHN_004_runtime_identity_and_exact_write_ceiling(runtime_control:
     "UPDATE sessions SET token_hash = 'forged'",
     "UPDATE sessions SET persistent = true",
     "UPDATE sessions SET expires_at = now() + interval '1 year'",
+    "UPDATE sessions SET mfa_pending = false",
     "INSERT INTO sessions (token_hash, account_id, csrf_hash, elevated_until) "
     "VALUES ('forged', gen_random_uuid(), 'forged', now())",
     "DELETE FROM sessions",
@@ -314,8 +316,17 @@ async def test_REQ_AUTHN_009_012_runtime_http_login_csrf_mfa_logout(
     })
     assert response.status_code == 200, response.text
     assert response.json()["role"] == role
+    csrf = response.json()["csrf_token"]
     if role == "SZ":
         assert "inv_general.ver" in response.json()["permissions"]
+    else:
+        assert response.json()["permissions"] == []
+        code = pyotp.TOTP(secret).now()
+        elevated = await verify_test_totp(runtime_client, code, csrf)
+        assert elevated.status_code == 200, elevated.text
+        # The helper set a fresh CSRF header. The missing-header test below
+        # needs to send no CSRF token.
+        runtime_client.headers.pop("X-CSRF-Token")
     me = await runtime_client.get("/api/v1/auth/me")
     assert me.status_code == 200 and me.json()["account"]["id"] == account_id
     csrf = me.json()["csrf_token"]
@@ -327,10 +338,6 @@ async def test_REQ_AUTHN_009_012_runtime_http_login_csrf_mfa_logout(
     })
     assert bad_origin.status_code == 403
     if role in {"PA", "OA"}:
-        code = pyotp.TOTP(secret).now()
-        elevated = await runtime_client.post("/api/v1/auth/totp/verify", headers=headers,
-                                            json={"code": code})
-        assert elevated.status_code == 200, elevated.text
         replay = await runtime_client.post("/api/v1/auth/totp/verify", headers=headers,
                                           json={"code": code})
         assert replay.status_code == 401
@@ -339,8 +346,14 @@ async def test_REQ_AUTHN_009_012_runtime_http_login_csrf_mfa_logout(
     with runtime_control.owner() as owner:
         assert owner.execute("SELECT totp_last_step IS NOT NULL FROM accounts WHERE id = %s",
                              (account_id,)).fetchone() == (role in {"PA", "OA"},)
-        assert owner.execute("SELECT revoked_at IS NOT NULL, totp_failures FROM sessions WHERE account_id = %s",
-                             (account_id,)).fetchone() == (True, 1 if role in {"PA", "OA"} else 0)
+        sessions = owner.execute(
+            "SELECT mfa_pending, revoked_at IS NOT NULL, totp_failures FROM sessions "
+            "WHERE account_id = %s ORDER BY mfa_pending DESC", (account_id,)
+        ).fetchall()
+        assert sessions == (
+            [(True, True, 0), (False, True, 1)] if role in {"PA", "OA"}
+            else [(False, True, 0)]
+        )
         events = owner.execute("SELECT event, result FROM security_audit WHERE actor = %s", (login,)).fetchall()
         if role in {"PA", "OA"}:
             assert ("mfa", "success") in events and ("mfa", "denied") in events
@@ -364,8 +377,8 @@ async def test_REQ_AUTHN_009_runtime_five_failures_persist_challenge_closure(
         assert denied.status_code == (401 if attempt < 4 else 429)
     closed = await runtime_client.post("/api/v1/auth/totp/verify", headers=headers,
                                        json={"code": pyotp.TOTP(secret).now()})
-    assert closed.status_code == 429
-    assert closed.json()["error"]["code"] == "MFA_CHALLENGE_CLOSED"
+    assert closed.status_code == 401
+    assert closed.json()["error"]["code"] == "SESSION_INVALID"
     with runtime_control.owner() as owner:
         assert owner.execute("SELECT totp_failures, elevated_until FROM sessions WHERE account_id = %s",
                              (account_id,)).fetchone() == (5, None)
@@ -385,7 +398,7 @@ async def test_REQ_RBAC_009_012_runtime_existing_platform_request_boundary(
         raise AssertionError("PA web request must not resolve an operational tenant")
 
     monkeypatch.setattr(TenantResolver, "resolve", no_tenant)
-    _, login, secret = runtime_control.account()
+    account_id, login, secret = runtime_control.account()
     logged_in = await runtime_client.post("/api/v1/auth/login", json={
         "login": login, "password": _PASSWORD, "persistent": False,
     })
@@ -394,10 +407,12 @@ async def test_REQ_RBAC_009_012_runtime_existing_platform_request_boundary(
     payload = {"slug": "runtime_request", "display_name": "Runtime request",
                "first_oa_login": "pending.runtime", "first_oa_name": "Pending OA"}
     denied = await runtime_client.post("/api/v1/plataforma/organizaciones", headers=headers, json=payload)
-    assert denied.status_code == 403 and denied.json()["error"]["code"] == "MFA_REQUIRED"
-    elevated = await runtime_client.post("/api/v1/auth/totp/verify", headers=headers,
-                                        json={"code": pyotp.TOTP(secret).now()})
+    assert denied.status_code == 401 and denied.json()["error"]["code"] == "MFA_LOGIN_REQUIRED"
+    elevated = await verify_test_totp(
+        runtime_client, pyotp.TOTP(secret).now(), logged_in.json()["csrf_token"]
+    )
     assert elevated.status_code == 200, elevated.text
+    headers["x-csrf-token"] = runtime_client.headers["X-CSRF-Token"]
     requested = await runtime_client.post("/api/v1/plataforma/organizaciones", headers=headers, json=payload)
     assert requested.status_code == 202, requested.text
     assert requested.json()["status"] == "PENDING" and requested.json()["requested_by"] == login
@@ -411,6 +426,14 @@ async def test_REQ_RBAC_009_012_runtime_existing_platform_request_boundary(
     assert any(row["event"] == "provisioning" and row["result"] == "requested" for row in audit.json())
     operational = await runtime_client.get("/api/v1/catalogo")
     assert operational.status_code == 403 and operational.json()["error"]["code"] == "PERMISSION_DENIED"
+    with runtime_control.owner() as owner:
+        owner.execute(
+            "UPDATE sessions SET elevated_until = now() - interval '1 second' "
+            "WHERE account_id = %s AND revoked_at IS NULL",
+            (account_id,),
+        )
+    denied = await runtime_client.post("/api/v1/plataforma/organizaciones", headers=headers, json=payload)
+    assert denied.status_code == 403 and denied.json()["error"]["code"] == "MFA_REQUIRED"
     assert lookups == 0
     with runtime_control.owner() as owner:
         assert owner.execute("SELECT status, result FROM provisioning_requests WHERE id = %s",

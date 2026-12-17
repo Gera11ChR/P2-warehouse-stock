@@ -17,8 +17,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.csrf import require_allowed_origin, verify_csrf
-from app.auth.errors import AuthenticationError, CsrfError
+from app.auth.errors import AuthenticationError, CsrfError, MfaLoginRequiredError
 from app.auth.permissions import (
+    PRE_MFA_ROUTES,
     ROLE_PA,
     ROLE_SZ,
     ROLE_TC,
@@ -211,13 +212,20 @@ async def get_principal(
     session: SessionPrincipal | None = None
     try:
         session = await validate_session(control, token, touch=True)
-        if request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
+        method = request.method.upper()
+        if method not in {"GET", "HEAD", "OPTIONS"}:
             require_allowed_origin(request.headers.get("origin"))
             await verify_csrf(
                 control,
                 token,
                 request.headers.get("x-csrf-token", ""),
             )
+        route = request.scope.get("route")
+        path = getattr(route, "path", None) or request.url.path
+        if not path.startswith("/api/v1"):
+            path = "/api/v1" + path
+        if session.mfa_pending and (method, path) not in PRE_MFA_ROUTES:
+            raise MfaLoginRequiredError()
         fields = await load_principal_fields(
             control,
             account_id=session.account_id,

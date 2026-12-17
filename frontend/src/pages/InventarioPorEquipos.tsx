@@ -25,6 +25,8 @@ import ReferenciaPanel from '../components/ReferenciaPanel'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useToast } from '../hooks/useToasts'
+import { useElevacion } from '../hooks/useElevacion'
+import { esElevacionCancelada } from '../utils/elevacion'
 import type { Equipo, InventarioEquipoRow } from '../types'
 import UnidadConsultaDetalle from '../components/UnidadConsultaDetalle'
 import { CONSULTA_OPCIONES, type ConsultaVista } from '../utils/consultaUnidad'
@@ -41,6 +43,9 @@ type TabValue = (typeof TABS)[number]['value']
 
 export default function InventarioPorEquipos() {
   const { pushToast, pushError } = useToast()
+  // Eliminar una Unidad exige elevación TOTP (REQ-STEP-002): 403
+  // MFA_REQUIRED → verificación → UN reintento; cancelar no reenvía.
+  const { ejecutar, dialogo, elevando } = useElevacion()
   const queryClient = useQueryClient()
   const { user } = useAuth()
   // T31-F1: representación del permiso efectivo del servidor, nunca del nombre de rol.
@@ -150,7 +155,7 @@ export default function InventarioPorEquipos() {
   })
 
   const deleteMut = useMutation({
-    mutationFn: deleteEquipo,
+    mutationFn: (equipoId: number) => ejecutar(() => deleteEquipo(equipoId)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['equipos'] })
       pushToast('Unidad eliminada')
@@ -161,7 +166,9 @@ export default function InventarioPorEquipos() {
         setSelectedEquipoId(null)
       }
     },
-    onError: (error) => pushError(errorMessage(error)),
+    onError: (error) => {
+      if (!esElevacionCancelada(error)) pushError(errorMessage(error))
+    },
   })
 
   const patchConfigLocalMut = usePatchConfigLocal(effectiveEquipoId ?? 0)
@@ -474,7 +481,7 @@ export default function InventarioPorEquipos() {
 
       {/* Confirmación de eliminación */}
       <ConfirmDialog
-        open={puedeAdministrar && deleteOpen}
+        open={puedeAdministrar && deleteOpen && !elevando}
         title="Eliminar Unidad"
         message={`¿Seguro que deseas eliminar la unidad "${equipoToDelete?.nombre ?? ''}"? Esta acción marcará la unidad como inactiva.`}
         onConfirm={handleDelete}
@@ -483,6 +490,7 @@ export default function InventarioPorEquipos() {
           setEquipoToDelete(null)
         }}
       />
+      {dialogo}
 
       {/* Modal de configuración local del material (FASE 7) */}
       <Modal

@@ -51,6 +51,24 @@ class CsrfError(AuthenticationError):
         )
 
 
+class MfaLoginRequiredError(AuthenticationError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Verificación TOTP requerida",
+            code="MFA_LOGIN_REQUIRED",
+            status_code=401,
+        )
+
+
+class MfaEnrollmentRequiredError(AuthenticationError):
+    def __init__(self) -> None:
+        super().__init__(
+            "La cuenta requiere configurar TOTP; contacte al administrador del servidor",
+            code="MFA_ENROLLMENT_REQUIRED",
+            status_code=403,
+        )
+
+
 class MfaError(AuthenticationError):
     def __init__(
         self,

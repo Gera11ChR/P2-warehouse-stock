@@ -7,6 +7,7 @@ sesión es opaca, HttpOnly, SameSite=Strict y Secure en producción.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -14,7 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.authentication import authenticate_login
 from app.auth.csrf import rotate_csrf_token
-from app.auth.errors import AuthenticationError, MfaError
+from app.auth.errors import AuthenticationError, MfaEnrollmentRequiredError, MfaError
+from app.auth.permissions import ADMIN_ROLES
 from app.auth.principal import (
     Principal,
     get_principal,
@@ -30,6 +32,7 @@ from app.auth.sessions import (
 )
 from app.auth.totp import verify_totp
 from app.config import ENV
+from app.control.audit import SecurityEventKind, write_security_event
 from app.control.engine import get_control_session
 from app.errors import AuthorizationError
 from app.schemas.auth import (
@@ -108,11 +111,27 @@ async def login(
             role=account.role,
             organization_id=account.organization_id,
         )
+        mfa_pending = account.role in ADMIN_ROLES
+        if mfa_pending:
+            if not fields.mfa_enrolled:
+                await write_security_event(
+                    control,
+                    event=SecurityEventKind.AUTHENTICATION,
+                    actor=account.login,
+                    result="denied",
+                    organization_id=account.organization_id,
+                    target=account.id,
+                    details={"reason": "mfa_not_enrolled"},
+                )
+                await control.commit()
+                raise MfaEnrollmentRequiredError()
+            fields = replace(fields, permissions=frozenset())
         issued = await create_session(
             control,
             account.id,
             persistent=payload.persistent,
             previous_token=request.cookies.get(SESSION_COOKIE_NAME),
+            mfa_pending=mfa_pending,
         )
         await control.commit()
     except (AuthorizationError, TenantRoutingError):
@@ -133,6 +152,7 @@ async def login(
         last_seen_at=issued.last_seen_at,
         expires_at=issued.expires_at,
         elevated_until=None,
+        mfa_pending=mfa_pending,
     )
     principal = principal_from_session_fields(
         session, fields, token=issued.token
@@ -211,6 +231,16 @@ async def totp_verify(
         await control.commit()
         raise
     await control.commit()
+    session_token = principal.session_token
+    if elevation.issued is not None:
+        session_token = elevation.issued.token
+        response.set_cookie(
+            **session_cookie(
+                session_token,
+                persistent=elevation.issued.persistent,
+                secure=_secure_cookie(request),
+            )
+        )
     if principal.role == "OA" and principal.organization_id is not None:
         from app.auth.account_capability import COOKIE_NAME, COOKIE_PATH, issue_capability
 
@@ -218,7 +248,7 @@ async def totp_verify(
             key=COOKIE_NAME,
             value=issue_capability(account_id=principal.account_id,
                                    organization_id=principal.organization_id,
-                                   session_token=principal.session_token,
+                                   session_token=session_token,
                                    expires_at=elevation.elevated_until),
             httponly=True, secure=_secure_cookie(request), samesite="strict",
             path=COOKIE_PATH, max_age=elevation.ttl_seconds,

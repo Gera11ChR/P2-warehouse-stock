@@ -25,7 +25,7 @@ from tests.helpers.cluster_temporal import cluster_temporal
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
-CONTROL_REVISION = "0001"
+CONTROL_REVISION = "0002"
 TENANT_REVISION = EXPECTED_TENANT_REVISION
 TEMPLATES = ("dms_ctl_tpl", "dms_t_tpl")
 DATABASES = ("dms_ctl_test", "dms_t_a_test", "dms_t_b_test")
@@ -155,7 +155,7 @@ def crear_entorno_aislado() -> Iterator[dict[str, Any]]:
         _alembic(["upgrade", "head"], _entorno(ten_tpl, ctl_tpl))
 
         if _revision(sock, "dms_ctl_tpl") != CONTROL_REVISION:
-            raise RuntimeError("la plantilla de control no está en 0001")
+            raise RuntimeError(f"la plantilla de control no está en {CONTROL_REVISION}")
         if _revision(sock, "dms_t_tpl") != TENANT_REVISION:
             raise RuntimeError(
                 f"la plantilla de tenants no está en {EXPECTED_TENANT_REVISION}"

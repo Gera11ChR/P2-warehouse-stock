@@ -441,7 +441,7 @@ def organization(slug: str, state: str, database: str = "p2") -> str:
     (organization("dms_telecom", "PROVISIONING", "other_db"), False),
     (organization("dms_telecom", "ACTIVE"), False),
     (organization("dms_telecom", "PENDING_ADMIN_ACTIVATION"), False),
-    ("UPDATE alembic_version SET version_num = '0002'", False),   # F1/F7: tabla y revisión exactas
+    ("UPDATE alembic_version SET version_num = '0003'", False),   # F1/F7: tabla y revisión exactas
     ("UPDATE alembic_version SET version_num = '0001_x'", False),
 ])
 def test_control_registry_and_revision_checks(

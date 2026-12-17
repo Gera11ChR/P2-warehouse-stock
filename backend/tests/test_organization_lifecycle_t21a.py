@@ -31,7 +31,7 @@ from sqlalchemy.util.concurrency import greenlet_spawn
 from app.auth.passwords import hash_password
 from app.auth import principal as principal_module
 from app.auth.tokens import hash_opaque_token
-from app.auth.totp import encrypt_totp_secret
+from app.auth.totp import TOTP_STEP_SECONDS, encrypt_totp_secret
 from app.control import organizations as lifecycle
 from app.control.audit import SecurityEventKind
 from app.control.engine import get_control_session
@@ -42,6 +42,7 @@ from app.provisioning.runner import run_pending_requests
 from app.services import catalogo as catalogo_service
 from app.tenancy.cache import TenantEngineCache
 from app.tenancy.resolver import TenantResolver, get_tenant_resolver
+from tests.helpers.authenticated import verify_test_totp
 from tests.helpers.cluster_temporal import pg_tool
 from tests.helpers.entorno_aislado import crear_entorno_aislado
 
@@ -146,7 +147,8 @@ class _World:
         )[0]
         return _Identity(str(row[0]), login, secret)
 
-    async def open_client(self, login: str, password: str = _PASSWORD, *, persistent: bool = False) -> AsyncClient:
+    async def open_client(self, login: str, password: str = _PASSWORD, *,
+                          persistent: bool = False, secret: str | None = None) -> AsyncClient:
         client = await self.clients.enter_async_context(AsyncClient(
             transport=ASGITransport(app=app), base_url="http://localhost",
             headers={"Origin": "http://localhost:5173"},
@@ -156,17 +158,22 @@ class _World:
         })
         assert response.status_code == 200, response.text
         client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
+        if response.json()["role"] in {"OA", "PA"}:
+            assert secret is not None
+            verified = await verify_test_totp(
+                client, pyotp.TOTP(secret).now(), client.headers["X-CSRF-Token"],
+            )
+            assert verified.status_code == 200, verified.text
         return client
 
     async def client(self, role: str = "PA", *, elevated: bool = True, persistent: bool = False) -> AsyncClient:
         identity = self.identities[role]
-        client = await self.open_client(identity.login, persistent=persistent)
-        if role in {"PA", "OA"} and elevated:
-            assert identity.secret is not None
-            response = await client.post("/api/v1/auth/totp/verify", json={
-                "code": pyotp.TOTP(identity.secret).now(),
-            })
-            assert response.status_code == 200, response.text
+        client = await self.open_client(identity.login, persistent=persistent, secret=identity.secret)
+        if identity.secret is not None and not elevated:
+            self.execute(
+                "UPDATE sessions SET elevated_until = NULL WHERE token_hash = %s",
+                (hash_opaque_token(client.cookies["p2_session"]),),
+            )
         return client
 
     async def change(self, client: AsyncClient, state: str, *, target: str | None = None,
@@ -546,7 +553,7 @@ async def test_REQ_RBAC_002_004_reactivation_reloads_current_authority(world: _W
     if scope == "unit":
         _execute(world.url(world.databases["a"]), "INSERT INTO equipos_integrantes (equipo_id, usuario, account_id) VALUES (%s,%s,%s)",
                  (unit, identity.login, identity.id))
-    user = await world.open_client(identity.login)
+    user = await world.open_client(identity.login, secret=identity.secret)
     path = {"role": "/api/v1/auditoria", "grant": "/api/v1/inventario/secciones",
             "unit": f"/api/v1/equipos/{unit}/inventario"}[scope]
     assert (await user.get(path)).status_code == 200
@@ -561,7 +568,16 @@ async def test_REQ_RBAC_002_004_reactivation_reloads_current_authority(world: _W
     denied = await user.get(path)
     assert denied.status_code == 403, denied.text
     assert denied.json()["error"]["actor"] == identity.login
-    assert world.execute("SELECT revoked_at FROM sessions WHERE account_id = %s", (identity.id,)) == [(None,)]
+    token = hash_opaque_token(user.cookies["p2_session"])
+    sessions = world.execute(
+        "SELECT mfa_pending, revoked_at IS NOT NULL, token_hash = %s "
+        "FROM sessions WHERE account_id = %s ORDER BY mfa_pending",
+        (token, identity.id),
+    )
+    expected = [(False, False, True)]
+    if scope == "role":
+        expected.append((True, True, False))
+    assert sessions == expected
 
 
 async def test_REQ_ROUTE_003_postcommit_cleanup_failure_does_not_fake_rollback(world: _World, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -644,7 +660,8 @@ async def test_REQ_RBAC_012_AC_P09_C_real_provision_activate_suspend_reactivate(
     secret = pyotp.random_base32()
     password = secrets.token_urlsafe(24)
     now = datetime.now(timezone.utc)
-    answers = iter((password, password, pyotp.TOTP(secret).at(now)))
+    enrollment_step = now - timedelta(seconds=TOTP_STEP_SECONDS)
+    answers = iter((password, password, pyotp.TOTP(secret).at(enrollment_step)))
     output: list[str] = []
     activated = await asyncio.to_thread(activate_org_admin,
         tenant=payload["slug"], control_url=world.control_url, os_user="t21a-operator", now=now,
@@ -663,7 +680,7 @@ async def test_REQ_RBAC_012_AC_P09_C_real_provision_activate_suspend_reactivate(
     world.secrets_path.chmod(0o600)
     _execute(world.url(database), "INSERT INTO categorias (nombre) VALUES ('T21A preserved data')")
     baseline = _fingerprint(world.url(database))
-    oa = await world.open_client(payload["first_oa_login"], password)
+    oa = await world.open_client(payload["first_oa_login"], password, secret=secret)
     assert (await oa.get("/api/v1/catalogo")).status_code == 200
     checkout_count = len(world.checkouts)
     suspended = await world.change(pa, "SUSPENDED", target=org_id, trace="ac-p09-c-suspend")
