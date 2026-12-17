@@ -1,6 +1,6 @@
 # Tasks — saas-security-hardening: Admin Login TOTP, Destructive Step-Up, HTTP Hardening
 
-**Change ID:** `saas-security-hardening` · **Status:** Checkpoint AB APPROVED 2026-12-16 (D1–D3) · T01–T08 done · awaiting T09/T10 owner gates · **Derived from:** `spec.md` v1.1 (24 REQ / 49 scenarios) and `plan.md`. This file adds no requirement.
+**Change ID:** `saas-security-hardening` · **Status:** Checkpoint AB APPROVED 2026-12-16 (D1–D3) · T01–T08 done (verifier PASS) · Checkpoint C APPROVED 2026-12-16 · T09 done (promoted to `main` + `P2-Implementations`, pushed) · T10 pending owner gate · **Derived from:** `spec.md` v1.1 (24 REQ / 49 scenarios) and `plan.md`. This file adds no requirement.
 
 ## 0. Rules for every task
 - **Roles (multi-agent workflow, `AGENTS.md` "Orchestration").**
@@ -204,7 +204,8 @@
   - `:5432`/`:8000`/`p2`/`dms_control` untouched.
 - **Then:** the `verifier` runs an independent end-to-end diff review over the whole change, reusing the T01–T08 evidence. PASS is required before T09 is proposed.
 
-### T09 — Integration in `P2-Test_Imp` `[ ]` — OWNER GATE (Checkpoint C)
+### T09 — Integration in `P2-Test_Imp` `[x]` — OWNER GATE (Checkpoint C, approved 2026-12-16)
+- **Evidence (2026-12-16, owner-authorized):** commit `409e45b` on `feat/saas-security-hardening` (63 files: T01–T08 + verifier Low fixes + OpenSpec artifacts); `P2-Test_Imp` merge `e9fe59f` (tree identical; `uv sync --locked --extra dev` no-op, `P2-Test_Imp` venv resolves its own `app`). Targeted gates in `P2-Test_Imp`: HTTP/SPA/CORS/contract **75 passed** (57.43s); step-up/MFA login/isolation/RBAC matrices/runtime privileges **160 passed** (228.05s); control migration/provisioning/preflight **245 passed** (114.74s); `mypy app` 121 clean; `hashrelation/` diff empty; frontend `SaasStepUp`+`LoginPage`+`auth` **70 passed**, `pnpm lint` 0, `pnpm build` 0. Pushed: `origin feat/saas-security-hardening` (`409e45b`), `origin P2-Test_Imp` (`e9fe59f`). Promoted after Checkpoint C: `main` merge `a7c34e5` (tree identical), `P2-Implementations` fast-forwarded to `main`, both pushed. T10 remains a separate owner gate; no operational DB touched.
 - **Not covered by Checkpoint AB.** It needs separate owner authorization for: commit on `feat/saas-security-hardening`, merge into `P2-Test_Imp`, push.
 - **Steps:**
   1. Merge, then `uv sync --locked --extra dev` (a no-op is expected).
@@ -213,8 +214,7 @@
 - **Stop:** hand back for Checkpoint C. After approval, promote to `P2-Implementations` and `main`.
 
 ### T10 — Operational rollout `[ ]` — OWNER GATE
-- **Not covered by Checkpoint AB.**
-- **Precondition:** promoted to `main`; the owner's explicit go-ahead.
+- **Precondition met:** promoted to `main` (`a7c34e5`, 2026-12-16) and pushed; still requires the owner's explicit go-ahead for the operational `dms_control` / `:5432` steps.
 - **Steps:** the procedure in `plan.md` §4.1:
   1. backup and restore check;
   2. `enroll-admin-totp --list`, then enroll every listed admin, until the list is empty;
