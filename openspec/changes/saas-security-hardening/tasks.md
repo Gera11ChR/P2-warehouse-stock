@@ -1,6 +1,6 @@
 # Tasks — saas-security-hardening: Admin Login TOTP, Destructive Step-Up, HTTP Hardening
 
-**Change ID:** `saas-security-hardening` · **Status:** Checkpoint AB APPROVED 2026-12-16 (D1–D3) · T01–T08 done (verifier PASS) · Checkpoint C APPROVED 2026-12-16 · T09 done (promoted to `main` + `P2-Implementations`, pushed) · T10 pending owner gate · **Derived from:** `spec.md` v1.1 (24 REQ / 49 scenarios) and `plan.md`. This file adds no requirement.
+**Change ID:** `saas-security-hardening` · **Status:** Checkpoint AB APPROVED 2026-12-16 (D1–D3) · T01–T08 done (verifier PASS) · Checkpoint C APPROVED 2026-12-16 · T09 done (promoted to `main` + `P2-Implementations`, pushed) · T10 done 2026-12-16 (operational rollout verified) · **Derived from:** `spec.md` v1.1 (24 REQ / 49 scenarios) and `plan.md`. This file adds no requirement.
 
 ## 0. Rules for every task
 - **Roles (multi-agent workflow, `AGENTS.md` "Orchestration").**
@@ -213,8 +213,15 @@
   3. Report.
 - **Stop:** hand back for Checkpoint C. After approval, promote to `P2-Implementations` and `main`.
 
-### T10 — Operational rollout `[ ]` — OWNER GATE
-- **Precondition met:** promoted to `main` (`a7c34e5`, 2026-12-16) and pushed; still requires the owner's explicit go-ahead for the operational `dms_control` / `:5432` steps.
+### T10 — Operational rollout `[x]` — OWNER GATE (done 2026-12-16)
+- **Evidence (2026-12-16, owner-executed with Coordinator support):**
+  - **Backup + restore check:** `/home/gerar/p2-backups/saas-pre0002-20261217T051638Z/` (dir `700`, files `600`): `p2_pre_0002.dump` 349,473 B sha256 `4c5a06d1076dc9a47a08bd3cd0bc86b6cb5b504ca3069566b43cb70a0966649d` (432 TOC entries; restored to disposable PG 18 cluster — counts match operational `0033|41|107|1949|176|150`); `dms_control_pre_0002.dump` 102,134 B sha256 `952a2312ca4db2385eb267a80c3b1db21b85eab292b886daf9cbe71a9e9f8e0d` (90 TOC entries; restored to disposable cluster — `alembic_version=0001`, accounts 10, organizations 1, security_audit 369, sessions 96, provisioning_requests 0, account_permissions 0, account_admin_key 1 — match operational). Inventory in `BACKUP.txt`.
+  - **Enrollment preflight:** `enroll-admin-totp --list` exit 0, empty before shutdown and re-checked empty after stop; only OA `admin.dms` exists (active, already enrolled); no PA accounts. No enrollment needed (owner did not run `--login`).
+  - **Control migration:** `alembic -c alembic_control.ini upgrade head` `0001 → 0002` run by the owner as `postgres` (sudo, peer auth via socket; `MIGRATION_EXIT=0`; alembic logged `Running upgrade 0001 -> 0002, Add pending MFA to control sessions and revoke unrevoked admin sessions`).
+  - **Post-migration verification (read-only):** `sessions.mfa_pending` boolean NOT NULL DEFAULT false present; `dms_control_rt` column privileges SELECT ✅, INSERT ✅, UPDATE ❌; live PA/OA sessions 0; revocation precise — 16 live OA sessions revoked at `2026-12-16 23:27:01` (TC's 30 sessions were already revoked 2026-11-17, untouched). `alembic_version` table is not readable by the runtime role (no grant; version confirmed by migration log + schema delta).
+  - **Backend start:** `/home/gerar/P2/backend/.venv/bin/python -B /home/gerar/p2-local/start_backend.py` → pid 580810 on `127.0.0.1:8000` (main @ `58e78f6`); `GET /api/v1/health` `200 {"status":"ok"}` with all 5 security headers.
+  - **Smoke test (10/10 PASS, OA only via `--app-totp`; no operational data mutation):** OA login pending (`role=OA, permissions=[], mfa_enrolled=true`); pending `/auth/me` → `401 MFA_LOGIN_REQUIRED`; TOTP verify → `200`, session rotated, `ttl_seconds=300`; active `/auth/me` → `200` elevated; old pending cookie → `401 SESSION_INVALID`; elevation expired on the smoke session only → `POST /ajustes/stock-almacen` → `403 MFA_REQUIRED`; re-verify TOTP → `200`; same route with nonexistent `material_id` → `404 BUSINESS_RULE_VIOLATION` (MFA passed, no data change); logout `204`. **TC non-admin password-only check skipped** (`--oa-only`): the current `tecnico01` password is not available; password-only non-admin login is covered by automated T04/T07 and the T08 staging smoke.
+  - **Notes/pitfalls:** `p2-local/credentials.json` is stale (`admin.dms` password changed after 2026-11-17; its `admin_totp_seed` no longer matches `accounts.totp_secret_enc` — verified by decrypting with the persistent MFA key; use the owner's authenticator). Owner-side migration needed a `/tmp` code copy (no `.env` there) and temporary `o+x` on `/home/gerar` + `/home/gerar/.local/share` because `dms_control` is owned by `postgres` and `.env` is `600`-owned by `gerar`.
 - **Steps:** the procedure in `plan.md` §4.1:
   1. backup and restore check;
   2. `enroll-admin-totp --list`, then enroll every listed admin, until the list is empty;
