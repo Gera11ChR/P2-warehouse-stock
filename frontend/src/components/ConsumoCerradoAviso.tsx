@@ -92,7 +92,7 @@ export default function ConsumoCerradoAviso({
             onClick={() => exportar(formato, { acta_id: resultado.acta_id })}
             disabled={isPending}
             aria-busy={isPending}
-            className="flex items-center gap-1 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="tap flex items-center gap-1 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -107,7 +107,7 @@ export default function ConsumoCerradoAviso({
         type="button"
         onClick={onDismiss}
         aria-label="Cerrar aviso de consumo cerrado"
-        className="rounded p-1 text-green-700 hover:bg-green-100"
+        className="tap max-md:inline-grid max-md:place-items-center rounded p-1 text-green-700 hover:bg-green-100"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

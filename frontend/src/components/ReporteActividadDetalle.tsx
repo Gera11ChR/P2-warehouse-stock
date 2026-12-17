@@ -20,7 +20,7 @@ export default function ReporteActividadDetalle({
 }) {
   const comentarios = actividad.comentarios ?? ''
   return (
-    <div className="space-y-4 px-4 py-3">
+    <div className="space-y-4 px-4 py-3 max-md:min-w-0 max-md:wrap-anywhere">
       <div>
         <h4 className={TITULO}>Materiales</h4>
         {actividad.materiales.length === 0 ? (
@@ -53,7 +53,7 @@ export default function ReporteActividadDetalle({
                   </td>
                   <td className="px-2 py-1 text-slate-500">{m.u_m ?? '—'}</td>
                   <td className="px-2 py-1">
-                    <MonedaMxn valor={m.valor_unitario} />
+                    <MonedaMxn valor={m.valor_unitario} className="max-md:whitespace-normal" />
                   </td>
                 </tr>
               ))}

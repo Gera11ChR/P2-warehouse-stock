@@ -8,6 +8,7 @@ import SumarCantidadDialog from '../components/SumarCantidadDialog'
 import MoverMaterialDialog from '../components/MoverMaterialDialog'
 import { useSeccionesTransferibles } from '../hooks/useSeccionesTransferibles'
 import { useOperadorRapido } from '../hooks/useOperadorRapido'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { useElevacion } from '../hooks/useElevacion'
 import { esElevacionCancelada } from '../utils/elevacion'
 import { ETIQUETA_INVENTARIO_FO, etiquetaSeccion } from '../utils/seccionLabel'
@@ -32,6 +33,7 @@ export default function FibraOptica() {
   // MFA_REQUIRED → verificación → UN reintento; cancelar no reenvía.
   const { ejecutar, dialogo, elevando } = useElevacion()
   const queryClient = useQueryClient()
+  const isMobile = useIsMobile()
 
   // CRUD FO (REQ-CRUD-001): selección de fila + drawer + modal de edición +
   // diálogo de eliminación, espejo del patrón de SeccionGeneral.
@@ -251,7 +253,7 @@ export default function FibraOptica() {
           edición y Eliminar el diálogo de confirmación. */}
       {selected && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-          <p className="mr-2 text-sm text-slate-600">
+          <p className="mr-2 text-sm text-slate-600 max-md:mr-0 max-md:min-w-0 max-md:wrap-anywhere">
             Seleccionado:{' '}
             <span className="font-mono">{selected.codigo ?? '—'}</span>
             {' — '}
@@ -259,25 +261,25 @@ export default function FibraOptica() {
               {selected.descripcion}
             </span>
           </p>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex gap-2 max-md:ml-0 max-md:w-full max-md:flex-wrap max-md:justify-start">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="tap flex items-center gap-1 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 max-md:flex-1 max-md:justify-center"
             >
               <Eye className="h-4 w-4" /> Ver Detalle
             </button>
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600"
+              className="tap flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600 max-md:flex-1 max-md:justify-center"
             >
               <Pencil className="h-4 w-4" /> Modificar
             </button>
             <button
               type="button"
               onClick={handleOpenDelete}
-              className="flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+              className="tap flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 max-md:flex-1 max-md:justify-center"
             >
               <Trash2 className="h-4 w-4" /> Eliminar
             </button>
@@ -299,8 +301,97 @@ export default function FibraOptica() {
         </div>
       )}
 
-      {!stockQuery.isLoading && !stockQuery.isError && (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      {/* Móvil (< md): tarjetas en lugar de la tabla (nunca ambas), mismo
+          patrón que InventoryTable. Escritorio y jsdom conservan la tabla. */}
+      {!stockQuery.isLoading &&
+        !stockQuery.isError &&
+        isMobile &&
+        (rows.length === 0 ? (
+          <p className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+            Sin materiales en el Inventario FO.
+          </p>
+        ) : (
+          <ul role="list" className="space-y-2">
+            {rows.map((row, index) => {
+              const level = stockLevel(row.estado_stock)
+              const esSeleccionado = selected?.material_id === row.material_id
+              return (
+                <li
+                  key={row.material_id}
+                  className={`relative rounded-lg border p-3 shadow-sm transition-colors has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-blue-500 ${
+                    esSeleccionado
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  {/* El ::after del botón cubre toda la tarjeta: tocar en
+                      cualquier punto selecciona sin anidar controles. */}
+                  <button
+                    type="button"
+                    aria-pressed={esSeleccionado}
+                    onClick={() => handleSelect(row)}
+                    className="tap flex w-full min-w-0 flex-col items-start gap-0.5 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+                  >
+                    <span className="font-mono text-xs font-semibold text-slate-500">
+                      Nº {index + 1}
+                    </span>
+                    <span className="max-w-full font-mono text-sm text-slate-700 wrap-anywhere">
+                      {row.codigo ?? '—'}
+                    </span>
+                    <span className="max-w-full text-sm font-medium text-slate-800 wrap-anywhere">
+                      {row.descripcion}
+                    </span>
+                  </button>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                    <div className="min-w-0">
+                      <dt className="text-xs uppercase tracking-wide text-slate-500">U.M.</dt>
+                      <dd className="text-slate-500 wrap-anywhere">{row.u_m ?? '—'}</dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs uppercase tracking-wide text-slate-500">Stock Actual</dt>
+                      <dd>
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
+                        >
+                          {row.stock_actual.toLocaleString('es-MX')}
+                        </span>
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs uppercase tracking-wide text-slate-500">Valor Unitario</dt>
+                      <dd className="text-slate-700">
+                        <MonedaMxn valor={row.valor_unitario} />
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs uppercase tracking-wide text-slate-500">Stock Mínimo</dt>
+                      <dd className="text-slate-700">
+                        {row.stock_minimo != null ? row.stock_minimo : '—'}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-xs uppercase tracking-wide text-slate-500">Alerta Stock</dt>
+                      <dd>
+                        {STOCK_LEVEL_LABEL[level] ? (
+                          <span
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_LEVEL_CLASS[level]}`}
+                          >
+                            {STOCK_LEVEL_LABEL[level]}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              )
+            })}
+          </ul>
+        ))}
+
+      {!stockQuery.isLoading && !stockQuery.isError && !isMobile && (
+        <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -504,14 +595,14 @@ export default function FibraOptica() {
               <button
                 type="button"
                 onClick={() => setDeleteOpen(false)}
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+                className="tap rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
               >
                 Eliminar
               </button>

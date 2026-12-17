@@ -28,7 +28,7 @@ import {
 // estado (suspender/reactivar) no forma parte del panel mínimo.
 
 const MSG_CANCELADA = 'Operación cancelada: no se verificó el código TOTP.'
-const BTN = 'rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50'
+const BTN = 'tap rounded-[9px] border border-[#d7e1ec] px-3 py-1.5 text-xs font-bold text-[#43546b] hover:bg-[#f3f6fa] disabled:opacity-50'
 const CELDA = 'px-2 py-2'
 
 function Solicitudes({ solicitudes }: { solicitudes: ProvisioningRequest[] }) {
@@ -42,13 +42,13 @@ function Solicitudes({ solicitudes }: { solicitudes: ProvisioningRequest[] }) {
             <p className="font-semibold text-[#17243a]">
               {estadoSolicitud(r.status)} · {formatoFecha(r.created_at)}
             </p>
-            <p className="text-[#6b7b90]">Solicitada por {r.requested_by}</p>
+            <p className="text-[#6b7b90] max-md:wrap-anywhere">Solicitada por {r.requested_by}</p>
             {resultado.length > 0 && (
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 max-md:grid-cols-[auto_minmax(0,1fr)]">
                 {resultado.map(([k, v]) => (
                   <div key={k} className="contents">
                     <dt className="font-semibold text-[#43546b]">{k}</dt>
-                    <dd className="break-words text-[#17243a]">{v}</dd>
+                    <dd className="break-words text-[#17243a] max-md:wrap-anywhere">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -74,15 +74,15 @@ function DetalleOrganizacion({ id, onClose }: { id: string; onClose: () => void 
       )}
       {org && (
         <div className="space-y-4 text-xs">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 max-md:grid-cols-[auto_minmax(0,1fr)]">
             <dt className="font-semibold text-[#43546b]">Identificador</dt>
-            <dd className="font-mono">{org.slug}</dd>
+            <dd className="font-mono max-md:wrap-anywhere">{org.slug}</dd>
             <dt className="font-semibold text-[#43546b]">Estado</dt>
             <dd>{estadoOrganizacion(org.state).texto}</dd>
             {org.failed_step && (
               <>
                 <dt className="font-semibold text-[#43546b]">Paso fallido</dt>
-                <dd>{org.failed_step}</dd>
+                <dd className="max-md:wrap-anywhere">{org.failed_step}</dd>
               </>
             )}
             <dt className="font-semibold text-[#43546b]">Creada</dt>
@@ -168,7 +168,7 @@ export default function Plataforma() {
   const orgs = lista.data?.organizations ?? []
 
   return (
-    <section aria-labelledby="plataforma-titulo" className="space-y-6">
+    <section aria-labelledby="plataforma-titulo" className="space-y-6 max-md:[&_[role=dialog]_h2]:wrap-anywhere">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 id="plataforma-titulo" className="text-xl font-bold text-[#17243a]">Panel de plataforma</h1>
@@ -182,7 +182,7 @@ export default function Plataforma() {
             <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
             Actualizar
           </button>
-          <button type="button" onClick={() => setFormAbierto(true)} className="inline-flex items-center gap-2 rounded-[9px] bg-[#083D91] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#062E6F]">
+          <button type="button" onClick={() => setFormAbierto(true)} className="tap inline-flex items-center gap-2 rounded-[9px] bg-[#083D91] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#062E6F]">
             <Plus aria-hidden="true" className="h-4 w-4" />
             Nueva organización
           </button>
@@ -206,7 +206,7 @@ export default function Plataforma() {
         )}
         {lista.isSuccess && orgs.length === 0 && <p className="text-sm text-[#6b7b90]">No hay organizaciones registradas.</p>}
         {orgs.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">Organizaciones registradas</caption>
               <thead>
@@ -224,12 +224,12 @@ export default function Plataforma() {
                   const est = estadoOrganizacion(o.state)
                   return (
                     <tr key={o.id} className="border-b border-[#E2E8F0] last:border-0">
-                      <td className={`${CELDA} font-semibold text-[#17243a]`}>{o.display_name}</td>
-                      <td className={`${CELDA} font-mono`}>{o.slug}</td>
+                      <td className={`${CELDA} font-semibold text-[#17243a] max-md:wrap-anywhere`}>{o.display_name}</td>
+                      <td className={`${CELDA} font-mono max-md:wrap-anywhere`}>{o.slug}</td>
                       <td className={CELDA}>
                         <span className={`rounded-md px-2 py-1 text-[10px] font-bold ${est.clase}`}>{est.texto}</span>
                       </td>
-                      <td className={CELDA}>{o.failed_step ?? '—'}</td>
+                      <td className={`${CELDA} max-md:wrap-anywhere`}>{o.failed_step ?? '—'}</td>
                       <td className={CELDA}>{formatoFecha(o.updated_at)}</td>
                       <td className={`${CELDA} text-right`}>
                         <button type="button" onClick={() => setDetalleId(o.id)} aria-label={`Ver detalle de ${o.display_name}`} className={BTN}>
@@ -248,7 +248,7 @@ export default function Plataforma() {
       {lista.isSuccess && lista.data.requests.length > 0 && (
         <div className="rounded-[15px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_12px_#182e4d09]">
           <h2 className="mb-3 text-sm font-bold text-[#17243a]">Solicitudes de aprovisionamiento</h2>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">Solicitudes de aprovisionamiento</caption>
               <thead>
@@ -263,10 +263,10 @@ export default function Plataforma() {
               <tbody>
                 {lista.data.requests.map((r) => (
                   <tr key={r.id} className="border-b border-[#E2E8F0] last:border-0">
-                    <td className={`${CELDA} font-mono`}>{r.slug}</td>
-                    <td className={CELDA}>{r.display_name}</td>
+                    <td className={`${CELDA} font-mono max-md:wrap-anywhere`}>{r.slug}</td>
+                    <td className={`${CELDA} max-md:wrap-anywhere`}>{r.display_name}</td>
                     <td className={CELDA}>{estadoSolicitud(r.status)}</td>
-                    <td className={CELDA}>{r.requested_by}</td>
+                    <td className={`${CELDA} max-md:wrap-anywhere`}>{r.requested_by}</td>
                     <td className={CELDA}>{formatoFecha(r.created_at)}</td>
                   </tr>
                 ))}
@@ -293,16 +293,16 @@ export default function Plataforma() {
             ['aud-actor', 'Actor', filtroActor, setFiltroActor, 100],
             ['aud-org', 'Organización (UUID)', filtroOrg, setFiltroOrg, 36],
           ].map(([id, etiqueta, valor, set, max]) => (
-            <div key={id as string}>
+            <div key={id as string} className="max-md:w-full max-md:min-w-0">
               <label htmlFor={id as string} className="mb-1 block text-xs font-[680] text-[#43546b]">{etiqueta as string}</label>
-              <input id={id as string} value={valor as string} onChange={(e) => (set as (v: string) => void)(e.target.value)} maxLength={max as number} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs focus:outline-2 focus:outline-[#4e82d0]" />
+              <input id={id as string} value={valor as string} onChange={(e) => (set as (v: string) => void)(e.target.value)} maxLength={max as number} className="rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs focus:outline-2 focus:outline-[#4e82d0] max-md:w-full max-md:max-w-full max-md:min-w-0" />
             </div>
           ))}
           <div>
             <label htmlFor="aud-limite" className="mb-1 block text-xs font-[680] text-[#43546b]">Límite</label>
             <input id="aud-limite" inputMode="numeric" value={filtroLimite} onChange={(e) => setFiltroLimite(e.target.value)} className="w-20 rounded-[10px] border border-[#d7e1ec] px-3 py-2 text-xs focus:outline-2 focus:outline-[#4e82d0]" />
           </div>
-          <button type="submit" disabled={consultar.isPending} className="rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
+          <button type="submit" disabled={consultar.isPending} className="tap rounded-[9px] bg-[#083D91] px-4 py-2 text-xs font-bold text-white hover:bg-[#062E6F] disabled:opacity-50">
             {consultar.isPending ? 'Consultando…' : 'Consultar auditoría'}
           </button>
         </form>
@@ -315,7 +315,7 @@ export default function Plataforma() {
           <p className="text-sm text-[#6b7b90]">No hay eventos que coincidan con la consulta.</p>
         )}
         {eventos !== undefined && eventos.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">Eventos de auditoría central</caption>
               <thead>
@@ -332,8 +332,8 @@ export default function Plataforma() {
                 {eventos.map((ev) => (
                   <tr key={ev.id} className="border-b border-[#E2E8F0] last:border-0">
                     <td className={CELDA}>{formatoFecha(ev.at)}</td>
-                    <td className={CELDA}>{ev.event}</td>
-                    <td className={CELDA}>{ev.actor}</td>
+                    <td className={`${CELDA} max-md:wrap-anywhere`}>{ev.event}</td>
+                    <td className={`${CELDA} max-md:wrap-anywhere`}>{ev.actor}</td>
                     <td className={CELDA}>{ev.result}</td>
                     <td className={`${CELDA} break-all`}>{ev.target ?? '—'}</td>
                     <td className={`${CELDA} break-all font-mono`}>{ev.correlation_id ?? '—'}</td>

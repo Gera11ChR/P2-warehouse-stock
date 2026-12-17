@@ -208,14 +208,14 @@ export default function InventarioPorEquipos() {
   return (
     <div className="space-y-4">
       {/* Header con acciones */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold text-slate-800">
+      <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
+        <h2 className="text-2xl font-semibold text-slate-800 max-md:min-w-0 max-md:wrap-break-word">
           Inventario por Unidad
         </h2>
         {puedeAdministrar && <button
           type="button"
           onClick={() => setFormMode('create')}
-          className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+          className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
         >
           <Plus className="h-4 w-4" /> Crear Unidad
         </button>}
@@ -223,8 +223,8 @@ export default function InventarioPorEquipos() {
 
       {/* Selector de equipo */}
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
+        <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
+          <div className="flex-1 max-md:min-w-0 max-md:basis-full">
             <label
               htmlFor="seleccionar-unidad"
               className="block text-sm font-medium text-slate-700"
@@ -263,7 +263,7 @@ export default function InventarioPorEquipos() {
             )}
           </div>
           {puedeAdministrar && effectiveEquipoId !== null && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-md:w-full max-md:flex-wrap">
               <button
                 type="button"
                 onClick={() => {
@@ -272,7 +272,7 @@ export default function InventarioPorEquipos() {
                   )
                   if (equipo) handleEditEquipo(equipo)
                 }}
-                className="flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600"
+                className="tap flex items-center gap-1 rounded-md bg-yellow-500 px-3 py-2 text-sm font-medium text-white hover:bg-yellow-600 max-md:flex-1 max-md:justify-center"
               >
                 <Pencil className="h-4 w-4" /> Modificar
               </button>
@@ -284,7 +284,7 @@ export default function InventarioPorEquipos() {
                   )
                   if (equipo) handleDeleteEquipo(equipo)
                 }}
-                className="flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+                className="tap flex items-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 max-md:flex-1 max-md:justify-center"
               >
                 <Trash2 className="h-4 w-4" /> Eliminar
               </button>
@@ -300,7 +300,7 @@ export default function InventarioPorEquipos() {
             key={value}
             type="button"
             onClick={() => setTab(value)}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
+            className={`tap rounded-md px-4 py-2 text-sm font-medium ${
               tab === value
                 ? 'bg-blue-600 text-white'
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -321,7 +321,7 @@ export default function InventarioPorEquipos() {
                 onClick={() => setReferenciaAbierta((abierta) => !abierta)}
                 aria-expanded={referenciaAbierta}
                 aria-controls="referencia-panel"
-                className="flex items-center gap-1 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+                className="tap flex items-center gap-1 rounded-md border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
               >
                 <BookOpen className="h-4 w-4" aria-hidden="true" /> Referencia
               </button>

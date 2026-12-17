@@ -91,7 +91,7 @@ export default function OperadorRapidoDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 max-md:p-3">
       <div
         ref={contenedorRef}
         role="dialog"
@@ -99,10 +99,10 @@ export default function OperadorRapidoDialog({
         aria-labelledby={tituloId}
         aria-describedby={descripcion ? descripcionId : undefined}
         tabIndex={-1}
-        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl max-md:max-h-[calc(100dvh-1.5rem)] max-md:min-h-0"
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
-          <div>
+          <div className="max-md:min-w-0">
             <h3 id={tituloId} className="text-lg font-semibold text-slate-800">
               {titulo}
             </h3>
@@ -117,7 +117,7 @@ export default function OperadorRapidoDialog({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Cerrar"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40 tap max-md:grid max-md:place-items-center max-md:shrink-0"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -128,17 +128,17 @@ export default function OperadorRapidoDialog({
           noValidate
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 max-md:min-h-0">
             <dl
               aria-label="Resumen de la operación"
-              className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"
+              className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm max-md:grid-cols-[auto_minmax(0,1fr)]"
             >
               {resumen.map((item) => (
                 <div key={item.label} className="contents">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     {item.label}
                   </dt>
-                  <dd className="text-slate-800">{item.value}</dd>
+                  <dd className="text-slate-800 max-md:wrap-anywhere">{item.value}</dd>
                 </div>
               ))}
             </dl>
@@ -176,12 +176,12 @@ export default function OperadorRapidoDialog({
                 {confirmDisabledReason}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 max-md:flex-wrap">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -190,7 +190,7 @@ export default function OperadorRapidoDialog({
                 disabled={confirmDisabled || isSubmitting}
                 aria-busy={isSubmitting}
                 aria-describedby={confirmDisabledReason ? motivoId : undefined}
-                className="flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="tap flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 max-md:justify-center"
               >
                 {isSubmitting && (
                   <Loader2

@@ -226,7 +226,7 @@ export default function ReferenciaAgregarForm({
                 onClick={() => quitarLinea(linea.key)}
                 disabled={lineas.length <= 1}
                 aria-label={`Quitar línea ${indice + 1}`}
-                className="rounded-md p-1 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                className="tap max-md:inline-grid max-md:place-items-center rounded-md p-1 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -314,7 +314,7 @@ export default function ReferenciaAgregarForm({
         type="button"
         onClick={agregarLinea}
         disabled={lineas.length >= MAX_LINEAS}
-        className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Plus className="h-4 w-4" aria-hidden="true" /> Agregar línea
       </button>
@@ -330,14 +330,14 @@ export default function ReferenciaAgregarForm({
           type="button"
           onClick={onCerrar}
           disabled={crear.isPending}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-white"
+          className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-white"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={crear.isPending}
-          className="flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+          className="tap flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {crear.isPending && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

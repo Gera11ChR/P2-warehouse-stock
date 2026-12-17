@@ -323,7 +323,7 @@ export default function FibraMaterialForm({
             Categoría
           </label>
           <div className="mt-2 flex items-center gap-2">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="tap flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 checked={categoriaMode === 'selector'}
@@ -331,7 +331,7 @@ export default function FibraMaterialForm({
               />
               <span>Selector</span>
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="tap flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 checked={categoriaMode === 'nueva'}
@@ -372,17 +372,17 @@ export default function FibraMaterialForm({
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 pt-2 max-md:sticky max-md:bottom-0 max-md:bg-white max-md:pt-3">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="tap rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
           Guardar
         </button>

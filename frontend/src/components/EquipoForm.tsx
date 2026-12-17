@@ -95,7 +95,7 @@ export default function EquipoForm({
           </span>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-md:flex-wrap">
           <input
             type="text"
             value={nuevoIntegrante}
@@ -107,12 +107,12 @@ export default function EquipoForm({
               }
             }}
             placeholder="Nombre del integrante"
-            className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none max-md:min-w-0"
           />
           <button
             type="button"
             onClick={handleAgregarIntegrante}
-            className="flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
+            className="tap flex items-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700"
           >
             <Plus className="h-4 w-4" /> Agregar
           </button>
@@ -123,13 +123,13 @@ export default function EquipoForm({
             {integrantes.map((integrante, index) => (
               <div
                 key={index}
-                className="flex items-center justify-between rounded bg-white px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded bg-white px-3 py-2 text-sm max-md:gap-2"
               >
-                <span className="text-slate-700">{integrante}</span>
+                <span className="text-slate-700 max-md:min-w-0 max-md:wrap-anywhere">{integrante}</span>
                 <button
                   type="button"
                   onClick={() => handleQuitarIntegrante(index)}
-                  className="text-red-600 hover:text-red-800"
+                  className="tap max-md:inline-grid max-md:place-items-center text-red-600 hover:text-red-800"
                   title="Quitar integrante"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -146,17 +146,17 @@ export default function EquipoForm({
         )}
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 pt-2 max-md:sticky max-md:bottom-0 max-md:bg-white max-md:pt-3">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+          className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="tap rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
         >
           {mode === 'create' ? 'Crear Unidad' : 'Guardar Cambios'}
         </button>

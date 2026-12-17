@@ -70,7 +70,7 @@ export default function ActaGeneradaAviso({
           <button
             type="button"
             onClick={onVerActa}
-            className="mt-2 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800"
+            className="tap mt-2 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800"
           >
             {copy.accion}
           </button>
@@ -80,7 +80,7 @@ export default function ActaGeneradaAviso({
         type="button"
         onClick={onDismiss}
         aria-label={`Cerrar aviso de ${copy.titulo}`}
-        className="rounded p-1 text-green-700 hover:bg-green-100"
+        className="tap max-md:inline-grid max-md:place-items-center rounded p-1 text-green-700 hover:bg-green-100"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>

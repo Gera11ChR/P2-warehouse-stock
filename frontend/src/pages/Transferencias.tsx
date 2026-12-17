@@ -4,6 +4,7 @@ import { Check, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import Modal from '../components/Modal'
 import ActaGeneradaAviso from '../components/ActaGeneradaAviso'
 import { useAppNavigation } from '../hooks/useAppNavigation'
+import { useIsMobile } from '../hooks/useIsMobile'
 import { listEquipos, inventarioEquipo } from '../services/equipos'
 import { stockSeccion } from '../services/inventory'
 import { listFibraStock } from '../services/fibra'
@@ -85,12 +86,12 @@ function CartRows({
                 <p className="truncate text-sm font-medium text-slate-800">
                   {line.descripcion}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 max-md:wrap-anywhere">
                   {line.codigo ?? '—'} · {line.u_m ?? '—'} · Disponible:{' '}
                   {formatearCantidad(line.stock_disponible)}
                 </p>
                 {origenLabel && line.origen_almacen_id != null && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 max-md:wrap-anywhere">
                     Origen:{' '}
                     <span
                       data-testid={`origen-linea-${line.material_id}`}
@@ -112,14 +113,14 @@ function CartRows({
                   onChange={(event) =>
                     onChange(line.material_id, Number(event.target.value))
                   }
-                  className={`w-24 rounded-md border px-2 py-1 text-sm ${
+                  className={`w-24 rounded-md border px-2 py-1 text-sm max-md:min-h-11 ${
                     invalida ? 'border-red-400' : 'border-slate-300'
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => onRemove(line.material_id)}
-                  className="rounded p-1 text-red-600 hover:bg-red-50"
+                  className="tap max-md:inline-grid max-md:place-items-center rounded p-1 text-red-600 hover:bg-red-50"
                   title="Quitar línea"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -152,6 +153,7 @@ export default function Transferencias() {
   const { ejecutar, dialogo } = useElevacion()
   const queryClient = useQueryClient()
   const navigate = useAppNavigation()
+  const isMobile = useIsMobile()
 
   const [tab, setTab] = useState<TipoMovimiento>('TEAMS')
 
@@ -577,7 +579,7 @@ export default function Transferencias() {
               setCarrito([])
               setBusqueda('')
             }}
-            className={`rounded-md px-4 py-2 text-sm font-medium ${
+            className={`tap rounded-md px-4 py-2 text-sm font-medium ${
               tab === t
                 ? 'bg-blue-600 text-white'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
@@ -751,54 +753,100 @@ export default function Transferencias() {
           </p>
         )}
 
-        {filasDisponibles.length > 0 && (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-2">Nº</th>
-                <th className="px-4 py-2">Código</th>
-                <th className="px-4 py-2">Descripción</th>
-                <th className="px-4 py-2">U.M.</th>
-                <th className="px-4 py-2">Disponible</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {/* REQ-UI-001/002: Nº dinámico 1-indexed SOLO para display.
-                  material_id no se muestra — el operador trabaja con
-                  Código/Descripción. La clave React sigue siendo material_id
-                  (interna, no visible). */}
-              {filasDisponibles.map((fila, index) => (
-                <tr key={fila.material_id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono text-slate-600">
-                    {index + 1}
-                  </td>
-                  <td className="px-4 py-2 font-mono text-slate-700">
+        {/* Móvil (< md): filas como tarjetas en lugar de la tabla (nunca
+            ambas). Sin selección de fila: la única acción es «Agregar». */}
+        {filasDisponibles.length > 0 && isMobile && (
+          <ul role="list" className="divide-y divide-slate-100">
+            {filasDisponibles.map((fila, index) => (
+              <li key={fila.material_id} className="p-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-mono text-xs font-semibold text-slate-500">
+                    Nº {index + 1}
+                  </span>
+                  <span className="max-w-full font-mono text-sm text-slate-700 wrap-anywhere">
                     {fila.codigo ?? '—'}
-                  </td>
-                  <td className="px-4 py-2 text-slate-700">
+                  </span>
+                  <span className="max-w-full text-sm font-medium text-slate-800 wrap-anywhere">
                     {fila.descripcion}
-                  </td>
-                  <td className="px-4 py-2 text-slate-500">{fila.u_m ?? '—'}</td>
-                  <td className="px-4 py-2 font-semibold text-slate-700">
-                    {fila.stock_disponible.toLocaleString('es-MX')}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => agregarAlCarrito(fila)}
-                      disabled={carrito.some(
-                        (l) => l.material_id === fila.material_id,
-                      )}
-                      className="rounded-md bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40"
-                    >
-                      <Plus className="inline h-3 w-3" /> Agregar
-                    </button>
-                  </td>
+                  </span>
+                </div>
+                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div className="min-w-0">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500">U.M.</dt>
+                    <dd className="text-slate-500 wrap-anywhere">{fila.u_m ?? '—'}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500">Disponible</dt>
+                    <dd className="font-semibold text-slate-700">
+                      {fila.stock_disponible.toLocaleString('es-MX')}
+                    </dd>
+                  </div>
+                </dl>
+                <button
+                  type="button"
+                  onClick={() => agregarAlCarrito(fila)}
+                  disabled={carrito.some(
+                    (l) => l.material_id === fila.material_id,
+                  )}
+                  className="tap mt-3 flex w-full items-center justify-center gap-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" /> Agregar
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {filasDisponibles.length > 0 && !isMobile && (
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-2">Nº</th>
+                  <th className="px-4 py-2">Código</th>
+                  <th className="px-4 py-2">Descripción</th>
+                  <th className="px-4 py-2">U.M.</th>
+                  <th className="px-4 py-2">Disponible</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {/* REQ-UI-001/002: Nº dinámico 1-indexed SOLO para display.
+                    material_id no se muestra — el operador trabaja con
+                    Código/Descripción. La clave React sigue siendo material_id
+                    (interna, no visible). */}
+                {filasDisponibles.map((fila, index) => (
+                  <tr key={fila.material_id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-mono text-slate-600">
+                      {index + 1}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-slate-700">
+                      {fila.codigo ?? '—'}
+                    </td>
+                    <td className="px-4 py-2 text-slate-700">
+                      {fila.descripcion}
+                    </td>
+                    <td className="px-4 py-2 text-slate-500">{fila.u_m ?? '—'}</td>
+                    <td className="px-4 py-2 font-semibold text-slate-700">
+                      {fila.stock_disponible.toLocaleString('es-MX')}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => agregarAlCarrito(fila)}
+                        disabled={carrito.some(
+                          (l) => l.material_id === fila.material_id,
+                        )}
+                        className="rounded-md bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-40"
+                      >
+                        <Plus className="inline h-3 w-3" /> Agregar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {filasDisponibles.length === 0 &&
@@ -821,7 +869,7 @@ export default function Transferencias() {
           <button
             type="button"
             onClick={limpiarCarrito}
-            className="flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-800"
+            className="tap max-md:justify-center flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-800"
           >
             <X className="h-3 w-3" /> Vaciar
           </button>
@@ -882,7 +930,7 @@ export default function Transferencias() {
                 ? 'Hay líneas con saldo estimado negativo (proyección visual)'
                 : undefined
             }
-            className="flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="tap flex items-center gap-1 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
           >
             <Check className="h-4 w-4" />{' '}
             {tab === 'TEAMS' ? 'Confirmar Transferencia' : 'Confirmar Devolución'}
@@ -905,88 +953,173 @@ export default function Transferencias() {
             No se pudo obtener el historial de movimientos.
           </p>
         )}
-        {movimientos.length > 0 && (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-2">ID</th>
-                <th className="px-4 py-2">Tipo</th>
-                <th className="px-4 py-2">Recorrido</th>
-                <th className="px-4 py-2">Líneas</th>
-                <th className="px-4 py-2">Estado</th>
-                <th className="px-4 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {movimientos.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-2 font-mono text-slate-600">{m.id}</td>
-                  <td className="px-4 py-2 font-semibold text-slate-700">
+        {/* Móvil (< md): movimientos como tarjetas en lugar de la tabla
+            (nunca ambas); mismas acciones y handlers que la tabla. */}
+        {movimientos.length > 0 && isMobile && (
+          <ul role="list" className="divide-y divide-slate-100">
+            {movimientos.map((m) => (
+              <li key={m.id} className="p-3">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="font-mono text-xs font-semibold text-slate-500 wrap-anywhere">
+                    ID {m.id}
+                  </span>
+                  <span className="text-sm font-semibold text-slate-700">
                     {etiquetaTipoMovimiento(m.tipo_movimiento)}
-                  </td>
-                  <td className="px-4 py-2 text-slate-700">
-                    {detalleMovimiento(m)}
-                  </td>
-                  <td className="px-4 py-2 text-slate-700">
-                    {m.detalle.length}
-                  </td>
-                  <td className="px-4 py-2">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        BADGE_ESTADO[m.estado] ?? 'bg-slate-100 text-slate-700'
-                      }`}
+                  </span>
+                </div>
+                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500">Recorrido</dt>
+                    <dd className="text-slate-700 wrap-anywhere">{detalleMovimiento(m)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500">Líneas</dt>
+                    <dd className="text-slate-700">{m.detalle.length}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs uppercase tracking-wide text-slate-500">Estado</dt>
+                    <dd>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          BADGE_ESTADO[m.estado] ?? 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {ESTADOS_MOVIMIENTO[m.estado]}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+                {m.estado === 'BORRADOR' && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => procesarMut.mutate(m.id)}
+                      disabled={procesarMut.isPending}
+                      className="tap flex-1 rounded-md bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-40"
                     >
-                      {ESTADOS_MOVIMIENTO[m.estado]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {m.estado === 'BORRADOR' && (
-                      <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => procesarMut.mutate(m.id)}
-                          disabled={procesarMut.isPending}
-                          className="rounded-md bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
-                        >
-                          Procesar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => eliminarBorradorMut.mutate(m.id)}
-                          className="rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    )}
-                    {m.estado === 'CONFIRMADO' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMovimientoACancelar(m)
-                          setMotivoCancelacion('')
-                          setCancelOpen(true)
-                        }}
-                        className="flex items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
-                      >
-                        <Undo2 className="h-3 w-3" /> Cancelar
-                      </button>
-                    )}
-                    {m.estado === 'CANCELADO' && (
-                      <button
-                        type="button"
-                        disabled
-                        title="Movimiento Revertido / Cancelado"
-                        className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-400 cursor-not-allowed"
-                      >
-                        Movimiento Revertido / Cancelado
-                      </button>
-                    )}
-                  </td>
+                      Procesar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => eliminarBorradorMut.mutate(m.id)}
+                      className="tap flex-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                )}
+                {m.estado === 'CONFIRMADO' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMovimientoACancelar(m)
+                      setMotivoCancelacion('')
+                      setCancelOpen(true)
+                    }}
+                    className="tap mt-3 flex w-full items-center justify-center gap-1 rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                    <Undo2 className="h-4 w-4" /> Cancelar
+                  </button>
+                )}
+                {m.estado === 'CANCELADO' && (
+                  <button
+                    type="button"
+                    disabled
+                    title="Movimiento Revertido / Cancelado"
+                    className="tap mt-3 w-full cursor-not-allowed rounded-md bg-slate-100 px-3 py-2 text-sm font-medium text-slate-400"
+                  >
+                    Movimiento Revertido / Cancelado
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {movimientos.length > 0 && !isMobile && (
+          <div className="relative overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-2">ID</th>
+                  <th className="px-4 py-2">Tipo</th>
+                  <th className="px-4 py-2">Recorrido</th>
+                  <th className="px-4 py-2">Líneas</th>
+                  <th className="px-4 py-2">Estado</th>
+                  <th className="px-4 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {movimientos.map((m) => (
+                  <tr key={m.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-mono text-slate-600">{m.id}</td>
+                    <td className="px-4 py-2 font-semibold text-slate-700">
+                      {etiquetaTipoMovimiento(m.tipo_movimiento)}
+                    </td>
+                    <td className="px-4 py-2 text-slate-700">
+                      {detalleMovimiento(m)}
+                    </td>
+                    <td className="px-4 py-2 text-slate-700">
+                      {m.detalle.length}
+                    </td>
+                    <td className="px-4 py-2">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          BADGE_ESTADO[m.estado] ?? 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {ESTADOS_MOVIMIENTO[m.estado]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      {m.estado === 'BORRADOR' && (
+                        <div className="flex justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => procesarMut.mutate(m.id)}
+                            disabled={procesarMut.isPending}
+                            className="rounded-md bg-green-600 px-2 py-1 text-xs font-medium text-white hover:bg-green-700"
+                          >
+                            Procesar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => eliminarBorradorMut.mutate(m.id)}
+                            className="rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      )}
+                      {m.estado === 'CONFIRMADO' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMovimientoACancelar(m)
+                            setMotivoCancelacion('')
+                            setCancelOpen(true)
+                          }}
+                          className="flex items-center gap-1 rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                        >
+                          <Undo2 className="h-3 w-3" /> Cancelar
+                        </button>
+                      )}
+                      {m.estado === 'CANCELADO' && (
+                        <button
+                          type="button"
+                          disabled
+                          title="Movimiento Revertido / Cancelado"
+                          className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-400 cursor-not-allowed"
+                        >
+                          Movimiento Revertido / Cancelado
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {movimientos.length === 0 &&
           !movimientosQuery.isLoading &&
@@ -1034,7 +1167,7 @@ export default function Transferencias() {
             <button
               type="button"
               onClick={() => setCancelOpen(false)}
-              className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="tap rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
             >
               Volver
             </button>
@@ -1042,7 +1175,7 @@ export default function Transferencias() {
               type="button"
               onClick={confirmarCancelacion}
               disabled={cancelarMut.isPending}
-              className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              className="tap rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
             >
               {cancelarMut.isPending ? 'Cancelando…' : 'Confirmar Cancelación'}
             </button>

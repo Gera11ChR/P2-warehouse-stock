@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import Header from '../components/Header'
 import { useAuth } from '../auth/useAuth'
@@ -8,6 +8,8 @@ import {
   puedeVerPagina,
 } from '../auth/navAccess'
 import { NavigationContext } from '../hooks/navigationContext'
+import { useDialogA11y } from '../hooks/useDialogA11y'
+import { useIsMobile } from '../hooks/useIsMobile'
 import type { NavigationTarget } from '../types'
 
 // Code-splitting por página (Constitución §7.2.2: `vite build` sin advertencias
@@ -38,6 +40,9 @@ const LABELS: Record<string, string> = {
   metricas: 'Métricas',
 }
 
+// `id` del cajón de navegación móvil (aria-controls del disparador).
+const MENU_ID = 'menu-principal'
+
 const SUB_LABELS: Record<string, string> = {
   entrega: 'Entrega',
   consumo: 'Consumo',
@@ -55,11 +60,40 @@ export default function MainLayout() {
   })
   const [globalSearch, setGlobalSearch] = useState('')
 
+  // Cajón de navegación móvil (mobile-responsive, REQ-NAV-001). Solo existe
+  // bajo `md`: en escritorio `drawerAbierto` es siempre falso y no se pasan
+  // las props opcionales a Sidebar/Header (DOM de escritorio sin cambios).
+  const isMobile = useIsMobile()
+  const [navAbierta, setNavAbierta] = useState(false)
+  const drawerAbierto = isMobile && navAbierta
+  // Al pasar a escritorio el cajón se reinicia cerrado (no se reabre al
+  // volver a móvil). Ajuste de estado durante el render, sin efecto.
+  const [eraMovil, setEraMovil] = useState(isMobile)
+  if (eraMovil !== isMobile) {
+    setEraMovil(isMobile)
+    if (!isMobile) setNavAbierta(false)
+  }
+  const asideRef = useRef<HTMLElement>(null)
+  const cerrarMenuRef = useRef<HTMLButtonElement>(null)
+  const abrirMenu = useCallback(() => setNavAbierta(true), [])
+  const cerrarMenu = useCallback(() => setNavAbierta(false), [])
+  // Foco inicial en «Cerrar menú», Tab atrapado, Esc cierra y el foco vuelve
+  // al disparador del encabezado.
+  useDialogA11y({
+    open: drawerAbierto,
+    onClose: cerrarMenu,
+    containerRef: asideRef,
+    initialFocusRef: cerrarMenuRef,
+  })
+
   const puedeBuscar = puedeVerPagina(permisos, 'seccion-general')
 
   // Navegación protegida: se ignora cualquier destino que la sesión no puede ver.
   const navegar = (target: NavigationTarget) => {
-    if (puedeVerPagina(permisos, target.page)) setRoute(target)
+    if (puedeVerPagina(permisos, target.page)) {
+      setRoute(target)
+      setNavAbierta(false)
+    }
   }
 
   const handleSearch = (term: string) => {
@@ -77,9 +111,22 @@ export default function MainLayout() {
 
   return (
     <NavigationContext.Provider value={navegar}>
-      <div className="flex h-screen overflow-hidden bg-slate-100">
-        <Sidebar current={route} onNavigate={navegar} permissions={permisos} />
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-screen overflow-hidden bg-slate-100 max-md:h-dvh">
+        <Sidebar
+          ref={asideRef}
+          current={route}
+          onNavigate={navegar}
+          permissions={permisos}
+          {...(isMobile
+            ? {
+                id: MENU_ID,
+                mobileOpen: drawerAbierto,
+                onClose: cerrarMenu,
+                closeButtonRef: cerrarMenuRef,
+              }
+            : {})}
+        />
+        <div className="flex min-w-0 flex-1 flex-col" inert={drawerAbierto}>
           <Header
             breadcrumb={breadcrumb}
             onSearch={handleSearch}
@@ -88,6 +135,9 @@ export default function MainLayout() {
             roleLabel={user ? etiquetaRol(user.role) : undefined}
             showSearch={puedeBuscar}
             onLogout={logout}
+            {...(isMobile
+              ? { onOpenMenu: abrirMenu, menuOpen: drawerAbierto, menuControlsId: MENU_ID }
+              : {})}
           />
           <main className="flex-1 overflow-y-auto p-3 md:p-6">
             <Suspense
@@ -126,6 +176,13 @@ export default function MainLayout() {
             </Suspense>
           </main>
         </div>
+        {drawerAbierto && (
+          <div
+            aria-hidden="true"
+            onClick={cerrarMenu}
+            className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
+          />
+        )}
       </div>
     </NavigationContext.Provider>
   )

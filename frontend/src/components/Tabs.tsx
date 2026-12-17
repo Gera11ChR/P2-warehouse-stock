@@ -70,7 +70,7 @@ export default function Tabs<T extends string>({
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tabValue)}
               onKeyDown={handleKeyDown}
-              className={`rounded-md px-4 py-2 text-sm font-medium ${
+              className={`tap rounded-md px-4 py-2 text-sm font-medium ${
                 selected
                   ? 'bg-blue-600 text-white'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

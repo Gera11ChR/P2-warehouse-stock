@@ -66,7 +66,7 @@ export default function MaterialSelect({
         <button
           type="button"
           onClick={estado.refetch}
-          className="mt-2 rounded-md border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
+          className="tap mt-2 rounded-md border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50"
         >
           Reintentar
         </button>

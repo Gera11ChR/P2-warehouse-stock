@@ -26,7 +26,7 @@ export interface ReporteUnidadExportButtonsProps {
 }
 
 const BOTON =
-  'flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50'
+  'tap flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50'
 
 const ETIQUETA: Record<ReporteUnidadTipo, string> = {
   inventario: 'Exportar XLSX (INV)',
