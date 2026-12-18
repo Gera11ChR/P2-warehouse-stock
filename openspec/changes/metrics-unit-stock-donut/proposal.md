@@ -21,6 +21,8 @@ On `General / FO (30 días)` operators also lack a quick list of which materials
 2. `General / FO (30 días)`: the existing donut and summary stay; INSIDE the same `Estado de stock (General / FO)`
    card, beside them, a vertically scrollable list shows only CRITICO/BAJO positions (color square + description
    only), CRITICO before BAJO. No new card; `Valor por categoría (MXN)` keeps grid cell 2 on both tabs.
+   Owner live-check amendment 2026-12-18: the same list also appears inside `Estado de stock (Unidad)` for the
+   selected Unidad.
 3. Backend: classification and alert list come from PostgreSQL (`fn_estado_stock`); the frontend only draws.
    One OpenAPI contract change (owner-gated, see spec §Contract gate).
 

@@ -71,9 +71,17 @@ function estadoUnidad(equipoId: number): EstadoStock {
       { estado: 'BAJO', cantidad: bajo, porcentaje: equipoId === 7 ? 0.0 : 50.0 },
       { estado: 'OPTIMO', cantidad: optimo, porcentaje: equipoId === 7 ? 25.0 : 50.0 },
     ],
-    alertas: [
-      { estado: 'CRITICO', origen: 'UNIDAD', almacen_id: null, material_id: 3, descripcion: 'Conector SC' },
-    ],
+    // Orden de la API (CRITICO, BAJO, descripción); cada Unidad con las suyas.
+    alertas:
+      equipoId === 7
+        ? [
+            { estado: 'CRITICO', origen: 'UNIDAD', almacen_id: null, material_id: 3, descripcion: 'Conector SC' },
+            { estado: 'CRITICO', origen: 'UNIDAD', almacen_id: null, material_id: 8, descripcion: 'Roseta óptica' },
+          ]
+        : [
+            { estado: 'BAJO', origen: 'UNIDAD', almacen_id: null, material_id: 11, descripcion: 'Cinta de amarre' },
+            { estado: 'BAJO', origen: 'UNIDAD', almacen_id: null, material_id: 12, descripcion: 'Grapa' },
+          ],
   }
 }
 
@@ -494,9 +502,11 @@ describe('Métricas — estado de stock por Unidad (MUD-004)', () => {
     const estado = await screen.findByRole('region', { name: 'Estado de stock (Unidad)' })
     await within(estado).findByText('Posiciones clasificadas:')
     expect(getEstadoStock).toHaveBeenCalledWith('unidad', 7)
+    // Solo la leyenda de la dona (las filas de alerta se revisan aparte).
     const legenda = () =>
       within(estado)
         .getAllByRole('listitem')
+        .filter((li) => !li.hasAttribute('data-testid'))
         .map((li) => li.textContent)
     expect(legenda()).toEqual([
       'Crítico3(75.0 %)',
@@ -508,10 +518,16 @@ describe('Métricas — estado de stock por Unidad (MUD-004)', () => {
     expect(within(estado).getByRole('img', { name: /estado de stock/ })).toBeInTheDocument()
     // AC-004.3: los tres segmentos CRITICO/BAJO/OPTIMO (BAJO = 0 queda sin arco).
     expect(arcos(estado)).toHaveLength(3)
-    // AC-004.5: sin lista de alertas en esta pestaña, aunque la API la envíe.
-    expect(within(estado).queryByRole('list', { name: 'Materiales en alerta' })).not.toBeInTheDocument()
-    expect(within(estado).queryByText('Conector SC')).not.toBeInTheDocument()
-    expect(within(estado).queryByText('Sin materiales en alerta')).not.toBeInTheDocument()
+    // AC-004.5 (enmienda tras revisión en vivo): la misma lista de alertas de
+    // la Unidad elegida, dentro de su tarjeta y en el orden de la API.
+    const filasUnidad = () =>
+      within(estado)
+        .queryAllByTestId('alerta-fila')
+        .map((f) => f.textContent)
+    const listaUnidad = within(estado).getByRole('list', { name: 'Materiales en alerta' })
+    expect(listaUnidad).toHaveClass('max-h-[22rem]', 'overflow-y-auto')
+    expect(filasUnidad()).toEqual(['CríticoConector SC', 'CríticoRoseta óptica'])
+    expect(screen.queryByRole('region', { name: 'Materiales en alerta' })).not.toBeInTheDocument()
     // Nunca las cifras de General/FO (8 clasificadas, 1 sin mínimo).
     expect(estado).not.toHaveTextContent('Posiciones clasificadas: 8')
     expect(screen.queryByRole('region', { name: 'Estado de stock (General / FO)' })).not.toBeInTheDocument()
@@ -528,6 +544,13 @@ describe('Métricas — estado de stock por Unidad (MUD-004)', () => {
       ]),
     )
     expect(estado).not.toHaveTextContent('sin stock mínimo definido')
+    // La lista cambia con la Unidad: nada de la Unidad anterior.
+    await waitFor(() => expect(filasUnidad()).toEqual(['BajoCinta de amarre', 'BajoGrapa']))
+    expect(within(estado).queryByText('Conector SC')).not.toBeInTheDocument()
+    const colores = within(estado)
+      .getAllByTestId('alerta-fila')
+      .map((f) => (f.querySelector('[aria-hidden="true"]') as HTMLElement).style.backgroundColor)
+    expect(colores).toEqual(['rgb(245, 158, 11)', 'rgb(245, 158, 11)'])
     expect(getEstadoStock).not.toHaveBeenCalledWith('general_fo', 7)
     expect(getEstadoStock).not.toHaveBeenCalledWith('general_fo', 9)
   })
@@ -552,9 +575,23 @@ describe('Métricas — estado de stock por Unidad (MUD-004)', () => {
       ]),
     )
   })
+
+  it('Unidad sin alertas: texto exacto «Sin materiales en alerta» dentro de su tarjeta', async () => {
+    estadoMock.mockImplementation(async (scope, equipoId) =>
+      scope === 'unidad' ? { ...estadoUnidad(equipoId as number), alertas: [] } : ESTADO,
+    )
+    montar(PERMISOS_POR_ROL.SZ)
+    const estado = await screen.findByRole('region', { name: 'Estado de stock (Unidad)' })
+    expect(await within(estado).findByText('Sin materiales en alerta')).toHaveTextContent(
+      /^Sin materiales en alerta$/,
+    )
+    expect(within(estado).queryByRole('list', { name: 'Materiales en alerta' })).not.toBeInTheDocument()
+    expect(within(estado).queryAllByTestId('alerta-fila')).toEqual([])
+    expect(estado).toHaveTextContent('Posiciones clasificadas: 4')
+  })
 })
 
-describe('Métricas — alertas dentro de Estado de stock (General / FO) (MUD-005)', () => {
+describe('Métricas — alertas dentro de Estado de stock (General / FO y Unidad) (MUD-005)', () => {
   it('lista solo CRITICO/BAJO, en el orden de la API, con muestra + descripción y nada más', async () => {
     estadoMock.mockImplementation(async (scope, equipoId) =>
       scope === 'unidad' ? estadoUnidad(equipoId as number) : { ...ESTADO, alertas: ALERTAS_GENERAL },

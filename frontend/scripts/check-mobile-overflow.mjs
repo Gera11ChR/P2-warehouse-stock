@@ -230,7 +230,7 @@ function metric(path, scope) {
   const isUnit = scope === 'unidad'
   const shared = { scope, generated_at: timestamp, equipo_id: isUnit ? 7 : null }
   if (path === '/metricas/estado-stock') {
-    // Long unbroken descriptions stress the embedded alert list (General/FO only).
+    // Long unbroken descriptions stress the embedded alert list (General/FO and Unidad).
     return { ...shared, total: 3, sin_minimo: 1, estados: [
       { estado: 'CRITICO', cantidad: 1, porcentaje: 33.3 },
       { estado: 'BAJO', cantidad: 1, porcentaje: 33.3 },
@@ -938,9 +938,11 @@ async function walkTenant(page, check, mobile, fixtures) {
     assert.equal(await unitSelect.inputValue(), '7')
     await published(main.getByTestId('valor-total').filter({ hasText: amountText }))
     await published(text(main.getByTestId('cobertura-fila'), description))
-    await published(main.getByRole('region', { name: 'Estado de stock (Unidad)' }))
-    assert.equal(await main.getByTestId('alerta-fila').count(), 0, 'Unidad tab must not render the alert list')
-    return { general, unit: await sample() }
+    await published(main.getByRole('region', { name: UNIT_CARD }))
+    assert.equal(await main.getByRole('region', { name: GENERAL_CARD }).count(), 0, 'General/FO card on Unidad tab')
+    const unit = await sample()
+    unit.alertLayout = await alertLayout(page, UNIT_CARD)
+    return { general, unit }
   })
 }
 
@@ -1056,11 +1058,15 @@ async function walkLogin(page, check, fixtures) {
   })
 }
 
-// D6-B: inside Estado de stock (General / FO) the alert list sits beside the
-// donut from 768px up and below it under 768px, never outside the card.
-async function alertLayout(page) {
+const GENERAL_CARD = 'Estado de stock (General / FO)'
+const UNIT_CARD = 'Estado de stock (Unidad)'
+
+// D6-B (+ live-check amendment): inside both Estado de stock cards the alert
+// list sits beside the donut from 768px up and below it under 768px, never
+// outside the card.
+async function alertLayout(page, card = GENERAL_CARD) {
   const main = page.locator('main')
-  const estado = main.getByRole('region', { name: 'Estado de stock (General / FO)' })
+  const estado = main.getByRole('region', { name: card })
   const list = estado.getByRole('list', { name: 'Materiales en alerta' })
   await published(list.getByTestId('alerta-fila').filter({ hasText: foSku }))
   const donutBox = await estado.getByRole('img', { name: /estado de stock/ }).boundingBox()
@@ -1068,8 +1074,35 @@ async function alertLayout(page) {
   const cardBox = await estado.boundingBox()
   const round = (box) => Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v * 10) / 10]))
   const width = page.viewportSize().width
-  const layout = { width, donut: round(donutBox), list: round(listBox), card: round(cardBox) }
+  const layout = { card: card === UNIT_CARD ? 'unidad' : 'general_fo', width, donut: round(donutBox), list: round(listBox), cardBox: round(cardBox) }
   const detail = JSON.stringify(layout)
+  // The Estado card must never be what widens the page. At 768 the shared grid
+  // track is already widened by the untouched Valor card (its out-of-scope
+  // right-edge clipping, present at fbcda24); any other overflow fails.
+  const intrinsic = await main.evaluate((element, cards) => {
+    const style = getComputedStyle(element)
+    const content = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const minContent = (name) => {
+      const card = element.querySelector('section[aria-label="' + name + '"]')
+      if (!card) return null
+      const previous = card.style.width
+      card.style.width = 'min-content'
+      const width = card.getBoundingClientRect().width
+      card.style.width = previous
+      return Math.round(width * 10) / 10
+    }
+    return { mainContent: content, estado: minContent(cards.estado), valor: minContent(cards.valor) }
+  }, { estado: card, valor: 'Valor por categoría (MXN)' })
+  layout.intrinsic = intrinsic
+  const { main: mainBox } = await geometry(page, page.locator('body'), false)
+  layout.mainOverflow = mainBox
+  assert.ok(intrinsic.estado <= intrinsic.mainContent + epsilon, 'Estado card widens the page: ' + JSON.stringify(layout))
+  // Valor explains at most its own excess over main's content box (+ its 24px
+  // page padding is already outside that box, so no more than that excess).
+  const valorExcess = intrinsic.valor === null ? 0 : intrinsic.valor - intrinsic.mainContent
+  const valorExplains = valorExcess > epsilon && mainBox.scroll - mainBox.client <= valorExcess + epsilon
+  assert.ok(mainBox.scroll <= mainBox.client + epsilon || valorExplains, 'Horizontal overflow: ' + JSON.stringify(layout))
+  layout.preexistingValorOverflow = mainBox.scroll > mainBox.client + epsilon
   assert.ok(listBox.x >= cardBox.x - epsilon, 'Alert list starts outside its card: ' + detail)
   assert.ok(listBox.x + listBox.width <= cardBox.x + cardBox.width + epsilon, 'Alert list overflows its card: ' + detail)
   if (width >= 768) {
@@ -1090,15 +1123,16 @@ async function boundary(page, check) {
       const { root, main, clipped } = await geometry(page, page.locator('body'), false)
       return { shell, informationalGeometry: { root, main, clipped } }
     })
-    await check('Métricas alert list beside donut at 768 and 1024', async () => {
+    await check('Métricas alert list beside donut at 768 and 1024 (both tabs)', async () => {
       await go(page, 'Métricas')
       const at768 = await alertLayout(page)
       await page.setViewportSize({ width: 1024, height: 800 })
       const at1024 = await alertLayout(page)
-      const { main } = await geometry(page, page.locator('body'), false)
-      assert.ok(main.scroll <= main.client + epsilon, 'Horizontal overflow at 1024: ' + JSON.stringify(main))
+      await button(page.locator('main'), 'Por Unidad (7 días)').click()
+      const unitAt1024 = await alertLayout(page, UNIT_CARD)
       await page.setViewportSize({ width: 768, height: 800 })
-      return { at768, at1024 }
+      const unitAt768 = await alertLayout(page, UNIT_CARD)
+      return { at768, at1024, unitAt768, unitAt1024 }
     })
     return
   }
@@ -1133,10 +1167,12 @@ async function boundary(page, check) {
     assert.equal(visibility, 'hidden')
     return { mobileStart, desktop, visibility, mobileReturn: await sample() }
   })
-  await check('Métricas alert list below donut at 767', async (sample) => {
+  await check('Métricas alert list below donut at 767 (both tabs)', async (sample) => {
     await go(page, 'Métricas')
     const layout = await alertLayout(page)
-    return { layout, measurements: await sample() }
+    await button(page.locator('main'), 'Por Unidad (7 días)').click()
+    const unitLayout = await alertLayout(page, UNIT_CARD)
+    return { layout, unitLayout, measurements: await sample() }
   })
 }
 

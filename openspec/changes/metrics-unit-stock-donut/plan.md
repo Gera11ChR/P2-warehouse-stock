@@ -60,16 +60,15 @@ material_id: int, descripcion: str}`. `EstadoStockOut.scope` becomes `ScopeMetri
   - Default Unidad: unchanged logic (`equipoId = selected ?? activos[0]`), so first active Unidad loads at once.
   - Card titles: `Estado de stock (General / FO)` on `general_fo`, `Estado de stock (Unidad)` on `unidad`; both read
     the same `estadoStock` query (one request per tab/Unidad).
-  - `EstadoStockContenido({ data, mostrarAlertas })`: the existing donut + legend + `Posiciones clasificadas` block and
-    the SIN_MINIMO note are kept as-is. Only when `mostrarAlertas` (`scope === 'general_fo'`) the summary block and a new
-    `AlertasStock` list are wrapped side by side [D6-B]:
+  - `EstadoStockContenido({ data })` (both cards; owner live-check amendment 2026-12-18 removed the former
+    `mostrarAlertas` flag): the donut + legend + `Posiciones clasificadas` data and the SIN_MINIMO note are kept;
+    the donut stacks above its legend so the list gets the remaining card width [D6-B]:
     ```
-    <div className="flex flex-wrap gap-4">            // stacks underneath when it does not fit
-      <div className="shrink-0 ...">{donut + legend (unchanged markup)}</div>
-      <AlertasStock alertas={data.alertas} />        // min-w-0 flex-1 basis-56
+    <div className="flex flex-col gap-4 md:flex-row md:items-start">  // stacked <768px, side by side >=768px
+      <div className="min-w-0 md:flex-none">{donut over legend}</div>
+      <AlertasStock alertas={data.alertas} />                       // min-w-0 md:flex-1
     </div>
     ```
-    On `unidad` the alert list is never rendered (`mostrarAlertas=false`).
   - `AlertasStock`: empty → `<p className="text-sm text-slate-500">Sin materiales en alerta</p>`; otherwise
     `<ul aria-label="Materiales en alerta" className="max-h-[22rem] overflow-y-auto pr-1 space-y-1 min-w-0">`, each
     `<li data-testid="alerta-fila" key={`${origen}-${almacen_id ?? ''}-${material_id}`} className="flex items-start gap-2">`
@@ -83,8 +82,8 @@ material_id: int, descripcion: str}`. `EstadoStockOut.scope` becomes `ScopeMetri
   - On `Por Unidad` the old `puedeGeneralFo &&` gate becomes `listo &&` for the Unidad card; on `general_fo` it stays
     `puedeGeneralFo` (scope is only `general_fo` when `puedeGeneralFo`).
 - Tests `src/pages/__tests__/Metricas.test.tsx`, `src/services/__tests__/metricas.test.ts`, schema test:
-  MUD-004/005/006 ACs: tab switching, Unidad switching refetch, no General/FO card and no alert list on the Unidad
-  tab, alert list inside the General/FO card, rows = square + sr-only label + description only, order preserved,
+  MUD-004/005/006 ACs: tab switching, Unidad switching refetch, no General/FO card on the Unidad tab, alert list inside
+  both Estado de stock cards (Unidad list follows the selected Unidad), rows = square + sr-only label + description only, order preserved,
   `max-h-[22rem] overflow-y-auto`, exact `Sin materiales en alerta`, Valor in grid cell 2 on both tabs, error states.
 
 ## Deploy / rollback

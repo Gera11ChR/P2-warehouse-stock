@@ -27,7 +27,7 @@ import { mensajeErrorApi } from '../utils/errorMensaje'
 // cobertura (Q10). El alcance real lo autoriza el servidor (403/404).
 //
 // metrics-unit-stock-donut: el estado de stock sigue al alcance elegido
-// (General/FO o la Unidad seleccionada). Solo en General/FO la misma tarjeta
+// (General/FO o la Unidad seleccionada). En ambas pestañas la misma tarjeta
 // lista las posiciones CRITICO/BAJO (`alertas`) en el orden de la API (D6-B).
 // ============================================================================
 
@@ -201,26 +201,14 @@ function AlertasStock({ alertas }: { alertas: EstadoStockAlerta[] }) {
   )
 }
 
-function EstadoStockContenido({
-  data,
-  mostrarAlertas = false,
-}: {
-  data: EstadoStock
-  mostrarAlertas?: boolean
-}) {
+function EstadoStockContenido({ data }: { data: EstadoStock }) {
   const resumen =
     data.total === 0 ? (
       <SinDatos />
     ) : (
-      // Con alertas (General/FO) la dona va sobre su leyenda para dejar a la
-      // lista el ancho restante de la tarjeta.
-      <div
-        className={
-          mostrarAlertas
-            ? 'flex flex-col items-center gap-4'
-            : 'flex flex-col items-center gap-4 sm:flex-row'
-        }
-      >
+      // La dona va sobre su leyenda para dejar a la lista de alertas el ancho
+      // restante de la tarjeta (General/FO y Unidad).
+      <div className="flex flex-col items-center gap-4">
         <Dona
           etiqueta="Distribución de posiciones por estado de stock"
           segmentos={data.estados.map((e) => ({
@@ -256,14 +244,6 @@ function EstadoStockContenido({
       mínimo definido no se clasifican.
     </p>
   )
-  if (!mostrarAlertas) {
-    return (
-      <>
-        {resumen}
-        {nota}
-      </>
-    )
-  }
   // Desde md (>=768px) el resumen y la lista van lado a lado; debajo, apilados.
   return (
     <>
@@ -454,12 +434,12 @@ export default function Metricas() {
               <p className="text-sm text-slate-600">Sin Unidades asignadas</p>
             )}
             {activos.length > 0 && (
-              <label className="flex items-center gap-2 text-sm text-slate-700 max-md:w-full max-md:min-w-0">
+              <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-slate-700 max-md:w-full">
                 Unidad
                 <select
                   value={equipoId ?? ''}
                   onChange={(e) => setEquipoElegido(Number(e.target.value))}
-                  className="tap rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm max-md:max-w-full max-md:min-w-0 max-md:flex-1"
+                  className="tap min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm max-md:flex-1"
                 >
                   {activos.map((e) => (
                     <option key={e.equipo_id} value={e.equipo_id}>
@@ -477,7 +457,7 @@ export default function Metricas() {
         {scope === 'general_fo' && (
           <Tarjeta titulo="Estado de stock (General / FO)">
             <Consulta consulta={estadoStock}>
-              {(data) => <EstadoStockContenido data={data} mostrarAlertas />}
+              {(data) => <EstadoStockContenido data={data} />}
             </Consulta>
           </Tarjeta>
         )}

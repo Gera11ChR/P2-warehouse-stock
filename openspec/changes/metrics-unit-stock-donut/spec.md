@@ -12,7 +12,7 @@ is the historical baseline being amended here. Requirement IDs: `MUD-*`.
 | D3 | **A** — stored zero balances (`inventario_equipos.stock_actual = 0`) are counted; catalog materials with no `inventario_equipos` row are not (no position). Donut `total + sin_minimo` may exceed the Unidad inventory row count. |
 | D4 | **A** — order CRITICO → BAJO → `descripcion` A–Z → `origen` → `almacen_id` → `material_id`, done in SQL. |
 | D5 | Confirmed — `sin_minimo` stays a separate count, outside the three slices and never in `alertas` (both scopes). |
-| D6 | **B** — the scrollable alert list is embedded INSIDE the existing `Estado de stock (General / FO)` card, beside the donut/summary counts, wrapping/stacking underneath on narrow/mobile widths with no horizontal overflow. No separate card. `Valor por categoría (MXN)` keeps grid cell 2 on both tabs (zero shift). No alert list on `Por Unidad (7 días)`. |
+| D6 | **B** — the scrollable alert list is embedded INSIDE the existing `Estado de stock (General / FO)` card, beside the donut/summary counts, wrapping/stacking underneath on narrow/mobile widths with no horizontal overflow. No separate card. `Valor por categoría (MXN)` keeps grid cell 2 on both tabs (zero shift). ~~No alert list on `Por Unidad (7 días)`.~~ **Owner live-check amendment 2026-12-18:** the same embedded list also appears inside `Estado de stock (Unidad)` (MUD-005, AC-004.5). |
 | D7 | **A** — one row per classified position (General section or FO); list length equals CRITICO + BAJO counts. |
 | — | Contract artifact folder: `hashrelation/mud/t03/`. |
 
@@ -59,11 +59,14 @@ render `Estado de stock (Unidad)` fed by `estado-stock?scope=unidad&equipo_id=<s
 - AC-004.3 The donut keeps the three slices CRITICO/BAJO/OPTIMO with the same colors/legend as General/FO, plus
   `Posiciones clasificadas` and the SIN_MINIMO note.
 - AC-004.4 Users without `inv_general.ver`+`inv_fo.ver` (only the Unidad tab) now also see the Unidad donut.
-- AC-004.5 No alert list on this tab. Loading/error/empty states reuse `Consulta`/`SinDatos`.
+- AC-004.5 **Owner live-check amendment 2026-12-18:** the card embeds the same alert list as MUD-005 (same component, markup, classes, layout and
+  empty text), fed by the same `estado-stock?scope=unidad&equipo_id=<selected>` response as the donut, so changing
+  the Unidad updates both. Loading/error/empty states reuse `Consulta`/`SinDatos`.
 
-### MUD-005 General / FO alert list inside the Estado de stock card (frontend)
-WHEN the `General / FO (30 días)` tab is active, THE page SHALL render, INSIDE the existing `Estado de stock
-(General / FO)` card and beside its donut + summary counts, a vertically scrollable list of `alertas` [D6-B].
+### MUD-005 Alert list inside the Estado de stock card (frontend; both tabs per live-check amendment)
+WHEN either tab is active, THE page SHALL render, INSIDE the active `Estado de stock (General / FO)` or
+`Estado de stock (Unidad)` card and beside its donut + summary counts, a vertically scrollable list of that
+response's `alertas` [D6-B; Unidad added by the owner live-check amendment 2026-12-18].
 No new card and no new grid cell are created.
 - AC-005.1 Row markup is strictly: color square (`#EF4444` for CRITICO, `#F59E0B` for BAJO — the existing `ESTADOS`
   palette) + description text, plus an `sr-only` label `Crítico` / `Bajo`. No SKU, no stock/minimum numbers, no
@@ -76,7 +79,9 @@ No new card and no new grid cell are created.
 - AC-005.5 The donut, legend, `Posiciones clasificadas` and SIN_MINIMO note of the card are unchanged; on widths where
   donut + list do not fit side by side (incl. mobile <768px) the list wraps underneath, with no horizontal overflow
   and long descriptions wrapping.
-- AC-005.6 On `Por Unidad (7 días)` the alert list is NOT rendered (see AC-004.5).
+- AC-005.6 ~~On `Por Unidad (7 días)` the alert list is NOT rendered.~~ **Owner live-check amendment 2026-12-18:** on `Por Unidad (7 días)` the
+  same list is rendered inside `Estado de stock (Unidad)` for the selected Unidad (see AC-004.5); AC-005.1–005.5
+  apply unchanged.
 
 ### MUD-006 Untouched areas
 - AC-006.1 `Valor por categoría (MXN)` is completely untouched: `ValorCategoriaContenido`, its props and markup,

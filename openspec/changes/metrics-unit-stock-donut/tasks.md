@@ -15,9 +15,9 @@ Owners: codex = backend, claude = frontend. STOP points per AGENTS.md (contract 
       (MUD-004) + tests.
 - [ ] T06 (claude) Alert list INSIDE `Estado de stock (General / FO)` beside donut/summary, stacking underneath on
       narrow/mobile with no horizontal overflow (MUD-005, D6-B): rows = `#EF4444`/`#F59E0B` square + sr-only
-      `Crítico`/`Bajo` + description only; `max-h-[22rem] overflow-y-auto`; empty `Sin materiales en alerta`; not
-      rendered on `Por Unidad`; Valor stays grid cell 2 on both tabs (AC-006.1) + tests; mobile overflow check
-      (`frontend/scripts/check-mobile-overflow.mjs`, Métricas at 360/1280, against this worktree's dev/staging only).
+      `Crítico`/`Bajo` + description only; `max-h-[22rem] overflow-y-auto`; empty `Sin materiales en alerta`;
+      owner live-check amendment 2026-12-18: also rendered inside `Estado de stock (Unidad)` (AC-004.5); Valor stays grid cell 2 on both tabs (AC-006.1) + tests; mobile overflow check
+      (`frontend/scripts/check-mobile-overflow.mjs`, Métricas both tabs at 360/430/767/768/1024/1280, against this worktree's dev/staging only).
 - [ ] T07 (verifier, independent) Diff review (AC-006.1/006.2 untouched areas incl. Valor grid position), full
       `backend/tests/` (sequential), contract tests, then full `pnpm test`, `pnpm lint`, `pnpm build` run strictly inside
       `/home/gerar/P2-Implementations/frontend`; `backend/sql_tests/` skipped (no SQL/migration change). Never touch
