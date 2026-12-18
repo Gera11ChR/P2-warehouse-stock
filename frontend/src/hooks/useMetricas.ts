@@ -17,11 +17,16 @@ function unidadDeScope(scope: MetricasScope, equipoId: number | null) {
   return scope === 'general_fo' ? null : equipoId
 }
 
-export function useEstadoStock(enabled = true) {
+export function useEstadoStock(
+  scope: MetricasScope,
+  equipoId: number | null,
+  enabled = true,
+) {
+  const unidad = unidadDeScope(scope, equipoId)
   return useQuery({
-    queryKey: queryKeys.metricasEstadoStock(),
-    queryFn: getEstadoStock,
-    enabled,
+    queryKey: queryKeys.metricasEstadoStock(scope, unidad),
+    queryFn: () => getEstadoStock(scope, unidad),
+    enabled: enabled && (scope === 'general_fo' || unidad !== null),
   })
 }
 

@@ -224,15 +224,22 @@ const reads = new Map([
   }],
   ['/plataforma/auditoria', [centralAudit]],
   ['/notificaciones', { total: 1, items: [notification] }],
-  ['/metricas/estado-stock', {
-    scope: 'general_fo', generated_at: timestamp, total: 2, sin_minimo: 0,
-    estados: [{ estado: 'OPTIMO', cantidad: 2, porcentaje: 100 }],
-  }],
 ])
 
 function metric(path, scope) {
   const isUnit = scope === 'unidad'
   const shared = { scope, generated_at: timestamp, equipo_id: isUnit ? 7 : null }
+  if (path === '/metricas/estado-stock') {
+    // Long unbroken descriptions stress the embedded alert list (General/FO only).
+    return { ...shared, total: 3, sin_minimo: 1, estados: [
+      { estado: 'CRITICO', cantidad: 1, porcentaje: 33.3 },
+      { estado: 'BAJO', cantidad: 1, porcentaje: 33.3 },
+      { estado: 'OPTIMO', cantidad: 1, porcentaje: 33.3 },
+    ], alertas: [
+      { estado: 'CRITICO', origen: isUnit ? 'UNIDAD' : 'GENERAL', almacen_id: isUnit ? null : 1, material_id: 101, descripcion: description },
+      { estado: 'BAJO', origen: isUnit ? 'UNIDAD' : 'FO', almacen_id: null, material_id: 102, descripcion: foSku },
+    ] }
+  }
   if (path === '/metricas/valor-categoria') {
     return { ...shared, moneda: 'MXN', total: amount, categorias: [
       { categoria_id: 3, categoria: category, valor: amount, porcentaje: 100 },
@@ -318,7 +325,7 @@ async function installFixtures(context) {
         return respond({ items: [confirmedActivity, activity], total: 2 })
       }
       if (method === 'GET' && reads.has(path)) return respond(reads.get(path))
-      if (method === 'GET' && ['/metricas/valor-categoria', '/metricas/cobertura'].includes(path)) {
+      if (method === 'GET' && ['/metricas/estado-stock', '/metricas/valor-categoria', '/metricas/cobertura'].includes(path)) {
         const scope = url.searchParams.get('scope')
         if (scope === 'general_fo' || scope === 'unidad') return respond(metric(path, scope))
       }
@@ -923,12 +930,16 @@ async function walkTenant(page, check, mobile, fixtures) {
     await published(text(main, category))
     await published(main.getByTestId('valor-total').filter({ hasText: amountText }))
     await published(text(main.getByTestId('cobertura-fila'), description))
+    await published(main.getByTestId('alerta-fila').filter({ hasText: foSku }))
     const general = await sample()
+    general.alertLayout = await alertLayout(page)
     await button(main, 'Por Unidad (7 días)').click()
     const unitSelect = main.getByRole('combobox').filter({ has: page.locator('option[value="7"]') })
     assert.equal(await unitSelect.inputValue(), '7')
     await published(main.getByTestId('valor-total').filter({ hasText: amountText }))
     await published(text(main.getByTestId('cobertura-fila'), description))
+    await published(main.getByRole('region', { name: 'Estado de stock (Unidad)' }))
+    assert.equal(await main.getByTestId('alerta-fila').count(), 0, 'Unidad tab must not render the alert list')
     return { general, unit: await sample() }
   })
 }
@@ -1045,6 +1056,31 @@ async function walkLogin(page, check, fixtures) {
   })
 }
 
+// D6-B: inside Estado de stock (General / FO) the alert list sits beside the
+// donut from 768px up and below it under 768px, never outside the card.
+async function alertLayout(page) {
+  const main = page.locator('main')
+  const estado = main.getByRole('region', { name: 'Estado de stock (General / FO)' })
+  const list = estado.getByRole('list', { name: 'Materiales en alerta' })
+  await published(list.getByTestId('alerta-fila').filter({ hasText: foSku }))
+  const donutBox = await estado.getByRole('img', { name: /estado de stock/ }).boundingBox()
+  const listBox = await list.boundingBox()
+  const cardBox = await estado.boundingBox()
+  const round = (box) => Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v * 10) / 10]))
+  const width = page.viewportSize().width
+  const layout = { width, donut: round(donutBox), list: round(listBox), card: round(cardBox) }
+  const detail = JSON.stringify(layout)
+  assert.ok(listBox.x >= cardBox.x - epsilon, 'Alert list starts outside its card: ' + detail)
+  assert.ok(listBox.x + listBox.width <= cardBox.x + cardBox.width + epsilon, 'Alert list overflows its card: ' + detail)
+  if (width >= 768) {
+    assert.ok(listBox.x >= donutBox.x + donutBox.width - epsilon, 'Alert list is not beside the donut: ' + detail)
+    assert.ok(Math.abs(listBox.y - donutBox.y) <= 24, 'Alert list is not on the donut row: ' + detail)
+  } else {
+    assert.ok(listBox.y >= donutBox.y + donutBox.height - epsilon, 'Alert list is not below the donut: ' + detail)
+  }
+  return layout
+}
+
 async function boundary(page, check) {
   const row = text(page.locator('main'), sku)
   if (page.viewportSize().width === 768) {
@@ -1053,6 +1089,16 @@ async function boundary(page, check) {
       const shell = await checkDesktopShell(page, { parityOnly: true })
       const { root, main, clipped } = await geometry(page, page.locator('body'), false)
       return { shell, informationalGeometry: { root, main, clipped } }
+    })
+    await check('Métricas alert list beside donut at 768 and 1024', async () => {
+      await go(page, 'Métricas')
+      const at768 = await alertLayout(page)
+      await page.setViewportSize({ width: 1024, height: 800 })
+      const at1024 = await alertLayout(page)
+      const { main } = await geometry(page, page.locator('body'), false)
+      assert.ok(main.scroll <= main.client + epsilon, 'Horizontal overflow at 1024: ' + JSON.stringify(main))
+      await page.setViewportSize({ width: 768, height: 800 })
+      return { at768, at1024 }
     })
     return
   }
@@ -1086,6 +1132,11 @@ async function boundary(page, check) {
     const visibility = await page.locator('aside').evaluate((element) => getComputedStyle(element).visibility)
     assert.equal(visibility, 'hidden')
     return { mobileStart, desktop, visibility, mobileReturn: await sample() }
+  })
+  await check('Métricas alert list below donut at 767', async (sample) => {
+    await go(page, 'Métricas')
+    const layout = await alertLayout(page)
+    return { layout, measurements: await sample() }
   })
 }
 

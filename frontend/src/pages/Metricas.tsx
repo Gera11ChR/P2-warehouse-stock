@@ -10,6 +10,7 @@ import {
 import type {
   Cobertura,
   EstadoStock,
+  EstadoStockAlerta,
   MetricasScope,
   ValorCategoria,
 } from '../schemas/metricas'
@@ -24,6 +25,10 @@ import { mensajeErrorApi } from '../utils/errorMensaje'
 // cada barra (`dias / máx(dias)`) y los arcos de las donas (porcentajes
 // devueltos) son geometría de presentación. Sin umbrales de color para la
 // cobertura (Q10). El alcance real lo autoriza el servidor (403/404).
+//
+// metrics-unit-stock-donut: el estado de stock sigue al alcance elegido
+// (General/FO o la Unidad seleccionada). Solo en General/FO la misma tarjeta
+// lista las posiciones CRITICO/BAJO (`alertas`) en el orden de la API (D6-B).
 // ============================================================================
 
 const ERROR_METRICAS = 'No se pudieron cargar las métricas.'
@@ -165,48 +170,108 @@ function Consulta<T>({
   return <>{children(consulta.data)}</>
 }
 
-function EstadoStockContenido({ data }: { data: EstadoStock }) {
+/** Posiciones CRITICO/BAJO tal como las ordena la API: muestra de color y
+ *  descripción (más la etiqueta del estado para lectores de pantalla). */
+function AlertasStock({ alertas }: { alertas: EstadoStockAlerta[] }) {
+  return (
+    <div className="min-w-0 md:flex-1">
+      {alertas.length === 0 ? (
+        <p className="text-sm text-slate-500">Sin materiales en alerta</p>
+      ) : (
+        <ul
+          aria-label="Materiales en alerta"
+          className="max-h-[22rem] min-w-0 space-y-1 overflow-y-auto pr-1"
+        >
+          {alertas.map((a) => (
+            <li
+              key={`${a.origen}-${a.almacen_id ?? ''}-${a.material_id}`}
+              data-testid="alerta-fila"
+              className="flex items-start gap-2"
+            >
+              <span className="mt-1 flex">
+                <Muestra color={ESTADOS[a.estado].color} />
+              </span>
+              <span className="sr-only">{ESTADOS[a.estado].etiqueta}</span>
+              <span className="min-w-0 text-sm text-slate-800 wrap-anywhere">{a.descripcion}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function EstadoStockContenido({
+  data,
+  mostrarAlertas = false,
+}: {
+  data: EstadoStock
+  mostrarAlertas?: boolean
+}) {
+  const resumen =
+    data.total === 0 ? (
+      <SinDatos />
+    ) : (
+      // Con alertas (General/FO) la dona va sobre su leyenda para dejar a la
+      // lista el ancho restante de la tarjeta.
+      <div
+        className={
+          mostrarAlertas
+            ? 'flex flex-col items-center gap-4'
+            : 'flex flex-col items-center gap-4 sm:flex-row'
+        }
+      >
+        <Dona
+          etiqueta="Distribución de posiciones por estado de stock"
+          segmentos={data.estados.map((e) => ({
+            clave: e.estado,
+            titulo: `${ESTADOS[e.estado].etiqueta}: ${e.cantidad}`,
+            porcentaje: e.porcentaje ?? 0,
+            positivo: e.cantidad > 0,
+            color: ESTADOS[e.estado].color,
+          }))}
+        />
+        <ul className="space-y-1 text-sm">
+          {data.estados.map((e) => (
+            <li key={e.estado} className="flex items-center gap-2">
+              <Muestra color={ESTADOS[e.estado].color} />
+              <span className="text-slate-700">{ESTADOS[e.estado].etiqueta}</span>
+              <span className="tabular-nums text-slate-900">{e.cantidad}</span>
+              {e.porcentaje !== null && (
+                <span className="tabular-nums text-slate-500">
+                  ({porcentaje(e.porcentaje)})
+                </span>
+              )}
+            </li>
+          ))}
+          <li className="pt-1 text-slate-500">
+            Posiciones clasificadas: <span className="tabular-nums">{data.total}</span>
+          </li>
+        </ul>
+      </div>
+    )
+  const nota = data.sin_minimo > 0 && (
+    <p className="mt-3 text-xs text-slate-500">
+      <span className="tabular-nums">{data.sin_minimo}</span> posiciones sin stock
+      mínimo definido no se clasifican.
+    </p>
+  )
+  if (!mostrarAlertas) {
+    return (
+      <>
+        {resumen}
+        {nota}
+      </>
+    )
+  }
+  // Desde md (>=768px) el resumen y la lista van lado a lado; debajo, apilados.
   return (
     <>
-      {data.total === 0 ? (
-        <SinDatos />
-      ) : (
-        <div className="flex flex-col items-center gap-4 sm:flex-row">
-          <Dona
-            etiqueta="Distribución de posiciones por estado de stock"
-            segmentos={data.estados.map((e) => ({
-              clave: e.estado,
-              titulo: `${ESTADOS[e.estado].etiqueta}: ${e.cantidad}`,
-              porcentaje: e.porcentaje ?? 0,
-              positivo: e.cantidad > 0,
-              color: ESTADOS[e.estado].color,
-            }))}
-          />
-          <ul className="space-y-1 text-sm">
-            {data.estados.map((e) => (
-              <li key={e.estado} className="flex items-center gap-2">
-                <Muestra color={ESTADOS[e.estado].color} />
-                <span className="text-slate-700">{ESTADOS[e.estado].etiqueta}</span>
-                <span className="tabular-nums text-slate-900">{e.cantidad}</span>
-                {e.porcentaje !== null && (
-                  <span className="tabular-nums text-slate-500">
-                    ({porcentaje(e.porcentaje)})
-                  </span>
-                )}
-              </li>
-            ))}
-            <li className="pt-1 text-slate-500">
-              Posiciones clasificadas: <span className="tabular-nums">{data.total}</span>
-            </li>
-          </ul>
-        </div>
-      )}
-      {data.sin_minimo > 0 && (
-        <p className="mt-3 text-xs text-slate-500">
-          <span className="tabular-nums">{data.sin_minimo}</span> posiciones sin stock
-          mínimo definido no se clasifican.
-        </p>
-      )}
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <div className="min-w-0 md:flex-none">{resumen}</div>
+        <AlertasStock alertas={data.alertas} />
+      </div>
+      {nota}
     </>
   )
 }
@@ -343,7 +408,7 @@ export default function Metricas() {
     activos[0]?.equipo_id ??
     null
 
-  const estadoStock = useEstadoStock(puedeGeneralFo)
+  const estadoStock = useEstadoStock(scope, equipoId)
   const cobertura = useCobertura(scope, equipoId)
   const valor = useValorCategoria(scope, equipoId)
   const listo = scope === 'general_fo' || equipoId !== null
@@ -409,8 +474,15 @@ export default function Metricas() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2 max-md:grid-cols-[minmax(0,1fr)]">
-        {puedeGeneralFo && (
+        {scope === 'general_fo' && (
           <Tarjeta titulo="Estado de stock (General / FO)">
+            <Consulta consulta={estadoStock}>
+              {(data) => <EstadoStockContenido data={data} mostrarAlertas />}
+            </Consulta>
+          </Tarjeta>
+        )}
+        {scope === 'unidad' && listo && (
+          <Tarjeta titulo="Estado de stock (Unidad)">
             <Consulta consulta={estadoStock}>
               {(data) => <EstadoStockContenido data={data} />}
             </Consulta>

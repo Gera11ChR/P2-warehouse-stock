@@ -20,12 +20,22 @@ class EstadoStockItemOut(_MetricaOut):
     porcentaje: NumeroMetrica | None
 
 
+class EstadoStockAlertaOut(_MetricaOut):
+    estado: Literal["CRITICO", "BAJO"]
+    origen: Literal["GENERAL", "FO", "UNIDAD"]
+    almacen_id: int | None
+    material_id: int
+    descripcion: str
+
+
 class EstadoStockOut(_MetricaOut):
-    scope: Literal["general_fo"]
+    scope: ScopeMetricas
     generated_at: datetime
+    equipo_id: int | None
     total: int
     sin_minimo: int
     estados: list[EstadoStockItemOut]
+    alertas: list[EstadoStockAlertaOut]
 
 
 class CoberturaItemOut(_MetricaOut):

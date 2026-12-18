@@ -9,6 +9,7 @@ from app.config import REPORTES_TZ
 from app.schemas.metricas import (
     CoberturaItemOut,
     CoberturaOut,
+    EstadoStockAlertaOut,
     EstadoStockItemOut,
     EstadoStockOut,
     ScopeMetricas,
@@ -32,29 +33,46 @@ _POSICIONES_UNIDAD = """
     WHERE equipo_id = :equipo_id
 """
 
-_ESTADO_STOCK = text(f"""
-    WITH posiciones AS ({_POSICIONES_GENERAL_FO}),
-    conteos AS (
-        SELECT fn_estado_stock(p.stock_actual, c.stock_minimo) AS estado,
-               count(*) AS cantidad
+_ESTADO_STOCK = """
+    WITH posiciones AS ({posiciones}),
+    clasificadas AS (
+        SELECT fn_estado_stock(p.stock_actual, {minimo}) AS estado,
+               p.origen, p.almacen_id, p.material_id, c.descripcion
         FROM posiciones p
         JOIN catalogo_materiales c ON c.id_lista = p.material_id
+        {configuracion_local}
         WHERE c.is_active
-        GROUP BY 1
+    ),
+    conteos AS (
+        SELECT estado, count(*) AS cantidad FROM clasificadas GROUP BY estado
     ),
     resumen AS (
         SELECT coalesce(sum(cantidad) FILTER (WHERE estado <> 'SIN_MINIMO'), 0)::bigint AS total,
                coalesce(sum(cantidad) FILTER (WHERE estado = 'SIN_MINIMO'), 0)::bigint AS sin_minimo
         FROM conteos
+    ),
+    alertas AS (
+        SELECT coalesce(json_agg(
+                   json_build_object(
+                       'estado', estado, 'origen', origen, 'almacen_id', almacen_id,
+                       'material_id', material_id, 'descripcion', descripcion
+                   ) ORDER BY CASE estado WHEN 'CRITICO' THEN 1 ELSE 2 END,
+                              descripcion, origen, almacen_id, material_id
+               ), '[]'::json) AS items
+        FROM clasificadas
+        WHERE estado IN ('CRITICO', 'BAJO')
     )
     SELECT now() AS generated_at, total, sin_minimo, e.estado,
            coalesce(c.cantidad, 0) AS cantidad,
-           round(round(coalesce(c.cantidad, 0) * 100.0, 24) / nullif(total, 0), 1) AS porcentaje
+           round(round(coalesce(c.cantidad, 0) * 100.0, 24) / nullif(total, 0), 1) AS porcentaje,
+           a.items AS alertas
     FROM (VALUES ('CRITICO', 1), ('BAJO', 2), ('OPTIMO', 3)) AS e(estado, orden)
     LEFT JOIN conteos c USING (estado)
+    -- La lista completa viaja una sola vez, en la primera fila.
+    LEFT JOIN alertas a ON e.orden = 1
     CROSS JOIN resumen
     ORDER BY e.orden
-""")
+"""
 
 # El límite inferior se aplica al primer evento de la transferencia. Aplicarlo
 # antes de MIN contaría una transferencia antigua con un evento repetido reciente.
@@ -158,6 +176,19 @@ _VALOR_CATEGORIA = """
     ORDER BY r.valor DESC, r.categoria_id NULLS LAST
 """
 
+_ESTADO_STOCK_POR_SCOPE = {
+    "general_fo": text(_ESTADO_STOCK.format(
+        posiciones=_POSICIONES_GENERAL_FO, minimo="c.stock_minimo", configuracion_local="",
+    )),
+    "unidad": text(_ESTADO_STOCK.format(
+        posiciones=_POSICIONES_UNIDAD,
+        minimo="coalesce(emc.stock_minimo_local, c.stock_minimo)",
+        configuracion_local=(
+            "LEFT JOIN equipo_material_config emc "
+            "ON emc.equipo_id = :equipo_id AND emc.material_id = p.material_id"
+        ),
+    )),
+}
 _COBERTURA_POR_SCOPE = {
     "general_fo": text(_COBERTURA.format(posiciones=_POSICIONES_GENERAL_FO, salidas=_SALIDAS_GENERAL_FO)),
     "unidad": text(_COBERTURA.format(posiciones=_POSICIONES_UNIDAD, salidas=_SALIDAS_UNIDAD)),
@@ -168,17 +199,23 @@ _VALOR_POR_SCOPE = {
 }
 
 
-async def estado_stock(session: AsyncSession) -> EstadoStockOut:
-    filas = (await session.execute(_ESTADO_STOCK)).mappings().all()
+async def estado_stock(
+    session: AsyncSession, scope: ScopeMetricas, equipo_id: int | None,
+) -> EstadoStockOut:
+    filas = (await session.execute(
+        _ESTADO_STOCK_POR_SCOPE[scope], {"equipo_id": equipo_id},
+    )).mappings().all()
     return EstadoStockOut(
-        scope="general_fo",
+        scope=scope,
         generated_at=filas[0]["generated_at"],
+        equipo_id=equipo_id,
         total=filas[0]["total"],
         sin_minimo=filas[0]["sin_minimo"],
         estados=[
             EstadoStockItemOut(estado=f["estado"], cantidad=f["cantidad"], porcentaje=f["porcentaje"])
             for f in filas
         ],
+        alertas=[EstadoStockAlertaOut.model_validate(a) for a in filas[0]["alertas"]],
     )
 
 
