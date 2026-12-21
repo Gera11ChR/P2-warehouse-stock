@@ -19,12 +19,17 @@ const GENERADO = '2026-12-14T10:00:00-06:00'
 const ESTADO = {
   scope: 'general_fo',
   generated_at: GENERADO,
+  equipo_id: null,
   total: 8,
   sin_minimo: 1,
   estados: [
     { estado: 'CRITICO', cantidad: 4, porcentaje: 50.0 },
     { estado: 'BAJO', cantidad: 2, porcentaje: 25.0 },
     { estado: 'OPTIMO', cantidad: 2, porcentaje: 25.0 },
+  ],
+  alertas: [
+    { estado: 'CRITICO', origen: 'GENERAL', almacen_id: 1, material_id: 4, descripcion: 'Splitter' },
+    { estado: 'BAJO', origen: 'FO', almacen_id: null, material_id: 2, descripcion: 'Módem ONT' },
   ],
 }
 
@@ -65,10 +70,42 @@ const VALOR = {
 }
 
 describe('services/metricas', () => {
-  it('GET /metricas/estado-stock sin parámetros; valida y devuelve números', async () => {
+  it('GET /metricas/estado-stock general_fo envía solo scope; valida y devuelve números y alertas', async () => {
     get.mockResolvedValue({ data: ESTADO })
-    await expect(getEstadoStock()).resolves.toEqual(ESTADO)
-    expect(get).toHaveBeenCalledWith('/metricas/estado-stock')
+    await expect(getEstadoStock('general_fo')).resolves.toEqual(ESTADO)
+    expect(get).toHaveBeenCalledWith('/metricas/estado-stock', {
+      params: { scope: 'general_fo' },
+    })
+  })
+
+  it('estado-stock por Unidad envía scope=unidad&equipo_id', async () => {
+    const unidad = {
+      ...ESTADO,
+      scope: 'unidad',
+      equipo_id: 7,
+      alertas: [
+        { estado: 'CRITICO', origen: 'UNIDAD', almacen_id: null, material_id: 3, descripcion: 'Conector' },
+      ],
+    }
+    get.mockResolvedValue({ data: unidad })
+    await expect(getEstadoStock('unidad', 7)).resolves.toEqual(unidad)
+    expect(get).toHaveBeenCalledWith('/metricas/estado-stock', {
+      params: { scope: 'unidad', equipo_id: 7 },
+    })
+  })
+
+  it('estado-stock: alertas fuera del contrato se rechazan (OPTIMO, campo extra, sin alertas)', async () => {
+    const alerta = ESTADO.alertas[0]
+    for (const data of [
+      { ...ESTADO, alertas: [{ ...alerta, estado: 'OPTIMO' }] },
+      { ...ESTADO, alertas: [{ ...alerta, codigo: 'X' }] },
+      { ...ESTADO, alertas: [{ ...alerta, origen: 'OTRO' }] },
+      { ...ESTADO, alertas: undefined },
+      { ...ESTADO, equipo_id: undefined },
+    ]) {
+      get.mockResolvedValue({ data })
+      await expect(getEstadoStock('general_fo')).rejects.toThrow()
+    }
   })
 
   it('cobertura general_fo envía solo scope (sin equipo_id)', async () => {
@@ -106,7 +143,7 @@ describe('services/metricas', () => {
     get.mockResolvedValue({ data: { ...VALOR, total: '1651.999' } })
     await expect(getValorCategoria('general_fo')).rejects.toThrow()
     get.mockResolvedValue({ data: { ...ESTADO, extra: 1 } })
-    await expect(getEstadoStock()).rejects.toThrow()
+    await expect(getEstadoStock('general_fo')).rejects.toThrow()
     get.mockResolvedValue({
       data: { ...COBERTURA, items: [{ ...COBERTURA.items[0], stock_actual: null }] },
     })
@@ -116,7 +153,7 @@ describe('services/metricas', () => {
   it('generated_at: exige ISO-8601 con desplazamiento (spec §4.6)', async () => {
     for (const generado of ['2026-12-15', '2026-12-15T12:30:00', 0]) {
       get.mockResolvedValue({ data: { ...ESTADO, generated_at: generado } })
-      await expect(getEstadoStock()).rejects.toThrow()
+      await expect(getEstadoStock('general_fo')).rejects.toThrow()
       get.mockResolvedValue({ data: { ...COBERTURA, generated_at: generado } })
       await expect(getCobertura('unidad', 5)).rejects.toThrow()
       get.mockResolvedValue({ data: { ...VALOR, generated_at: generado } })
@@ -125,7 +162,7 @@ describe('services/metricas', () => {
     // Con desplazamiento (y fracción de segundo) se acepta.
     const conFraccion = { ...ESTADO, generated_at: '2026-12-15T12:30:00.123456-06:00' }
     get.mockResolvedValue({ data: conFraccion })
-    await expect(getEstadoStock()).resolves.toEqual(conFraccion)
+    await expect(getEstadoStock('general_fo')).resolves.toEqual(conFraccion)
   })
 
   it('acepta dias_cobertura null para filas sin consumo registrado', async () => {

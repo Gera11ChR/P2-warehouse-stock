@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from app.auth.permissions import ROLE_DEFAULT_PERMISSIONS, ROLE_SZ, Permission
 from app.config import REPORTES_TZ
 from app.services import metricas
 from tests.helpers.fabrica import (
@@ -22,7 +23,6 @@ from tests.helpers.fabrica import (
 
 BASE = "/api/v1/metricas"
 RUTAS = ("estado-stock", "cobertura", "valor-categoria")
-RUTAS_SCOPE = RUTAS[1:]
 
 
 async def _sql(session, consulta, **params):
@@ -53,11 +53,14 @@ async def _unidad(session, nombre, activa=True, *, identificador=None):
     """, nombre=nombre, activa=activa, id=identificador)).scalar_one()
 
 
-async def _material(session, codigo, minimo=None, *, categoria=None, precio=None, activo=True):
+async def _material(
+    session, codigo, minimo=None, *, categoria=None, precio=None, activo=True, descripcion=None,
+):
     material = (await _sql(session, """
         INSERT INTO catalogo_materiales (codigo, descripcion, u_m, stock_minimo, categoria_id, is_active)
-        VALUES (:codigo, :codigo, 'PZ', :minimo, :categoria, :activo) RETURNING id_lista
-    """, codigo=codigo, minimo=minimo, categoria=categoria, activo=activo)).scalar_one()
+        VALUES (:codigo, :descripcion, 'PZ', :minimo, :categoria, :activo) RETURNING id_lista
+    """, codigo=codigo, descripcion=descripcion if descripcion is not None else codigo,
+        minimo=minimo, categoria=categoria, activo=activo)).scalar_one()
     if precio is not None:
         await _sql(session, """
             UPDATE catalogo_materiales SET valor_unitario = :precio WHERE id_lista = :id
@@ -94,18 +97,29 @@ async def _rechazo(cliente, ruta, estado, params=None):
     assert respuesta.json().keys() == {"error"}
 
 
+def _alerta(estado, origen, material, descripcion, *, almacen=None):
+    return {
+        "estado": estado, "origen": origen, "almacen_id": almacen,
+        "material_id": material, "descripcion": descripcion,
+    }
+
+
 async def test_estado_stock_por_posicion(session, client_admin):
     general = await _general(session)
     inactiva = await _seccion(session, "Inactiva", False)
     unidad = await _unidad(session, "Stock Unidad")
+    materiales_general = []
     for indice, (stock, minimo) in enumerate(((5, 10), (10, 10), (0, 0), (12, 10), (13, 10), (50, None))):
         material = await _material(session, f"General-{indice}", minimo)
+        materiales_general.append(material)
         await _stock(session, "GENERAL", material, stock, almacen=general)
         if indice == 0:
             await _stock(session, "UNIDAD", material, 0, unidad=unidad)
             await _stock(session, "GENERAL", material, 1, almacen=inactiva)
+    materiales_fo = []
     for indice, (stock, minimo) in enumerate(((2, 4), (5, 4), (100, 4))):
         material = await _material(session, f"FO-{indice}", minimo)
+        materiales_fo.append(material)
         await _stock(session, "FO", material, stock)
     borrado = await _material(session, "Borrado", 10, activo=False)
     await _stock(session, "GENERAL", borrado, 1, almacen=general)
@@ -114,13 +128,118 @@ async def test_estado_stock_por_posicion(session, client_admin):
     datos = await _respuesta(client_admin, "estado-stock")
     assert datos.pop("generated_at")
     assert datos == {
-        "scope": "general_fo", "total": 8, "sin_minimo": 1,
+        "scope": "general_fo", "equipo_id": None, "total": 8, "sin_minimo": 1,
         "estados": [
             {"estado": "CRITICO", "cantidad": 4, "porcentaje": Decimal("50.0")},
             {"estado": "BAJO", "cantidad": 2, "porcentaje": Decimal("25.0")},
             {"estado": "OPTIMO", "cantidad": 2, "porcentaje": Decimal("25.0")},
         ],
+        "alertas": [
+            _alerta("CRITICO", "FO", materiales_fo[0], "FO-0"),
+            _alerta("CRITICO", "GENERAL", materiales_general[0], "General-0", almacen=general),
+            _alerta("CRITICO", "GENERAL", materiales_general[1], "General-1", almacen=general),
+            _alerta("CRITICO", "GENERAL", materiales_general[2], "General-2", almacen=general),
+            _alerta("BAJO", "FO", materiales_fo[1], "FO-1"),
+            _alerta("BAJO", "GENERAL", materiales_general[3], "General-3", almacen=general),
+        ],
     }
+    explicito = await _respuesta(client_admin, "estado-stock", {"scope": "general_fo"})
+    explicito.pop("generated_at")
+    assert explicito == datos
+
+
+async def test_estado_stock_alertas_orden_y_una_fila_por_posicion(session, client_admin):
+    primero, segundo = sorted((await _general(session), await _seccion(session, "Alertas")))
+    a = await _material(session, "A", 10, descripcion="Cable")
+    b = await _material(session, "B", 10, descripcion="Cable")
+    zapata = await _material(session, "Zapata", 10)
+    optimo = await _material(session, "Conector", 10)
+    sin_minimo = await _material(session, "Sin mínimo")
+    bajo = await _material(session, "Adaptador", 10)
+    await _stock(session, "GENERAL", b, 0, almacen=primero)
+    await _stock(session, "GENERAL", a, 10, almacen=segundo)
+    await _stock(session, "GENERAL", a, 0, almacen=primero)
+    await _stock(session, "FO", a, 10)
+    await _stock(session, "FO", zapata, 0)
+    await _stock(session, "FO", bajo, 12)
+    await _stock(session, "FO", optimo, 20)
+    await _stock(session, "FO", sin_minimo, 0)
+    await session.commit()
+
+    datos = await _respuesta(client_admin, "estado-stock")
+    assert datos["sin_minimo"] == 1
+    assert datos["alertas"] == [
+        _alerta("CRITICO", "FO", a, "Cable"),
+        _alerta("CRITICO", "GENERAL", a, "Cable", almacen=primero),
+        _alerta("CRITICO", "GENERAL", b, "Cable", almacen=primero),
+        _alerta("CRITICO", "GENERAL", a, "Cable", almacen=segundo),
+        _alerta("CRITICO", "FO", zapata, "Zapata"),
+        _alerta("BAJO", "FO", bajo, "Adaptador"),
+    ]
+    assert {estado["estado"]: estado["cantidad"] for estado in datos["estados"]} == {
+        "CRITICO": 5, "BAJO": 1, "OPTIMO": 1,
+    }
+
+
+async def test_estado_stock_unidad_minimo_efectivo_y_patch(session, client_admin):
+    unidad = await _unidad(session, "Unidad con alertas")
+    otra = await _unidad(session, "Otra unidad")
+    conector = await _material(session, "Conector", 4)
+    roseta = await _material(session, "Roseta", 10)
+    bobina = await _material(session, "Bobina", 1)
+    sin_minimo = await _material(session, "Sin mínimo")
+    inactivo = await _material(session, "Inactivo", 10, activo=False)
+    sin_posicion = await _material(session, "Sin posición en Unidad", 10)
+    posiciones = ((conector, 8), (roseta, Decimal("12.5")), (bobina, 0), (sin_minimo, 1), (inactivo, 0))
+    for material, stock in posiciones:
+        await _stock(session, "UNIDAD", material, stock, unidad=unidad)
+    await _stock(session, "UNIDAD", conector, 3, unidad=otra)
+    await _stock(session, "GENERAL", sin_posicion, 0, almacen=await _general(session))
+    await _stock(session, "FO", sin_posicion, 0)
+    await _sql(session, """
+        INSERT INTO equipo_material_config (equipo_id, material_id, stock_minimo_local)
+        VALUES (:unidad, :conector, 10), (:otra, :conector, 2),
+               (:unidad, :roseta, NULL), (:unidad, :sin_posicion, 10)
+    """, unidad=unidad, otra=otra, conector=conector, roseta=roseta, sin_posicion=sin_posicion)
+    await session.commit()
+
+    antes = await _respuesta(client_admin, "estado-stock", _params(unidad))
+    antes.pop("generated_at")
+    assert antes == {
+        "scope": "unidad", "equipo_id": unidad, "total": 3, "sin_minimo": 1,
+        "estados": [
+            {"estado": "CRITICO", "cantidad": 2, "porcentaje": Decimal("66.7")},
+            {"estado": "BAJO", "cantidad": 1, "porcentaje": Decimal("33.3")},
+            {"estado": "OPTIMO", "cantidad": 0, "porcentaje": Decimal("0.0")},
+        ],
+        "alertas": [
+            _alerta("CRITICO", "UNIDAD", bobina, "Bobina"),
+            _alerta("CRITICO", "UNIDAD", conector, "Conector"),
+            _alerta("BAJO", "UNIDAD", roseta, "Roseta"),
+        ],
+    }
+
+    respuesta = await client_admin.patch(
+        f"/api/v1/equipos/{unidad}/inventario/{conector}", json={"stock_minimo_local": 5},
+    )
+    assert respuesta.status_code == 200, respuesta.text
+    despues = await _respuesta(client_admin, "estado-stock", _params(unidad))
+    despues.pop("generated_at")
+    assert despues == {
+        **antes,
+        "estados": [
+            {"estado": estado, "cantidad": 1, "porcentaje": Decimal("33.3")}
+            for estado in ("CRITICO", "BAJO", "OPTIMO")
+        ],
+        "alertas": [
+            _alerta("CRITICO", "UNIDAD", bobina, "Bobina"),
+            _alerta("BAJO", "UNIDAD", roseta, "Roseta"),
+        ],
+    }
+    datos_otra = await _respuesta(client_admin, "estado-stock", _params(otra))
+    assert datos_otra["equipo_id"] == otra
+    assert (datos_otra["total"], datos_otra["sin_minimo"], datos_otra["alertas"]) == (1, 0, [])
+    assert [estado["cantidad"] for estado in datos_otra["estados"]] == [0, 0, 1]
 
 
 @pytest.mark.parametrize("sin_minimo", [0, 1])
@@ -131,6 +250,7 @@ async def test_estado_stock_sin_clasificados(session, client_admin, sin_minimo):
     datos = await _respuesta(client_admin, "estado-stock")
     assert datos["total"] == 0
     assert datos["sin_minimo"] == sin_minimo
+    assert datos["alertas"] == []
     assert datos["estados"] == [
         {"estado": estado, "cantidad": 0, "porcentaje": None}
         for estado in ("CRITICO", "BAJO", "OPTIMO")
@@ -430,7 +550,7 @@ async def test_scope_unidad_asignacion_y_actividad(session, client_admin, client
     auth_context.assign_unit(login, asignada)
     cliente = client_factory(login)
 
-    for ruta in RUTAS_SCOPE:
+    for ruta in RUTAS:
         assert (await _respuesta(cliente, ruta, _params(asignada)))["equipo_id"] == asignada
         assert (await _respuesta(client_admin, ruta, _params(ajena)))["equipo_id"] == ajena
         for unidad in (ajena, inexistente):
@@ -439,10 +559,22 @@ async def test_scope_unidad_asignacion_y_actividad(session, client_admin, client
             await _rechazo(client_admin, ruta, 404, _params(unidad))
 
 
+async def test_scope_unidad_exige_permiso_inventario(session, client, auth_context, monkeypatch):
+    unidad = await _unidad(session, "Unidad sin permiso")
+    await session.commit()
+    auth_context.assign_unit("qa", unidad)
+    monkeypatch.setitem(
+        ROLE_DEFAULT_PERMISSIONS, ROLE_SZ, ROLE_DEFAULT_PERMISSIONS[ROLE_SZ] - {Permission.UNIDAD_INV_VER},
+    )
+
+    for ruta in RUTAS:
+        await _rechazo(client, ruta, 403, _params(unidad))
+
+
 async def test_scope_validacion_y_vacios(session, client_admin):
     unidad = await _unidad(session, "Vacía")
     await session.commit()
-    for ruta in RUTAS_SCOPE:
+    for ruta in RUTAS:
         for params in ({"scope": "otro"}, {"scope": "unidad"}, {"equipo_id": unidad},
                        {"scope": "general_fo", "equipo_id": unidad}, _params(0)):
             respuesta = await client_admin.get(f"{BASE}/{ruta}", params=params)
@@ -452,8 +584,16 @@ async def test_scope_validacion_y_vacios(session, client_admin):
             assert datos["total"] == 0
             if ruta == "cobertura":
                 assert datos["items"] == [] and datos["sin_consumo_registrado"] == 0
-            else:
+            elif ruta == "valor-categoria":
                 assert datos["categorias"] == []
+            else:
+                assert datos["scope"] == ("unidad" if params else "general_fo")
+                assert datos["equipo_id"] == (unidad if params else None)
+                assert datos["sin_minimo"] == 0 and datos["alertas"] == []
+                assert datos["estados"] == [
+                    {"estado": estado, "cantidad": 0, "porcentaje": None}
+                    for estado in ("CRITICO", "BAJO", "OPTIMO")
+                ]
 
 
 @pytest.fixture
@@ -491,11 +631,16 @@ async def test_metricas_aislamiento_tenants(
         assert (await _valor(client_admin))["total"] == 54
         estado_b = await _respuesta(cliente_b, "estado-stock")
         assert (estado_b["total"], [e["cantidad"] for e in estado_b["estados"]]) == (1, [0, 0, 1])
+        unidad_estado_a = await _respuesta(client_admin, "estado-stock", _params(unidad_a))
+        assert [a["descripcion"] for a in unidad_estado_a["alertas"]] == ["Privado-A-0"]
+        unidad_estado_b = await _respuesta(cliente_b, "estado-stock", _params(unidad_b))
+        assert [e["cantidad"] for e in unidad_estado_b["estados"]] == [0, 0, 1]
+        assert unidad_estado_b["alertas"] == []
         for params in (None, _params(unidad_b)):
             cobertura_b = await _respuesta(cliente_b, "cobertura", params)
             assert [(i["codigo"], i["stock_actual"]) for i in cobertura_b["items"]] == [("Privado-B-0", 40)]
             assert (await _valor(cliente_b, params))["total"] == 40
-        for ruta in RUTAS_SCOPE:
+        for ruta in RUTAS:
             await _rechazo(cliente_b, ruta, 404, _params(unidad_a))
     finally:
         await tenant_b_session.rollback()
@@ -509,7 +654,7 @@ async def test_metricas_aislamiento_tenants(
 
 async def _huella(session):
     tablas = (
-        "inventario_almacen", "inventario_fibra", "inventario_equipos",
+        "inventario_almacen", "inventario_fibra", "inventario_equipos", "equipo_material_config",
         "movimientos_cabecera", "movimientos_detalle", "seguimientos", "seguimiento_items",
         "consumo_folios", "auditoria_eventos", "actas_reportes", "operaciones_idempotencia",
         "stock_episodios_criticos", "notificaciones_estado_usuario",
@@ -533,7 +678,7 @@ async def test_metricas_estables_y_solo_lectura(session, client_admin, cobertura
     await _consumir(client_admin, unidad, modem, 3, "s06-solo-lectura")
     antes = await _huella(session)
     for ruta, params in [(ruta, None) for ruta in RUTAS] + [
-        (ruta, _params(unidad)) for ruta in RUTAS_SCOPE
+        (ruta, _params(unidad)) for ruta in RUTAS
     ]:
         primera = await _respuesta(client_admin, ruta, params)
         segunda = await _respuesta(client_admin, ruta, params)
@@ -625,7 +770,8 @@ async def test_metricas_volumen(session, client_admin):
     await _sembrar_volumen(session)
     await client_admin.authenticate()
     pruebas = (
-        ("estado-stock", "general_fo", metricas._ESTADO_STOCK, 4000),
+        ("estado-stock", "general_fo", metricas._ESTADO_STOCK_POR_SCOPE["general_fo"], 4000),
+        ("estado-stock", "unidad", metricas._ESTADO_STOCK_POR_SCOPE["unidad"], 200),
         ("cobertura", "general_fo", metricas._COBERTURA_POR_SCOPE["general_fo"], 4000),
         ("cobertura", "unidad", metricas._COBERTURA_POR_SCOPE["unidad"], 200),
         ("valor-categoria", "general_fo", metricas._VALOR_POR_SCOPE["general_fo"], 10),

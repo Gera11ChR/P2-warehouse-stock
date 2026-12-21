@@ -17,7 +17,7 @@ from cryptography.fernet import Fernet
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO = BACKEND_DIR.parent
-S06_SNAPSHOT = REPO / "hashrelation/s06/t01/openapi.snapshot.json"
+MUD_SNAPSHOT = REPO / "hashrelation/mud/t03/openapi.snapshot.json"
 LAN_ORIGIN = "https://192.0.2.10:8443"  # RFC 5737, documentación
 INDEX_HTML = b"<!doctype html><html><body>DMS-TELECOM SPA</body></html>\n"
 ASSET_JS = b"console.log('spa');\n"
@@ -185,7 +185,7 @@ def test_SEC_004_1_sin_documentacion_ni_spa(enabled: dict, path: str) -> None:
 
 
 def test_OPS_001_1_contrato_identico_con_spa_habilitado(enabled: dict) -> None:
-    snapshot = json.loads(S06_SNAPSHOT.read_bytes())
+    snapshot = json.loads(MUD_SNAPSHOT.read_bytes())
     assert enabled["openapi"] == snapshot
     assert "/" not in enabled["openapi"]["paths"]
 
@@ -196,4 +196,4 @@ def test_APP_002_1_sin_variable_no_hay_montaje() -> None:
     root = _resp(data, "GET /")
     assert root["status"] == 404
     assert json.loads(root["body"]) == {"detail": "Not Found"}
-    assert data["openapi"] == json.loads(S06_SNAPSHOT.read_bytes())
+    assert data["openapi"] == json.loads(MUD_SNAPSHOT.read_bytes())

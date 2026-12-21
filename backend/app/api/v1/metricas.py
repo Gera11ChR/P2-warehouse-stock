@@ -64,10 +64,13 @@ async def _autorizar_scope(
 
 
 @router.get("/estado-stock", response_model=EstadoStockOut)
-async def obtener_estado_stock(session: SessionDep, actor: ActorDep) -> Response:
-    """Clasifica las posiciones de General y FO por estado de stock."""
-    await _autorizar_scope(session, actor, "general_fo", None)
-    return _respuesta(await metricas.estado_stock(session))
+async def obtener_estado_stock(
+    session: SessionDep, actor: ActorDep, scope: ScopeMetricas = "general_fo",
+    equipo_id: EquipoQuery = None,
+) -> Response:
+    """Clasifica las posiciones por estado de stock y devuelve las alertas del alcance."""
+    await _autorizar_scope(session, actor, scope, equipo_id)
+    return _respuesta(await metricas.estado_stock(session, scope, equipo_id))
 
 
 @router.get("/cobertura", response_model=CoberturaOut)

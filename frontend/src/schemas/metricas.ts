@@ -3,9 +3,10 @@ import { z } from 'zod'
 // ============================================================================
 // MÉTRICAS ANALÍTICAS (S06, REQ-API-001 / REQ-UI-002)
 //
-// Espejo de los seis esquemas del contrato congelado
-// (hashrelation/s06/t01/openapi.snapshot.json): `EstadoStockOut`,
-// `EstadoStockItemOut`, `CoberturaOut`, `CoberturaItemOut`,
+// Espejo de los esquemas del contrato congelado
+// (hashrelation/s06/t01/openapi.snapshot.json, ampliado por
+// metrics-unit-stock-donut): `EstadoStockOut`, `EstadoStockItemOut`,
+// `EstadoStockAlertaOut`, `CoberturaOut`, `CoberturaItemOut`,
 // `ValorCategoriaOut` y `ValorCategoriaItemOut` (`additionalProperties:
 // false` → objetos estrictos). Los importes y cantidades exactos (`NUMERIC`)
 // llegan como NÚMEROS JSON: se leen como `number` y solo se formatean. Todo
@@ -26,12 +27,24 @@ export const estadoStockItemSchema = z.strictObject({
   porcentaje: z.number().nullable(),
 })
 
+// Una fila por posición CRITICO/BAJO, en el orden que fija PostgreSQL
+// (CRITICO → BAJO → descripción). El cliente nunca reordena ni reclasifica.
+export const estadoStockAlertaSchema = z.strictObject({
+  estado: z.enum(['CRITICO', 'BAJO']),
+  origen: z.enum(['GENERAL', 'FO', 'UNIDAD']),
+  almacen_id: z.number().int().nullable(),
+  material_id: z.number().int(),
+  descripcion: z.string(),
+})
+
 export const estadoStockSchema = z.strictObject({
-  scope: z.literal('general_fo'),
+  scope: metricasScopeSchema,
   generated_at: fechaHora,
+  equipo_id: z.number().int().nullable(),
   total: z.number().int(),
   sin_minimo: z.number().int(),
   estados: z.array(estadoStockItemSchema),
+  alertas: z.array(estadoStockAlertaSchema),
 })
 
 export const coberturaItemSchema = z.strictObject({
@@ -77,6 +90,7 @@ export const valorCategoriaSchema = z.strictObject({
 export type MetricasScope = z.infer<typeof metricasScopeSchema>
 export type EstadoStock = z.infer<typeof estadoStockSchema>
 export type EstadoStockItem = z.infer<typeof estadoStockItemSchema>
+export type EstadoStockAlerta = z.infer<typeof estadoStockAlertaSchema>
 export type Cobertura = z.infer<typeof coberturaSchema>
 export type CoberturaItem = z.infer<typeof coberturaItemSchema>
 export type ValorCategoria = z.infer<typeof valorCategoriaSchema>

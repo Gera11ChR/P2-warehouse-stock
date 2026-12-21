@@ -24,9 +24,14 @@ function paramsScope(scope: MetricasScope, equipoId?: number | null) {
   return { scope }
 }
 
-/** GET /metricas/estado-stock — posiciones de General y FO por estado. */
-export async function getEstadoStock(): Promise<EstadoStock> {
-  const { data } = await api.get<unknown>('/metricas/estado-stock')
+/** GET /metricas/estado-stock — posiciones por estado (General/FO o Unidad) y alertas. */
+export async function getEstadoStock(
+  scope: MetricasScope,
+  equipoId?: number | null,
+): Promise<EstadoStock> {
+  const { data } = await api.get<unknown>('/metricas/estado-stock', {
+    params: paramsScope(scope, equipoId),
+  })
   return estadoStockSchema.parse(data)
 }
 

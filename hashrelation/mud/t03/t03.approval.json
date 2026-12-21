@@ -1,0 +1,258 @@
+{
+  "owner_gate": 1,
+  "date": "2026-12-18",
+  "approver": "owner",
+  "approved_before_freeze": true,
+  "independent_verifier": null,
+  "s06_snapshot_sha256": "a8ddca5104bff12eb56cd2d1762c20747107ba0306374fd408c35a271122b567",
+  "approved_live_export_sha256": "44e03d3cfd3f89d3016269a3e0e49722ed872f81a8ca4b28ac5b8bb6c6d8735a",
+  "approved_changes": [
+    {
+      "kind": "operation_changed",
+      "method": "GET",
+      "operation": {
+        "description": "Clasifica las posiciones por estado de stock y devuelve las alertas del alcance.",
+        "operationId": "obtener_estado_stock_api_v1_metricas_estado_stock_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "general_fo",
+              "enum": [
+                "general_fo",
+                "unidad"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "equipo_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Equipo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoStockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Obtener Estado Stock",
+        "tags": [
+          "metricas"
+        ]
+      },
+      "path": "/api/v1/metricas/estado-stock",
+      "previous_operation": {
+        "description": "Clasifica las posiciones de General y FO por estado de stock.",
+        "operationId": "obtener_estado_stock_api_v1_metricas_estado_stock_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoStockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Obtener Estado Stock",
+        "tags": [
+          "metricas"
+        ]
+      }
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "alertas": {
+            "items": {
+              "$ref": "#/components/schemas/EstadoStockAlertaOut"
+            },
+            "title": "Alertas",
+            "type": "array"
+          },
+          "equipo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equipo Id"
+          },
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/EstadoStockItemOut"
+            },
+            "title": "Estados",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "general_fo",
+              "unidad"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "sin_minimo": {
+            "title": "Sin Minimo",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "generated_at",
+          "equipo_id",
+          "total",
+          "sin_minimo",
+          "estados",
+          "alertas"
+        ],
+        "title": "EstadoStockOut",
+        "type": "object"
+      },
+      "kind": "schema_changed",
+      "previous_definition": {
+        "additionalProperties": false,
+        "properties": {
+          "estados": {
+            "items": {
+              "$ref": "#/components/schemas/EstadoStockItemOut"
+            },
+            "title": "Estados",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "scope": {
+            "const": "general_fo",
+            "title": "Scope",
+            "type": "string"
+          },
+          "sin_minimo": {
+            "title": "Sin Minimo",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope",
+          "generated_at",
+          "total",
+          "sin_minimo",
+          "estados"
+        ],
+        "title": "EstadoStockOut",
+        "type": "object"
+      },
+      "schema": "EstadoStockOut"
+    },
+    {
+      "definition": {
+        "additionalProperties": false,
+        "properties": {
+          "almacen_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Almacen Id"
+          },
+          "descripcion": {
+            "title": "Descripcion",
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "CRITICO",
+              "BAJO"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "material_id": {
+            "title": "Material Id",
+            "type": "integer"
+          },
+          "origen": {
+            "enum": [
+              "GENERAL",
+              "FO",
+              "UNIDAD"
+            ],
+            "title": "Origen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "estado",
+          "origen",
+          "almacen_id",
+          "material_id",
+          "descripcion"
+        ],
+        "title": "EstadoStockAlertaOut",
+        "type": "object"
+      },
+      "kind": "schema_added",
+      "schema": "EstadoStockAlertaOut"
+    }
+  ]
+}

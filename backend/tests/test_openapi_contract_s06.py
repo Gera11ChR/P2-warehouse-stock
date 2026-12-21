@@ -2,10 +2,7 @@
 
 import hashlib
 import json
-import os
 from pathlib import Path
-import subprocess
-import sys
 
 import pytest
 
@@ -76,20 +73,8 @@ def test_snapshot_integrity():
     ]
 
 
-def test_approved_diff_reconstructs_live_export(tmp_path):
-    output = tmp_path / 'openapi.json'
-    env = dict(os.environ, P2_ENV='production', P2_DATABASE_URL='invalid-export-sentinel',
-               P2_CONTROL_DATABASE_URL='invalid-export-sentinel')
-    result = subprocess.run(
-        [sys.executable, '-I', '-B', str(REPO / 'backend/scripts/export_openapi.py'),
-         str(REPO / 'backend'), str(output)],
-        env=env, capture_output=True, text=True, timeout=60,
-    )
-    assert result.returncode == 0, result.stderr
-    live_export = output.read_bytes()
-    assert live_export == (ROOT / 'openapi.snapshot.json').read_bytes()
-    live = json.loads(live_export)
-
+def test_approved_diff_reconstructs_s06_snapshot():
+    snapshot = json.loads((ROOT / 'openapi.snapshot.json').read_bytes())
     report = json.loads((ROOT / 't01.contract-diff.json').read_bytes())
     approval = json.loads((ROOT / 't01.approval.json').read_bytes())
     assert report['s03_snapshot_sha256'] == S03_SHA
@@ -114,8 +99,8 @@ def test_approved_diff_reconstructs_live_export(tmp_path):
             assert name not in schemas
             schemas[name] = change['definition']
 
-    assert live == expected
-    assert (_operation_count(live), len(live['paths']), len(live['components']['schemas'])) == (81, 62, 105)
+    assert snapshot == expected
+    assert (_operation_count(snapshot), len(snapshot['paths']), len(snapshot['components']['schemas'])) == (81, 62, 105)
     assert report['counts'] == {
         'operations': {'before': 78, 'after': 81, 'added': 3, 'removed': 0, 'existing_changed': 0},
         'schemas': {'before': 99, 'after': 105, 'added': 6, 'removed': 0, 'existing_changed': 0},

@@ -81,7 +81,8 @@ export const queryKeys = {
   /** Campana de notificaciones (GET /notificaciones; S02 T11). */
   notificaciones: () => ['notificaciones'] as const,
   /** Métricas S06 (solo lectura; sin invalidaciones: Q11, `staleTime` global). */
-  metricasEstadoStock: () => ['metricas', 'estado-stock'] as const,
+  metricasEstadoStock: (scope: MetricasScope, equipoId: number | null) =>
+    ['metricas', 'estado-stock', scope, equipoId] as const,
   metricasCobertura: (scope: MetricasScope, equipoId: number | null) =>
     ['metricas', 'cobertura', scope, equipoId] as const,
   metricasValorCategoria: (scope: MetricasScope, equipoId: number | null) =>
