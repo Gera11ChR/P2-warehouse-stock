@@ -23,6 +23,10 @@ Authentication, account management, roles, permissions, privileged operations, t
 7. Check error messages, logging, audit events, and absence of credentials or session tokens in output.
 8. Define positive, negative, expired-session, privilege-escalation, and cross-tenant test cases.
 
+## P2 rules
+- **Uploads:** validate every uploaded file by type, size and content.
+- **Denied attempts:** verify that they are recorded in the security audit as the spec requires.
+
 ## Guardrails
 - Never reveal or copy `.env`, secret keys, TOTP seeds, password hashes, session tokens, or real user data into reports.
 - Never disable security controls to make a test pass.

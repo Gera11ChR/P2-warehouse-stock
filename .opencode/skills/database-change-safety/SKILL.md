@@ -24,12 +24,18 @@ Reviewing or implementing SQL, PL/pgSQL, SQLAlchemy mappings, Alembic migrations
 7. Define disposable-database tests, including failure injection, concurrency, authorization, and invariants.
 8. Report findings and request approval for privileged/destructive operations before execution.
 
+## P2 rules
+- **Locking:** every balance mutation runs in one atomic transaction (inside a `fn_*` or equivalent), locks its rows with `FOR UPDATE`, and takes locks in a fixed, deterministic order. No read-then-write in Python.
+- **Migrations:** every revision includes a sound `downgrade()`, and the tenant revision chain stays consistent with `EXPECTED_TENANT_REVISION` in `backend/app/revision.py`. Never edit an applied revision.
+- **Tenant reach:** an operational schema change must reach every tenant database. Control-DB changes stay in `backend/alembic_control/`.
+- **Catalog:** deactivate catalog items (soft-delete flag); never delete them physically.
+
 ## Guardrails
 - Never execute schema/data changes against an operational or shared DB without explicit authorization and verified target.
 - A Git worktree is not a database sandbox. Use an independently isolated test DB for risky verification.
 - Do not assume a rollback is safe for destructive data migrations.
 - Do not move PostgreSQL transaction authority into frontend logic or unverified Python calculations.
-- Honor each subagent's effective tool permissions; this skill grants none.
+- Honor each worker's effective tool permissions; this skill grants none.
 
 ## Output
 Target DB and risk classification; invariant checklist; migration and rollback notes; test evidence; unresolved risks; approval requirement.
