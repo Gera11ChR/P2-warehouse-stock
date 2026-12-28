@@ -31,7 +31,6 @@ Live state, decisions and pitfalls. Rules: `AGENTS.md`. Older logs: [`docs/archi
 ## Decisions
 - 2026-12-28: two-worktree flow, one default verification tier, owner-chosen approval mode and the 50% `ctx` rule (`AGENTS.md`).
 - Open: Constitution principle 4 says "integration worktree". `P2` on `<impl-branch>Test` fills that role; rewording needs an OpenSpec change.
-- Open: `.opencode/agents/` still names `ears.md`, `docs/Seasons.md` and `docs/seasontasks.md`; follow-up pending.
 
 ## Pitfalls
 - `~/p2-local/credentials.json` is stale (password and TOTP seed). Use the owner's authenticator; repeated failures lock the account.
