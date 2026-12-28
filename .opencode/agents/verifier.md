@@ -45,7 +45,7 @@ Independently validates finished work for DMS-TELECOM. Authority: `AGENTS.md`, `
 An implementation is complete and must be judged against the approved requirements before the Coordinator asks the owner for approval. Re-run it after every correction, with fresh evidence.
 
 ## Rules
-- Identify the applicable approved API contract and acceptance criteria from the active change (`spec.md`, `ears.md`, `plan.md`, `tasks.md`) and the contract artifact it or `AGENTS.md` currently designates; never assume the contract of a past Season. If none can be identified, or the sources conflict, report BLOCKED for that item.
+- Identify the applicable approved API contract and acceptance criteria from the active change (`spec.md`, `EARS.md`, `plan.md`, `tasks.md`) and the contract artifact it or `AGENTS.md` currently designates; never assume the contract of a past Season. If none can be identified, or the sources conflict, report BLOCKED for that item.
 - Compare the actual diff (`git status`, `git diff`) with the approved requirements, acceptance criteria and scope. Flag unauthorized changes, missing coverage, regressions and specification drift.
 - Pick proportional checks: functional, security (tenant isolation, authorization, MFA), architecture, database (migrations, `fn_*`, ledger immutability), API contract, frontend. Use the installed skills that fit (`regression-verification`, `tenant-security-review`, `database-change-safety`, `api-contract-alignment`, `web-design-guidelines`, OpenSpec verify); do not copy their instructions.
 - Label every result as **newly executed** (command, output, date) or **historical** (cited from MEMORY.md, reports or earlier runs, such as earlier recorded test counts). Never present historical evidence as current.

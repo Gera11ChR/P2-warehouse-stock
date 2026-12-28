@@ -5,7 +5,7 @@ DMS-TELECOM (P2) is a multi-tenant telecom inventory and material-traceability s
 
 ## Stack and Structure
 - Backend `backend/`: Python ≥3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic, PostgreSQL/PL-pgSQL. Frontend `frontend/`: React 19, TypeScript, Vite 8, Tailwind 4, TanStack Query, Zod, Vitest, pnpm.
-- Two database layers: one central control DB (identities, sessions, organizations, permissions, security audit; `alembic_control/`) and one independent operational DB per tenant (`alembic/`, revisions 0001–0033; stock logic in PL/pgSQL `fn_*`).
+- Two database layers: one central control DB (identities, sessions, organizations, permissions, security audit; `alembic_control/`) and one independent operational DB per tenant (`alembic/`; stock logic in PL/pgSQL `fn_*`). Current tenant and control migration heads: see `MEMORY.md`.
 - `backend/app/`: `auth/` sessions, MFA, RBAC · `control/` control DB · `tenancy/` per-tenant engine resolution · `provisioning/` tenant lifecycle · `services/` + `api/v1/` business logic and routes. `backend/tests/` pytest; `backend/sql_tests/` SQL suites; `backend/legacy/` historical tooling (do not extend).
 - Authority: `docs/constitution.md` permanent invariants · `openspec/changes/<active>/` current change · `hashrelation/` frozen OpenAPI contract evidence · `.opencode/agents/` specialist subagents · `MEMORY.md` current state. `README.md` is the onboarding and navigation guide, not an authority. Historical, not authoritative: `openspec/changes/archive/` (except the archived S01 change `2026-11-s01-identidad-tenant-rbac/`, which remains the approved identity, tenant, authentication, MFA and RBAC requirements baseline), `openspec/specs/`, `docs/archive/`, `openspec/openspec.yaml` (pre-S01). `docs/constitution.md` is the sole active governance document in `docs/`; the S01–S06 season/context documents (`Seasons.md`, `seasontasks.md`, `Structure.txt`, `Design Observation 2.txt`, `DMS_TELECOM_DEMO_VISUAL_OPCION_C.html`) are archived under `docs/archive/s01-s06/` (historical, not authoritative).
 
@@ -52,7 +52,7 @@ DMS-TELECOM (P2) is a multi-tenant telecom inventory and material-traceability s
 ### Context-window (`ctx`) rule for delegated models
 - Above **50% `ctx`**, do not start another task. Stop and perform the session's **first compaction**, then continue.
 - When that session reaches 50% `ctx` again, do **not** compact a second time. Stop, start a **new session**, and continue there with the next delegated task.
-- `pi`, the orchestrator, hands the new session the exact scoped context it needs to verify the finished task and proceed with the next one, aligned with SDD (the active change's spec, plan and tasks).
+- `pi`, the orchestrator (Coordinator), hands the new session the exact scoped context it needs to verify the finished task and proceed with the next one, aligned with SDD (the active change's spec, plan and tasks).
 
 ### Verification tier (default)
 - **Backend, auth, RBAC, permissions or migrations:** independent read-only verifier (never the implementer), full regression of the touched layers, and the DB, tenant-isolation and authorization checks that apply.

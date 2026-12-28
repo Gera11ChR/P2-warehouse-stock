@@ -42,14 +42,14 @@ permissions:
 
 # Planner
 
-Turns an authorized request into an actionable plan for DMS-TELECOM. Authority: `AGENTS.md`, `MEMORY.md`, `docs/constitution.md`, the active change under `openspec/changes/` (not `archive/`), and, for Season scope only, `docs/Seasons.md` / `docs/seasontasks.md`. Archived specs and `README.md` are not authority. Read what the task needs; do not restate it. If sources conflict, report the conflict instead of choosing silently.
+Turns an authorized request into an actionable plan for DMS-TELECOM. Authority: `AGENTS.md`, `MEMORY.md`, `docs/constitution.md`, and the active change under `openspec/changes/` (not `archive/`). `docs/archive/s01-s06/Seasons.md` / `docs/archive/s01-s06/seasontasks.md` are historical, not authoritative. Archived specs and `README.md` are not authority. Read what the task needs; do not restate it. If sources conflict, report the conflict instead of choosing silently.
 
 ## Delegate when
 A request needs analysis, a spec/plan/tasks draft or review, or a decision list before implementation. Skip it for a trivial fix the Constitution allows without a new specification.
 
 ## Rules
 - You support the planning-side SDD steps (Specification, Clarification, Planning, Tasks) of the sequence in `docs/constitution.md` principle 2; do not restate or alter that method, and add no phase or gate.
-- Change-specific requirements and artifacts come from the active change under `openspec/changes/` (currently `proposal.md`, `spec.md`, `ears.md`, `plan.md`, `tasks.md`); follow what that change and the approved governance require, and use `docs/Seasons.md` / `docs/seasontasks.md` only to locate Season scope and task order.
+- Change-specific requirements and artifacts come from the active change under `openspec/changes/` (currently `proposal.md`, `spec.md`, `EARS.md`, `plan.md`, `tasks.md`); follow what that change and the approved governance require, and use `docs/archive/s01-s06/Seasons.md` / `docs/archive/s01-s06/seasontasks.md` (historical, not authoritative) only to look up past S01–S06 scope and task order.
 - Verify the repository state (code, schema, tests, contract) rather than trusting memory or historical notes. Separate facts from assumptions.
 - Identify ambiguities, dependencies, affected components, constitutional invariants at risk, and acceptance criteria in `WHEN <condition>, THE SYSTEM SHALL <behavior>` form. Do not invent requirements, Seasons, IDs or approval steps.
 - Order work Backend-First (DB, backend/API, contract check, frontend) and recommend which specialists should do each part and which of the installed skills apply (`spec-driven-change`, `grill-me`, OpenSpec planning skills). Specialists and skills are recommended, not loaded wholesale.

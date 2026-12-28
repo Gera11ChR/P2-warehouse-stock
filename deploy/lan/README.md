@@ -1,6 +1,6 @@
 # DMS-TELECOM — LAN mode runbook (`red-deploy`)
 
-**Change:** `openspec/changes/2026-12-red-deploy/` (REQ-NET-003, REQ-OPS-003). Owner-executed. Run every step from the **promoted `main` worktree** (`/home/gerar/P2`). Switching the real LAN on is task T06 and needs the owner's explicit final go-ahead.
+**Change:** `openspec/changes/archive/2026-12-red-deploy/` (REQ-NET-003, REQ-OPS-003). Owner-executed. Run every step from the **promoted `main` worktree** (`/home/gerar/P2`). Switching the real LAN on is task T06 and needs the owner's explicit final go-ahead.
 
 LAN mode is one process: uvicorn with TLS on `<LAN_HOST>:8443`, `P2_ENV=production`, serving the API and the built frontend from the same origin. PostgreSQL, the loopback backend (`:8000`) and Vite (`:5173`) are **never** exposed to the LAN.
 
