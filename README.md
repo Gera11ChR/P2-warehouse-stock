@@ -34,7 +34,7 @@ backend/
   alembic/        tenant migrations                  alembic_control/   control migrations
   tests/          pytest suite                       sql_tests/         SQL suites (pytest)
 frontend/src/     pages/ components/ hooks/ services/ schemas/ auth/ layouts/
-docs/  openspec/  hashrelation/  .opencode/ (agents, skills)  AGENTS.md  MEMORY.md
+docs/  openspec/  hashrelation/  .opencode/ (skills)  AGENTS.md  MEMORY.md
 ```
 
 ## Local setup
@@ -130,13 +130,13 @@ Live status, migration heads, decisions and known pitfalls are kept only in [`ME
 3. Stop for owner approval.
 4. Merge into `main`, push only when authorized, delete temporary branches if approved, and sync both worktrees to the same commit.
 
-## Agents and skills
+## Orchestration and skills
 
-Agent definitions live in [`.opencode/agents/`](.opencode/agents/) (one file each, with least-privilege permissions); [`AGENTS.md`](AGENTS.md) is the shared instruction file (`CLAUDE.md` imports it). Do not duplicate their rules here.
+[`AGENTS.md`](AGENTS.md) is the shared instruction file for every model and platform. Do not duplicate its rules here.
 
-- **Coordinator** (`coordinator`, primary) is the only agent that delegates. Flow: Coordinator → `planner` → owner approval when required → `implementer` (returns a dispatch plan) → specialists run by the Coordinator → `verifier` (independent, read-only; PASS / FAIL / BLOCKED) → Coordinator → owner approval. A failed verification goes back through an authorized correction and independent re-verification. A PASS is never owner approval. Changes that qualify for the OpenSpec exception can skip `planner` and `implementer`; not every agent is needed every time.
-- **Specialists:** backend `coder`, `tester`; frontend `state-agent`, `form-agent`, `ui-agent`, `ux-agent`; review and verification `arq-reviewer`, `auditor`, `dba-guard`, `sec-ops`, `qa-agent`. Authors and verifiers are kept separate.
-- **Skills** ([`.opencode/skills/`](.opencode/skills/), tracked in `skills-lock.json`) are reusable procedures (for example `spec-driven-change`, `database-change-safety`, `regression-verification`). They never override governance or an agent's permissions.
+- **Orchestrator:** `pi` (Coordinator) is the only one that delegates. It hands scoped `tasks.md` tasks directly to the worker models/platforms selected for each run, together with the skills they need. No worker model or platform is fixed.
+- **Verification:** read-only, in a separate fresh session with a different model/session from the one that implemented the change. A failed verification goes back through an authorized correction and a new verification. A PASS is never owner approval.
+- **Skills** ([`.opencode/skills/`](.opencode/skills/)) are reusable procedures, for example `spec-driven-change`, `database-change-safety` and `regression-verification`. Third-party skills are pinned in `skills-lock.json`. Skills never override governance or grant permissions.
 
 ## Documentation map
 
@@ -149,7 +149,7 @@ Agent definitions live in [`.opencode/agents/`](.opencode/agents/) (one file eac
 | [`docs/archive/s01-s06/`](docs/archive/s01-s06/) | Archived S01–S06 roadmap ([`Seasons.md`](docs/archive/s01-s06/Seasons.md)), register ([`seasontasks.md`](docs/archive/s01-s06/seasontasks.md)) and context (historical, not authoritative) |
 | [`hashrelation/`](hashrelation/) | Frozen OpenAPI contracts, all active regression baselines (list in [`AGENTS.md`](AGENTS.md)) |
 | [`docs/archive/`](docs/archive/) | Other historical documents, including past `MEMORY.md` logs (not authoritative) |
-| [`.opencode/agents/`](.opencode/agents/), [`.opencode/skills/`](.opencode/skills/) | Agent definitions and skills |
+| [`.opencode/skills/`](.opencode/skills/) | Reusable procedures that `pi` assigns to the delegated worker models |
 
 ---
 
