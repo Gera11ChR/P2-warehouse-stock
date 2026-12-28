@@ -30,8 +30,9 @@ Live state, decisions and pitfalls. Rules: `AGENTS.md`. Older logs: [`docs/archi
 
 ## Decisions
 - 2026-12-28: two-worktree flow, one default verification tier, owner-chosen approval mode and the 50% `ctx` rule (`AGENTS.md`).
-- 2026-12-28: `pi` delegates directly to per-run worker models plus skills; the old subagent chain is retired.
-- Open: the 15 old subagent files stay until the rules found only in them have a new home (owner decision).
+- 2026-12-28: `pi` delegates directly to per-run worker models plus skills.
+- 2026-12-28: the 15 subagent files were removed; their unique rules moved to `.opencode/skills/` and `AGENTS.md`.
+  Their enforced permissions are gone, so set limits in each worker platform.
 - Open: Constitution principle 4 says "integration worktree". `P2` on `<impl-branch>Test` fills that role; rewording needs an OpenSpec change.
 
 ## Pitfalls

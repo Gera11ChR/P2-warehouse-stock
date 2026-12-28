@@ -20,7 +20,14 @@ A code change is ready for validation, a regression is suspected, or an approval
 8. Report exact commands, execution location, timestamps if available, counts, failures, and skipped checks.
 9. At task completion, update `MEMORY.md` as required by `AGENTS.md`, preserving a clear distinction between current and historical test results.
 
+## P2 rules
+- **Transactional operations** (transfers, returns, closures, adjustments, cancellations): assert both the HTTP response (status and error envelope) and the persisted database state.
+- **Cancellations:** assert an exact reversal, and that repeating the cancellation is rejected.
+- **Concurrency:** assert invariants (no negative balance, no partial movement, final state matches the operations that succeeded). Assert a specific number of successes only when the scenario makes it deterministic.
+- **Traceability:** cite the spec's `REQ-<DOMAIN>-<NNN>` id in the test name or docstring. A requirement with a missing or vacuous test is a FAIL.
+
 ## Guardrails
+- Never point a test at `p2` or `p2_test`; use only the private disposable cluster.
 - Never claim a PASS for a command that was not executed.
 - Never change tests solely to conceal a genuine product defect.
 - Never run destructive migrations or tests against operational databases.

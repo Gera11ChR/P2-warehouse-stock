@@ -42,6 +42,9 @@ DMS-TELECOM (P2) is a multi-tenant telecom inventory and material-traceability s
 - OpenSpec artifacts: `proposal.md`, `spec.md`, `EARS.md`, `plan.md`, `tasks.md`.
 - Database-backed features go Backend-First: DB → backend/API → contract check → frontend.
 - **Orchestration:** `pi` (orchestrator/Coordinator) delegates directly to the worker models/platforms selected for the run. Each delegation carries a scoped `tasks.md` task, its requirements and acceptance criteria, and the skills to use from `.opencode/skills/`. Only `pi` delegates; workers never delegate further.
+- **File ownership:** only one writer per file area at a time.
+- **Dead code:** report it; never remove it without an approved task.
+- **Platform permissions:** `AGENTS.md` and skills enforce nothing, so set enforced limits (block `.env` reads, repo-scoped access, read-only verification sessions) in whichever worker platform executes each run.
 - **Independent verification:** run read-only verification in a **separate fresh session**, using a different model/session from the one that implemented the change. It returns PASS, FAIL or BLOCKED to `pi`. On FAIL: authorized correction, then re-verification in another fresh session. A PASS is never owner approval.
 
 ### Approval mode (the owner chooses per run)
