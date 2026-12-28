@@ -8,7 +8,8 @@ Live state, decisions and pitfalls. Rules: `AGENTS.md`. Older logs: [`docs/archi
 - `mobile-responsive`: merged 2026-12-17 (`0e73648`).
 - `metrics-unit-stock-donut`: promoted 2026-12-21 (`cdf0507`).
 - Migration heads expected by the code: tenant `0033`, control `0002`.
-- As of 2026-12-28 nothing after `fbcda24` is pushed to `origin/main` (push needs owner approval).
+- `main` and `P2-Implementations` are synced and pushed to `origin` as of 2026-12-28.
+  Docs alignment was promoted at `e619b62`. Pushes still require owner approval.
 - Codex CLI `0.180.0` (updated 2026-12-23).
 
 ## Runtime
@@ -25,7 +26,7 @@ Live state, decisions and pitfalls. Rules: `AGENTS.md`. Older logs: [`docs/archi
 
 ## Worktrees
 - `/home/gerar/P2` (`main`, operative app) and `/home/gerar/P2-Implementations` (development).
-- `/home/gerar/P2-Test_Imp` is retired; removal awaits owner confirmation.
+- `P2-Test_Imp` is retired and its worktree was removed on 2026-12-28; never reuse it.
 
 ## Decisions
 - 2026-12-28: two-worktree flow, one default verification tier, owner-chosen approval mode and the 50% `ctx` rule (`AGENTS.md`).
